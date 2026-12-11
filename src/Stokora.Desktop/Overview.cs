@@ -90,7 +90,7 @@ internal sealed partial class MainForm
         var card = new Card();
         var rows = Theme.Layout(1, 6);
         Theme.Rows(rows, 40, 39, 39, 39, 39, -100);
-        rows.Controls.Add(SectionTitle("Stok uyarıları", new Badge($"{low.Count} ürün", Theme.Amber, Theme.AmberTint)
+        rows.Controls.Add(SectionTitle("Uyarılar", new Badge($"{low.Count} ürün", Theme.Amber, Theme.AmberTint)
         { Width = 69, Height = 25, Anchor = AnchorStyles.None, AccessibleName = $"{low.Count} düşük stoklu ürün" }), 0, 0);
         if (low.Count == 0)
         {
@@ -107,7 +107,7 @@ internal sealed partial class MainForm
             name.Dock = DockStyle.Fill;
             name.AutoEllipsis = true;
             line.Controls.Add(name, 0, 0);
-            line.Controls.Add(Theme.Label($"{item.Sku}  ·  Alt sınır {Qty(item.LowLimit)}", 8.5f, color: Theme.Muted), 0, 1);
+            line.Controls.Add(Theme.Label($"Alt sınır {Qty(item.LowLimit)}", 8.5f, color: Theme.Muted), 0, 1);
             var empty = item.Balance == 0;
             var quantity = new Badge(empty ? "Tükendi" : $"{Qty(item.Balance)} adet",
                 empty ? Theme.Red : Theme.Amber, empty ? Theme.RedTint : Theme.AmberTint)

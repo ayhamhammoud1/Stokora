@@ -249,9 +249,13 @@ internal sealed class MetricCard(string label, string value, string note, string
         using var edge = new Pen(Theme.Line);
         g.FillPath(fill, shape);
         g.DrawPath(edge, shape);
-        Theme.Fill(g, new RectangleF(Width - 54 * s, 16 * s, 36 * s, 36 * s), 9 * s, tint);
-        Theme.Glyph(g, icon, Width - 45 * s, 25 * s, 18 * s, tone);
-        Write(label, 10, true, Theme.Muted, 19, 20, 70);
+        var spacious = Width >= 185 * s;
+        if (spacious)
+        {
+            Theme.Fill(g, new RectangleF(Width - 54 * s, 16 * s, 36 * s, 36 * s), 9 * s, tint);
+            Theme.Glyph(g, icon, Width - 45 * s, 25 * s, 18 * s, tone);
+        }
+        Write(label, spacious ? 10 : 9.25f, true, Theme.Muted, 19, 20, spacious ? 59 : 9);
         Write(value, 22, true, Theme.Ink, 36, 37, 19);
         Write(note, 8.5f, false, Theme.Muted, 73, 20, 19);
         void Write(string text, float size, bool bold, Color color, int y, int h, int right)
