@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+.vs/
+TestResults/
+artifacts/
+*.user
+*.suo
+*.db
+*.db-*
+*.sqlite*
+*.licx
+*.lic
+.env*

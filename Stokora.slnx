@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Stokora.Core/Stokora.Core.csproj" />
+    <Project Path="src/Stokora.Data/Stokora.Data.csproj" />
+    <Project Path="src/Stokora.Desktop/Stokora.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Stokora.Tests/Stokora.Tests.csproj" />
+  </Folder>
+</Solution>
