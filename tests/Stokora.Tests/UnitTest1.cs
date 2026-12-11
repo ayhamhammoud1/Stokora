@@ -168,6 +168,40 @@ public sealed class InventoryTests : IDisposable
         Assert.Equal(8, noHistory.TrainingDays);
     }
 
+    [Fact]
+    public void CsvPreviewRejectsDuplicatesAndImportRechecksBeforeWriting()
+    {
+        var store = Store();
+        var existing = Create(store);
+        var category = Assert.Single(store.Categories());
+        var csv = Path.Combine(_folder, "products.csv");
+        File.WriteAllLines(csv, [CatalogCsv.Header, "\"Türk Kahvesi; 250 g\"; yk - 01 ;Kahve;5;2;10",
+            "Kopya;YK-01;Kahve;5;2;10", "Çakışma;STK-001;Kahve;1;0;1"]);
+        var source = CatalogCsv.Read(csv);
+        var preview = store.PreviewImport(source);
+        Assert.Null(preview[0].Error);
+        Assert.All(preview.Skip(1), item => Assert.NotNull(item.Error));
+        Assert.Throws<RuleException>(() => store.Import(source));
+        Assert.Equal(existing, Assert.Single(store.Products()).Id);
+
+        string[] valid = [CatalogCsv.Header, "\"Türk Kahvesi; 250 g\"; yk - 01 ;Kahve;5;2;10",
+            "Gül Şurubu;SRP-01;Şuruplar;2;4;18"];
+        File.WriteAllLines(csv, valid);
+        source = CatalogCsv.Read(csv);
+        Assert.All(store.PreviewImport(source), item => Assert.Null(item.Error));
+        store.Import(source);
+        Assert.Equal(3, store.Products().Count);
+        Assert.Equal(2, store.Categories().Count);
+        Assert.Equal(10, store.Products().Single(item => item.Sku == "YK-01").Balance);
+        Assert.Equal("Türk Kahvesi; 250 g", store.Products().Single(item => item.Sku == "YK-01").Name);
+        Assert.Throws<RuleException>(() => store.Import(source));
+        Assert.Equal(3, store.Movements().Count);
+        var backup = Store("snapshot.db");
+        store.Backup(backup.DatabasePath);
+        Assert.Throws<RuleException>(() => store.Backup(backup.DatabasePath));
+        Assert.Equal(category.Id, store.Products().Single(item => item.Sku == "YK-01").CategoryId);
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();
@@ -241,4 +275,3 @@ public sealed class ForecastTests(ITestOutputHelper output)
         }
     }
 }
-

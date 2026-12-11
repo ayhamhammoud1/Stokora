@@ -184,11 +184,77 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
         return movement.Id;
     });
 
+    public IReadOnlyList<CatalogImportRow> PreviewImport(IReadOnlyList<CatalogCsvRow> source)
+    {
+        using var db = Open();
+        return ValidateImport(db, source);
+    }
+
+    public void Import(IReadOnlyList<CatalogCsvRow> source) => Write(db =>
+    {
+        var input = ValidateImport(db, source);
+        var invalid = input.FirstOrDefault(item => item.Error is not null);
+        if (invalid is not null) throw new RuleException($"Satır {invalid.Line}: {invalid.Error}");
+        var categories = db.Categories.ToDictionary(item => item.NameKey, StringComparer.Ordinal);
+        var entries = input.Select(item => (Category: new Category(item.Category), Input: item.Product!)).ToArray();
+        foreach (var entry in entries)
+        {
+            if (categories.TryAdd(entry.Category.NameKey, entry.Category)) db.Add(entry.Category);
+        }
+        db.SaveChanges();
+
+        var today = Today;
+        var products = entries.Select(entry =>
+        {
+            var draft = entry.Input with { CategoryId = categories[entry.Category.NameKey].Id };
+            return (Product: new Product(draft, today), draft.Opening);
+        }).ToArray();
+        db.AddRange(products.Select(entry => entry.Product));
+        db.SaveChanges();
+        db.AddRange(products.Where(entry => entry.Opening > 0).Select(entry => new StockMovement(
+            new MovementInput(entry.Product.Id, MovementKind.Opening, entry.Opening, today, "CSV açılış stoku", Guid.NewGuid()))));
+        db.SaveChanges();
+        return true;
+    });
+
+    private static IReadOnlyList<CatalogImportRow> ValidateImport(InventoryDb db, IReadOnlyList<CatalogCsvRow> source)
+    {
+        if (source.Count is < 1 or > 5000) throw new RuleException("Bir aktarımda 1–5.000 ürün olmalıdır.");
+        var taken = db.Products.Select(product => product.Sku).ToHashSet(StringComparer.Ordinal);
+        var repeated = new HashSet<string>(StringComparer.Ordinal);
+        var validated = new List<CatalogImportRow>(source.Count);
+        foreach (var item in source)
+        {
+            if (item.Error is not null || item.Product is null)
+            {
+                validated.Add(new CatalogImportRow(item.Line, item.Category, item.Product, item.Error ?? "Ürün verisi eksik."));
+                continue;
+            }
+
+            var draft = item.Product;
+            string? error;
+            try
+            {
+                _ = new Category(item.Category);
+                draft = draft with { Sku = InventoryRules.Sku(draft.Sku) };
+                _ = new Product(draft with { CategoryId = 1 }, DateOnly.MinValue);
+                if (draft.Opening is < 0 or > InventoryRules.MaxQuantity)
+                    throw new RuleException("Açılış stoku geçersiz.");
+                error = taken.Contains(draft.Sku) ? "SKU mevcut katalogda kayıtlı."
+                    : !repeated.Add(draft.Sku) ? "SKU dosyada birden fazla geçiyor." : null;
+            }
+            catch (RuleException exception) { error = exception.Message; }
+            validated.Add(new CatalogImportRow(item.Line, item.Category, draft, error));
+        }
+        return validated;
+    }
+
     public void Backup(string destination)
     {
         var full = Path.GetFullPath(destination);
         if (string.Equals(DatabasePath, full, StringComparison.OrdinalIgnoreCase))
             throw new RuleException("Yedek için farklı bir dosya seçin.");
+        if (File.Exists(full)) throw new RuleException("Bu dosya zaten var. Yeni bir yedek dosyası adı seçin.");
         var temp = full + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -206,7 +272,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
                 if (!Equals(command.ExecuteScalar(), "ok"))
                     throw new IOException("Yedek veritabanı bütünlük kontrolünü geçemedi.");
             }
-            File.Move(temp, full, overwrite: true);
+            File.Move(temp, full);
         }
         finally
         {

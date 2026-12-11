@@ -272,8 +272,8 @@ internal sealed partial class MainForm : Form
     {
         using var dialog = new SaveFileDialog
         {
-            Filter = "SQLite veritabanı (*.db)|*.db", AddExtension = true,
-            FileName = $"stokora-{(_isDemo ? "demo" : "magaza")}-{_store.Today:yyyy-MM-dd}.db"
+            Filter = "SQLite veritabanı (*.db)|*.db", AddExtension = true, OverwritePrompt = false,
+            FileName = $"stokora-{(_isDemo ? "demo" : "magaza")}-{DateTime.Now:yyyy-MM-dd-HHmmss}.db"
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         Run(() => _store.Backup(dialog.FileName), success: "Yedek dosyası oluşturuldu ve bütünlüğü doğrulandı.");

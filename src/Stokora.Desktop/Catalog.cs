@@ -16,7 +16,17 @@ internal sealed partial class MainForm
             _categoriesTab ? "secondary" : "primary"));
         tabs.Controls.Add(Button("Kategoriler", 125, "stack", () => { _categoriesTab = true; Display(Page.Products); },
             _categoriesTab ? "primary" : "secondary"));
-        root.Controls.Add(tabs, 0, 1);
+        var tabRow = Theme.Layout(2, 1);
+        Theme.Columns(tabRow, -100, 242);
+        tabRow.Controls.Add(tabs, 0, 0);
+        if (!_categoriesTab)
+        {
+            var imports = Theme.Flow(reverse: true);
+            imports.Controls.Add(Button("CSV içe aktar", 134, "file", ImportProducts));
+            imports.Controls.Add(Button("Şablon", 82, "", SaveCatalogTemplate));
+            tabRow.Controls.Add(imports, 1, 0);
+        }
+        root.Controls.Add(tabRow, 0, 1);
         root.Controls.Add(_categoriesTab ? CategoryList() : ProductList(), 0, 2);
         return root;
     }

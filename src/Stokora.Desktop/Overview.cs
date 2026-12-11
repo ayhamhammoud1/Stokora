@@ -35,7 +35,7 @@ internal sealed partial class MainForm
         var recent = new Card();
         var rows = Theme.Layout(1, 2);
         Theme.Rows(rows, 39, -100);
-        rows.Controls.Add(SectionTitle("Son stok hareketleri", Button("Tüm hareketler", 151, "right",
+        rows.Controls.Add(SectionTitle("Son stok hareketleri", Button("Hareketler", 133, "right",
             () => { _movementProduct = null; Display(Page.Movements); }, "link")), 0, 0);
         var entries = _store.Movements(limit: 8);
         var grid = MovementGrid(compact: true);

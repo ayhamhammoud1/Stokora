@@ -6,7 +6,7 @@ internal sealed partial class MainForm
 {
     private Control Forecast(int generation)
     {
-        var root = PageLayout(77, 59, 14, 107, 14, -65, 14, -35);
+        var root = PageLayout(77, 59, 14, 107, 14, -55, 14, -45);
         root.Controls.Add(Heading("Talep Tahmini", "Son satışlardan 7 günlük talebi ve önerilen alım miktarını hesaplayın."), 0, 0);
         var filter = new Card { Padding = new Padding(14, 10, 12, 8) };
         var filterRow = Theme.Layout(4, 1);
