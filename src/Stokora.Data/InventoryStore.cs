@@ -1,0 +1,232 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Stokora.Core;
+
+namespace Stokora.Data;
+
+public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
+{
+    private readonly DbContextOptions<InventoryDb> _options = InventoryDb.Options(Path.GetFullPath(path));
+    public string DatabasePath { get; } = Path.GetFullPath(path);
+    public DateOnly Today => clock?.Invoke() ?? DateOnly.FromDateTime(DateTime.Today);
+
+    public void Initialize(bool demo = false)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
+        using var db = Open();
+        db.Database.Migrate();
+        if (demo) Write(context => { DemoData.Seed(context, Today); return true; });
+    }
+
+    public IReadOnlyList<CategoryView> Categories()
+    {
+        using var db = Open();
+        return db.Categories.AsNoTracking().OrderBy(category => category.Name)
+            .Select(category => new CategoryView(category.Id, category.Name,
+                db.Products.Count(product => product.CategoryId == category.Id))).ToList();
+    }
+
+    public IReadOnlyList<ProductView> Products()
+    {
+        using var db = Open();
+        return (from product in db.Products.AsNoTracking()
+                join category in db.Categories on product.CategoryId equals category.Id
+                orderby product.Name
+                select new ProductView(product.Id, product.Name, product.Sku, category.Id, category.Name,
+                    product.LowLimit, product.SafetyStock, product.Archived,
+                    db.StockMovements.Where(item => item.ProductId == product.Id).Sum(item => (long)item.Delta),
+                    product.TrackedSince)).ToList();
+    }
+
+    public IReadOnlyList<MovementView> Movements(int? product = null, DateOnly? from = null, DateOnly? through = null,
+        int? limit = null)
+    {
+        using var db = Open();
+        var events = db.StockMovements.AsNoTracking().AsQueryable();
+        if (product.HasValue) events = events.Where(item => item.ProductId == product.Value);
+        if (from.HasValue) events = events.Where(item => item.Day >= from.Value);
+        if (through.HasValue) events = events.Where(item => item.Day <= through.Value);
+        var query = from item in events
+                    join info in db.Products on item.ProductId equals info.Id
+                    orderby item.Day descending, item.Id descending
+                    select new MovementView(item.Id, item.ProductId, info.Name, info.Sku, item.Kind, item.Quantity,
+                        item.Delta, item.Day, item.Note);
+        return limit.HasValue ? query.Take(limit.Value).ToList() : query.ToList();
+    }
+
+    public IReadOnlyList<DailyFlow> Activity(int days)
+    {
+        using var db = Open();
+        var today = Today;
+        var first = today.AddDays(1 - days);
+        var data = db.StockMovements.Where(item => item.Day >= first && item.Day <= today)
+            .GroupBy(item => item.Day).Select(items => new DailyFlow(items.Key,
+                items.Sum(item => item.Delta > 0 ? (long)item.Delta : 0),
+                items.Sum(item => item.Delta < 0 ? -(long)item.Delta : 0))).ToDictionary(item => item.Day);
+        return Enumerable.Range(0, days).Select(index => first.AddDays(index))
+            .Select(day => data.GetValueOrDefault(day) ?? new DailyFlow(day, 0, 0)).ToArray();
+    }
+
+    public IReadOnlyList<DailyDemand> History(int id, DateOnly through)
+    {
+        using var db = Open();
+        var product = FindProduct(db, id);
+        var moves = db.StockMovements.AsNoTracking().Where(item => item.ProductId == id && item.Day <= through).ToList();
+        return InventoryRules.DemandHistory(product.TrackedSince, through, moves);
+    }
+
+    public int SaveCategory(int? id, string name) => Write(db =>
+    {
+        var category = id.HasValue
+            ? db.Categories.Find(id.Value) ?? throw new RuleException("Kategori bulunamadı.")
+            : new Category(name);
+        if (id.HasValue) category.Rename(name);
+        if (db.Categories.Any(item => item.Id != id && item.NameKey == category.NameKey))
+            throw new RuleException("Bu kategori adı zaten kullanılıyor.", "Kategori adı");
+        if (!id.HasValue) db.Add(category);
+        db.SaveChanges();
+        return category.Id;
+    });
+
+    public void DeleteCategory(int id) => Write(db =>
+    {
+        if (db.Products.Any(item => item.CategoryId == id))
+            throw new RuleException("Kategoriye bağlı ürünler var. Önce bu ürünlerin kategorisini değiştirin.");
+        db.Remove(db.Categories.Find(id) ?? throw new RuleException("Kategori bulunamadı."));
+        db.SaveChanges();
+        return true;
+    });
+
+    public int SaveProduct(int? id, ProductInput input) => Write(db =>
+    {
+        var today = Today;
+        var product = id.HasValue ? FindProduct(db, id.Value) : new Product(input, today);
+        if (id.HasValue) product.Update(input);
+        if (!db.Categories.Any(category => category.Id == product.CategoryId))
+            throw new RuleException("Seçilen kategori bulunamadı.", "Kategori");
+        if (db.Products.Any(item => item.Id != id && item.Sku == product.Sku))
+            throw new RuleException("Bu SKU başka bir üründe kullanılıyor.", "SKU");
+        if (input.Opening is < 0 or > InventoryRules.MaxQuantity || id.HasValue && input.Opening != 0)
+            throw new RuleException("Açılış stoku geçersiz.", "Açılış stoku");
+
+        if (!id.HasValue) db.Add(product);
+        db.SaveChanges();
+        if (input.Opening > 0)
+        {
+            db.Add(new StockMovement(new MovementInput(product.Id, MovementKind.Opening, input.Opening,
+                today, "Ürün açılış stoku", Guid.NewGuid())));
+            db.SaveChanges();
+        }
+        return product.Id;
+    });
+
+    public bool HasMovements(int id)
+    {
+        using var db = Open();
+        return db.StockMovements.Any(item => item.ProductId == id);
+    }
+
+    public bool RemoveOrArchive(int id) => Write(db =>
+    {
+        var product = FindProduct(db, id);
+        var archived = db.StockMovements.Any(item => item.ProductId == id);
+        if (archived) product.SetArchived(true);
+        else db.Remove(product);
+        db.SaveChanges();
+        return archived;
+    });
+
+    public void Reactivate(int id) => Write(db =>
+    {
+        FindProduct(db, id).SetArchived(false);
+        db.SaveChanges();
+        return true;
+    });
+
+    public long Record(MovementInput input) => Write(db =>
+    {
+        var movement = new StockMovement(input);
+        var existing = db.StockMovements.SingleOrDefault(item => item.RequestId == input.RequestId);
+        if (existing is not null)
+        {
+            if (existing.ProductId != movement.ProductId || existing.Kind != movement.Kind ||
+                existing.Quantity != movement.Quantity || existing.Day != movement.Day || existing.Note != movement.Note)
+                throw new RuleException("İşlem kimliği farklı bir hareket için kullanılmış.");
+            return existing.Id;
+        }
+
+        var product = FindProduct(db, input.ProductId);
+        if (product.Archived) throw new RuleException("Arşivdeki ürüne hareket eklenemez.");
+        if (input.Kind == MovementKind.Opening) throw new RuleException("Açılış stoku ürün oluştururken girilir.");
+        if (input.Day < product.TrackedSince || input.Day > Today)
+            throw new RuleException($"Tarih {product.TrackedSince:dd.MM.yyyy} ile bugün arasında olmalıdır.", "Tarih");
+
+        if (movement.Delta < 0)
+        {
+            var events = db.StockMovements.Where(item => item.ProductId == product.Id);
+            var balance = events.Where(item => item.Day <= input.Day).Sum(item => (long)item.Delta);
+            if (balance + movement.Delta < 0)
+                throw new RuleException($"Yetersiz stok. Seçilen tarihte {balance:N0} adet kullanılabilir.", "Adet");
+
+            var later = events.Where(item => item.Day > input.Day)
+                .OrderBy(item => item.Day).ThenBy(item => item.Id).Select(item => item.Delta);
+            balance += movement.Delta;
+            foreach (var delta in later)
+            {
+                balance += delta;
+                if (balance < 0)
+                    throw new RuleException("Bu geçmiş tarihli hareket sonraki stok bakiyesini negatife düşürür.", "Tarih");
+            }
+        }
+
+        db.Add(movement);
+        db.SaveChanges();
+        return movement.Id;
+    });
+
+    public void Backup(string destination)
+    {
+        var full = Path.GetFullPath(destination);
+        if (string.Equals(DatabasePath, full, StringComparison.OrdinalIgnoreCase))
+            throw new RuleException("Yedek için farklı bir dosya seçin.");
+        var temp = full + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var db = Open())
+            using (var target = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = temp, Pooling = false
+            }.ConnectionString))
+            {
+                db.Database.OpenConnection();
+                target.Open();
+                ((SqliteConnection)db.Database.GetDbConnection()).BackupDatabase(target);
+                using var command = target.CreateCommand();
+                command.CommandText = "PRAGMA quick_check";
+                if (!Equals(command.ExecuteScalar(), "ok"))
+                    throw new IOException("Yedek veritabanı bütünlük kontrolünü geçemedi.");
+            }
+            File.Move(temp, full, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temp)) File.Delete(temp);
+        }
+    }
+
+    private InventoryDb Open() => new(_options);
+    private static Product FindProduct(InventoryDb db, int id) =>
+        db.Products.Find(id) ?? throw new RuleException("Ürün bulunamadı.");
+
+    private T Write<T>(Func<InventoryDb, T> operation)
+    {
+        using var db = Open();
+        db.Database.OpenConnection();
+        var connection = (SqliteConnection)db.Database.GetDbConnection();
+        using var transaction = connection.BeginTransaction(deferred: false);
+        db.Database.UseTransaction(transaction);
+        var result = operation(db);
+        transaction.Commit();
+        return result;
+    }
+}
