@@ -1,16 +1,57 @@
+using System.Globalization;
+using Stokora.Data;
+
 namespace Stokora.Desktop;
 
-static class Program
+internal static class Program
 {
-    /// <summary>
-    ///  The main entry point for the application.
-    /// </summary>
     [STAThread]
-    static void Main()
+    private static void Main(string[] args)
     {
-        // To customize application configuration such as set high DPI settings or default font,
-        // see https://aka.ms/applicationconfiguration.
+        var turkish = CultureInfo.GetCultureInfo("tr-TR");
+        CultureInfo.DefaultThreadCurrentCulture = turkish;
+        CultureInfo.DefaultThreadCurrentUICulture = turkish;
         ApplicationConfiguration.Initialize();
-        Application.Run(new Form1());
-    }    
+
+        try
+        {
+            var isStore = args.Contains("--store", StringComparer.Ordinal);
+            var dataOption = Array.IndexOf(args, "--data-dir");
+            if (dataOption >= 0 && dataOption + 1 >= args.Length)
+                throw new ArgumentException("--data-dir için bir klasör belirtilmelidir.");
+            var folder = dataOption >= 0
+                ? Path.GetFullPath(args[dataOption + 1])
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora");
+            Diagnostics.Folder = folder;
+            var form = new MainForm(folder, demo: !isStore);
+            Application.Run(form);
+        }
+        catch (Exception exception)
+        {
+            Diagnostics.Write("startup", exception);
+            MessageBox.Show("Stokora başlatılamadı. Veri klasörüne yazma iznini kontrol edin.",
+                "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+}
+
+internal static class Diagnostics
+{
+    public static string? Folder { get; set; }
+
+    public static void Write(string action, Exception exception)
+    {
+        if (Folder is not string folder) return;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            // Exception messages may contain paths or business data. Log only the type and error code.
+            var line = $"{DateTimeOffset.Now:O} {action} {exception.GetType().Name} 0x{exception.HResult:X8}";
+            var source = new System.Diagnostics.StackTrace(exception).GetFrames();
+            var frames = string.Join(" <- ", source.Take(8).Select(frame => frame.GetMethod()?.Name));
+            File.AppendAllText(Path.Combine(folder, "stokora.log"), line + " " + frames + Environment.NewLine);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
 }
