@@ -1,3 +1,4 @@
+using Stokora.Core;
 namespace Stokora.Desktop;
 
 partial class MainForm
@@ -17,7 +18,7 @@ partial class MainForm
         workspace = Theme.Layout(1, 3);
         Theme.Rows(workspace, 59, -100, 30);
         sidebar = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Theme.Night };
-        toolbar = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 1), BackColor = Theme.White };
+        toolbar = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 1), BackColor = Theme.Surface };
         content = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Theme.Canvas };
         status = Theme.Label("", 8.5f, color: Theme.Muted);
         status.Dock = DockStyle.Fill;
@@ -37,7 +38,7 @@ partial class MainForm
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(1390, 900);
         MinimumSize = new Size(1010, 690);
-        Text = "Stokora | Envanter Yönetimi";
+        Text = Words.Get("Stokora | Envanter Yönetimi");
         KeyPreview = true;
         ResumeLayout(performLayout: true);
     }

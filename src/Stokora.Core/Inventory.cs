@@ -43,11 +43,11 @@ public sealed class Product
 
     public void Update(ProductInput input)
     {
-        if (input.CategoryId <= 0) throw new RuleException("Bir kategori seçin.", "Kategori");
+        if (input.CategoryId <= 0) throw new RuleException(Words.Get("Bir kategori seçin."), "Kategori");
         if (input.LowLimit is < 0 or > InventoryRules.MaxQuantity)
-            throw new RuleException("Alt sınır geçerli aralıkta olmalıdır.", "Alt sınır");
+            throw new RuleException(Words.Get("Alt sınır geçerli aralıkta olmalıdır."), "Alt sınır");
         if (input.SafetyStock is < 0 or > InventoryRules.MaxQuantity)
-            throw new RuleException("Güvenlik stoku geçerli aralıkta olmalıdır.", "Güvenlik stoku");
+            throw new RuleException(Words.Get("Güvenlik stoku geçerli aralıkta olmalıdır."), "Güvenlik stoku");
         Name = InventoryRules.Required(input.Name, 100, "Ürün adı");
         Sku = InventoryRules.Sku(input.Sku);
         CategoryId = input.CategoryId;
@@ -65,14 +65,14 @@ public sealed class StockMovement
     private StockMovement() { }
     public StockMovement(MovementInput input)
     {
-        if (!Enum.IsDefined(input.Kind)) throw new RuleException("Bir hareket türü seçin.", "Hareket türü");
+        if (!Enum.IsDefined(input.Kind)) throw new RuleException(Words.Get("Bir hareket türü seçin."), "Hareket türü");
         if (input.Quantity is < 1 or > InventoryRules.MaxQuantity)
-            throw new RuleException("Adet 1 ile 1.000.000 arasında olmalıdır.", "Adet");
+            throw new RuleException(Words.Get("Adet 1 ile 1.000.000 arasında olmalıdır."), "Adet");
         var note = input.Note.Trim();
-        if (note.Length > 240) throw new RuleException("Not en çok 240 karakter olabilir.", "İşlem notu");
+        if (note.Length > 240) throw new RuleException(Words.Get("Not en çok 240 karakter olabilir."), "İşlem notu");
         if (input.Kind is MovementKind.Increase or MovementKind.Decrease && note.Length == 0)
-            throw new RuleException("Sayım düzeltmesi için bir neden yazın.", "İşlem notu");
-        if (input.RequestId == Guid.Empty) throw new RuleException("İşlem kimliği geçersiz.");
+            throw new RuleException(Words.Get("Sayım düzeltmesi için bir neden yazın."), "İşlem notu");
+        if (input.RequestId == Guid.Empty) throw new RuleException(Words.Get("İşlem kimliği geçersiz."));
         ProductId = input.ProductId;
         Kind = input.Kind;
         Quantity = input.Quantity;
@@ -117,7 +117,7 @@ public static partial class InventoryRules
     {
         var result = value.Trim();
         if (result.Length == 0 || result.Length > maxLength)
-            throw new RuleException($"{field} 1–{maxLength} karakter olmalıdır.", field);
+            throw new RuleException(Words.Format("{0} 1–{1} karakter olmalıdır.", Words.Get(field), maxLength), field);
         return result;
     }
 
@@ -126,15 +126,15 @@ public static partial class InventoryRules
         var normalized = new string(value.Normalize(NormalizationForm.FormKC)
             .Where(character => !char.IsWhiteSpace(character)).ToArray()).ToUpperInvariant();
         if (!SkuPattern().IsMatch(normalized))
-            throw new RuleException("SKU 1–32 karakter olmalı. A–Z, 0–9, nokta, tire veya alt çizgi kullanın.", "SKU");
+            throw new RuleException(Words.Get("SKU 1–32 karakter olmalı. A–Z, 0–9, nokta, tire veya alt çizgi kullanın."), "SKU");
         return normalized;
     }
 
     public static string MovementLabel(MovementKind kind) => kind switch
     {
-        MovementKind.Opening => "Açılış", MovementKind.Receipt => "Mal kabul",
-        MovementKind.Sale => "Satış", MovementKind.Return => "İade",
-        MovementKind.Increase => "Sayım artışı", MovementKind.Decrease => "Sayım azalışı",
+        MovementKind.Opening => Words.Get("Açılış"), MovementKind.Receipt => Words.Get("Mal kabul"),
+        MovementKind.Sale => Words.Get("Satış"), MovementKind.Return => Words.Get("İade"),
+        MovementKind.Increase => Words.Get("Sayım artışı"), MovementKind.Decrease => Words.Get("Sayım azalışı"),
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

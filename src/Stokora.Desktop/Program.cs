@@ -1,4 +1,4 @@
-using System.Globalization;
+using Stokora.Core;
 using Stokora.Data;
 
 namespace Stokora.Desktop;
@@ -8,14 +8,11 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        var turkish = CultureInfo.GetCultureInfo("tr-TR");
-        CultureInfo.DefaultThreadCurrentCulture = turkish;
-        CultureInfo.DefaultThreadCurrentUICulture = turkish;
         ApplicationConfiguration.Initialize();
 
         try
         {
-            var isStore = args.Contains("--store", StringComparer.Ordinal);
+            var directDemo = args.Contains("--demo", StringComparer.Ordinal) && !args.Contains("--store", StringComparer.Ordinal);
             var dataOption = Array.IndexOf(args, "--data-dir");
             if (dataOption >= 0 && dataOption + 1 >= args.Length)
                 throw new ArgumentException("--data-dir için bir klasör belirtilmelidir.");
@@ -23,13 +20,28 @@ internal static class Program
                 ? Path.GetFullPath(args[dataOption + 1])
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora");
             Diagnostics.Folder = folder;
-            var form = new MainForm(folder, demo: !isStore);
-            Application.Run(form);
+            Appearance.Load(folder);
+            do
+            {
+                StoreAccount? account = null;
+                bool demo = directDemo;
+                if (!directDemo)
+                {
+                    using var welcome = new WelcomeForm(folder);
+                    if (welcome.ShowDialog() != DialogResult.OK) return;
+                    account = welcome.Account;
+                    demo = welcome.Demo;
+                }
+                using var form = new MainForm(folder, demo, account: account);
+                Application.Run(form);
+                if (!form.ReturnToLogin) return;
+                directDemo = false;
+            } while (true);
         }
         catch (Exception exception)
         {
             Diagnostics.Write("startup", exception);
-            MessageBox.Show("Stokora başlatılamadı. Veri klasörüne yazma iznini kontrol edin.",
+            MessageBox.Show(Words.Get("Stokora başlatılamadı. Veri klasörüne yazma iznini kontrol edin."),
                 "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }

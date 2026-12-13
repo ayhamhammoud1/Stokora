@@ -13,7 +13,7 @@ internal sealed class EditDialog : Form
 
     private EditDialog(string heading, string description, int fields)
     {
-        Text = heading + " | Stokora";
+        Text = heading + " | " + Words.Get("Stokora");
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = Theme.Font();
@@ -21,8 +21,10 @@ internal sealed class EditDialog : Form
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
+        RightToLeft = Appearance.Direction;
+        RightToLeftLayout = Appearance.Arabic;
         StartPosition = FormStartPosition.CenterParent;
-        BackColor = Theme.White;
+        BackColor = Theme.Surface;
         ClientSize = new Size(470, 184 + fields * 56);
         _errors = new ErrorProvider(this) { BlinkStyle = ErrorBlinkStyle.NeverBlink };
         _layout = Theme.Layout(1, fields + 3);
@@ -31,8 +33,8 @@ internal sealed class EditDialog : Form
         Theme.Rows(_layout, [64, .. Enumerable.Repeat(56, fields), -100, 45]);
 
         var header = Theme.Layout(1, 2);
-        Theme.Rows(header, 31, -100);
-        header.Controls.Add(Theme.Label(heading, 17, true), 0, 0);
+        Theme.Rows(header, 39, -100);
+        header.Controls.Add(Theme.Label(heading, 15, true), 0, 0);
         var subtitle = Theme.Label(description, 9, color: Theme.Muted);
         subtitle.AutoSize = false;
         subtitle.Dock = DockStyle.Fill;
@@ -64,8 +66,8 @@ internal sealed class EditDialog : Form
     private void Finish(Action save)
     {
         var buttons = Theme.Flow(reverse: true);
-        var apply = new ActionButton("Kaydet", 105, "check", "primary");
-        var cancel = new ActionButton("Vazgeç", 96) { DialogResult = DialogResult.Cancel };
+        var apply = new ActionButton(Words.Get("Kaydet"), 105, "check", "primary");
+        var cancel = new ActionButton(Words.Get("Vazgeç"), 96) { DialogResult = DialogResult.Cancel };
         buttons.Controls.Add(apply);
         buttons.Controls.Add(cancel);
         _layout.Controls.Add(buttons, 0, _layout.RowCount - 1);
@@ -85,7 +87,7 @@ internal sealed class EditDialog : Form
             catch (RuleException exception)
             {
                 _warning.Text = exception.Message;
-                if (exception.Field is not null && _fields.TryGetValue(exception.Field, out var field))
+                if (exception.Field is not null && _fields.TryGetValue(Words.Get(exception.Field), out var field))
                 {
                     _errors.SetError(field, exception.Message);
                     field.Focus();
@@ -94,26 +96,26 @@ internal sealed class EditDialog : Form
             catch (Exception exception)
             {
                 Diagnostics.Write("save", exception);
-                _warning.Text = "İşlem kaydedilemedi. Biraz sonra tekrar deneyin.";
+                _warning.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin.");
             }
             finally { apply.Enabled = true; }
         };
     }
 
-    public static EditDialog Category(InventoryStore store, CategoryView? category)
+    public static EditDialog Category(InventoryStore store, CategoryView? category, string? original = null)
     {
-        var dialog = new EditDialog(category is null ? "Yeni kategori" : "Kategoriyi düzenle",
-            "Ürünleri aynı stok grubu altında toplayın.", 1);
+        var dialog = new EditDialog(category is null ? Words.Get("Yeni kategori") : Words.Get("Kategoriyi düzenle"),
+            Words.Get("Ürünleri aynı stok grubu altında toplayın."), 1);
         var name = TextInput(category?.Name ?? "", 60);
-        dialog.Add("Kategori adı", name);
-        dialog.Finish(() => store.SaveCategory(category?.Id, name.Text));
+        dialog.Add(Words.Get("Kategori adı"), name);
+        dialog.Finish(() => store.SaveCategory(category?.Id, name.Text == category?.Name ? original ?? name.Text : name.Text));
         return dialog;
     }
 
-    public static EditDialog Product(InventoryStore store, IReadOnlyList<CategoryView> categories, ProductView? product)
+    public static EditDialog Product(InventoryStore store, IReadOnlyList<CategoryView> categories, ProductView? product, string? original = null)
     {
-        var dialog = new EditDialog(product is null ? "Yeni ürün" : "Ürünü düzenle",
-            "Ürün kimliği, kategori ve stok eşikleri.", product is null ? 6 : 5);
+        var dialog = new EditDialog(product is null ? Words.Get("Yeni ürün") : Words.Get("Ürünü düzenle"),
+            Words.Get("Ürün kimliği, kategori ve stok eşikleri."), product is null ? 6 : 5);
         var name = TextInput(product?.Name ?? "", 100);
         var sku = TextInput(product?.Sku ?? "", 48);
         var category = Select(categories);
@@ -121,49 +123,50 @@ internal sealed class EditDialog : Form
             category.SelectedItem = categories.FirstOrDefault(item => item.Id == product.CategoryId);
         var limit = Number(product?.LowLimit ?? 5);
         var safety = Number(product?.SafetyStock ?? 0);
-        dialog.Add("Ürün adı", name);
-        dialog.Add("SKU", sku);
-        dialog.Add("Kategori", category);
-        dialog.Add("Alt sınır", limit);
-        dialog.Add("Güvenlik stoku", safety);
+        dialog.Add(Words.Get("Ürün adı"), name);
+        dialog.Add(Words.Get("SKU"), sku);
+        dialog.Add(Words.Get("Kategori"), category);
+        dialog.Add(Words.Get("Alt sınır"), limit);
+        dialog.Add(Words.Get("Güvenlik stoku"), safety);
         NumericUpDown? opening = null;
         if (product is null)
         {
             opening = Number(0);
-            dialog.Add("Açılış stoku", opening);
+            dialog.Add(Words.Get("Açılış stoku"), opening);
         }
-        dialog.Finish(() => store.SaveProduct(product?.Id, new ProductInput(name.Text, sku.Text,
+        dialog.Finish(() => store.SaveProduct(product?.Id, new ProductInput(name.Text == product?.Name ? original ?? name.Text : name.Text, sku.Text,
             (category.SelectedItem as CategoryView)?.Id ?? 0, (int)limit.Value, (int)safety.Value, (int)(opening?.Value ?? 0))));
         return dialog;
     }
 
-    public static EditDialog Movement(InventoryStore store, IReadOnlyList<ProductView> products, int? initial)
+    public static EditDialog Movement(InventoryStore store, IReadOnlyList<ProductView> products, int? initial, MovementKind? preferred = null)
     {
         var request = Guid.NewGuid();
-        var dialog = new EditDialog("Yeni stok hareketi", "Mal kabul, satış, iade veya sayım düzeltmesi kaydedin.", 5);
+        var dialog = new EditDialog(Words.Get("Yeni stok hareketi"), Words.Get("Mal kabul, satış, iade veya sayım düzeltmesi kaydedin."), 5);
         var product = Select(products.Where(item => !item.Archived).ToArray());
         if (initial.HasValue && products.FirstOrDefault(item => item.Id == initial && !item.Archived) is { } selected)
             product.SelectedItem = selected;
         MovementKind[] kinds = [MovementKind.Receipt, MovementKind.Sale, MovementKind.Return, MovementKind.Increase, MovementKind.Decrease];
         var kind = Select(kinds.Select(item => InventoryRules.MovementLabel(item)).ToArray());
+        if (preferred.HasValue) kind.SelectedIndex = Array.IndexOf(kinds, preferred.Value);
         var quantity = Number(1);
         var date = DayPicker(store.Today);
         date.MaxDate = date.Value;
         var note = TextInput("", 240);
-        dialog.Add("Ürün", product);
-        dialog.Add("Hareket türü", kind);
-        dialog.Add("Adet", quantity);
-        dialog.Add("Tarih", date);
-        dialog.Add("İşlem notu", note);
+        dialog.Add(Words.Get("Ürün"), product);
+        dialog.Add(Words.Get("Hareket türü"), kind);
+        dialog.Add(Words.Get("Adet"), quantity);
+        dialog.Add(Words.Get("Tarih"), date);
+        dialog.Add(Words.Get("İşlem notu"), note);
         dialog.Finish(() => store.Record(new MovementInput(
-            (product.SelectedItem as ProductView)?.Id ?? throw new RuleException("Bir ürün seçin.", "Ürün"),
+            (product.SelectedItem as ProductView)?.Id ?? throw new RuleException(Words.Get("Bir ürün seçin."), Words.Get("Ürün")),
             kinds[kind.SelectedIndex], (int)quantity.Value, DateOnly.FromDateTime(date.Value), note.Text, request)));
         return dialog;
     }
 
     public static TextBox TextInput(string value, int length) => new()
     {
-        Text = value, MaxLength = length, Font = Theme.Font(10.5f), BorderStyle = BorderStyle.FixedSingle,
+        ForeColor = Theme.Ink, BackColor = Theme.Surface, Text = value, MaxLength = length, Font = Theme.Font(10.5f), BorderStyle = BorderStyle.FixedSingle,
         Margin = new Padding(0, 5, 8, 0)
     };
 
@@ -171,8 +174,20 @@ internal sealed class EditDialog : Form
     {
         var input = new ComboBox
         {
-            DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Font(10),
+            ForeColor = Theme.Ink, BackColor = Theme.Surface, FlatStyle = FlatStyle.Flat, DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Font(10),
             Margin = new Padding(0, 5, 8, 0), IntegralHeight = false, MaxDropDownItems = 12
+        };
+        input.DrawMode = DrawMode.OwnerDrawFixed;
+        input.ItemHeight = input.Font.Height + 4;
+        input.DrawItem += (_, args) =>
+        {
+            if (args.Index < 0) return;
+            bool selected = args.State.HasFlag(DrawItemState.Selected);
+            using var fill = new SolidBrush(selected ? Theme.VioletTint : Theme.Surface);
+            args.Graphics.FillRectangle(fill, args.Bounds);
+            var bounds = Rectangle.Inflate(args.Bounds, -3, 0);
+            Theme.Text(args.Graphics, input.GetItemText(input.Items[args.Index]) ?? "", input.Font, bounds, Theme.Ink,
+                Appearance.Arabic ? TextFormatFlags.Right : TextFormatFlags.Left);
         };
         input.Items.AddRange(items.Cast<object>().ToArray());
         if (input.Items.Count > 0) input.SelectedIndex = 0;
@@ -181,13 +196,13 @@ internal sealed class EditDialog : Form
 
     public static DateTimePicker DayPicker(DateOnly day) => new()
     {
-        Value = day.ToDateTime(TimeOnly.MinValue), Format = DateTimePickerFormat.Custom,
+        CalendarForeColor = Theme.Ink, CalendarMonthBackground = Theme.Surface, Value = day.ToDateTime(TimeOnly.MinValue), Format = DateTimePickerFormat.Custom,
         CustomFormat = "dd.MM.yyyy", Font = Theme.Font(10), Margin = new Padding(0, 5, 8, 0)
     };
 
     private static NumericUpDown Number(int value) => new()
     {
-        Font = Theme.Font(10.5f), Minimum = 0, Maximum = InventoryRules.MaxQuantity,
+        ForeColor = Theme.Ink, BackColor = Theme.Surface, Font = Theme.Font(10.5f), Minimum = 0, Maximum = InventoryRules.MaxQuantity,
         Value = value, ThousandsSeparator = true, TextAlign = HorizontalAlignment.Left
     };
 

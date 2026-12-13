@@ -20,20 +20,27 @@ internal sealed partial class MainForm : Form
     private bool _lowOnly;
     private int? _movementProduct;
     private int? _lastForecastProduct;
+    private bool _askAssistant;
     private bool _categoriesTab;
     private int _activityDays = 7;
     private IReadOnlyList<ProductView> _products = [];
     private IReadOnlyList<CategoryView> _categories = [];
     private UserControl? _currentScreen;
-    private static readonly CultureInfo Turkish = CultureInfo.GetCultureInfo("tr-TR");
+    private static CultureInfo Locale => CultureInfo.CurrentCulture;
+    private readonly StoreAccount? _account;
+    internal bool ReturnToLogin { get; private set; }
 
     public MainForm() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "Stokora"), true, initializeStore: false) { }
 
-    internal MainForm(string folder, bool demo, bool initializeStore = true)
+    internal MainForm(string folder, bool demo, bool initializeStore = true, StoreAccount? account = null)
     {
         _folder = folder;
+        _account = account;
+        RightToLeft = Appearance.Direction;
+        RightToLeftLayout = Appearance.Arabic;
         InitializeComponent();
+        if (initializeStore) Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BuildShell();
         if (initializeStore)
         {
@@ -44,11 +51,11 @@ internal sealed partial class MainForm : Form
 
     private void BuildShell()
     {
-        var nav = Theme.Layout(1, 8);
+        var nav = Theme.Layout(1, 10);
         nav.Padding = new Padding(16, 8, 16, 14);
-        Theme.Rows(nav, 103, 24, 47, 47, 47, 47, -100, 62);
+        Theme.Rows(nav, 94, 25, 47, 47, 47, 47, -100, 43, 43, 43);
         nav.Controls.Add(BuildBrand(), 0, 0);
-        var section = Theme.Label("ÇALIŞMA ALANI", 8.5f, true, Theme.NightMuted);
+        var section = Theme.Label(Words.Get("ÇALIŞMA ALANI"), 8.5f, true, Theme.NightMuted);
         section.Margin = new Padding(13, 0, 0, 0);
         nav.Controls.Add(section, 0, 1);
         (Page Page, string Icon)[] menu =
@@ -72,10 +79,14 @@ internal sealed partial class MainForm : Form
             _navigation.Add(item.Page, button);
             nav.Controls.Add(button, 0, index + 2);
         }
-        var backup = new ActionButton("Verileri yedekle", 178, "disk", "nav")
-        { Dock = DockStyle.Top, Height = 40, Margin = new Padding(0, 14, 0, 0) };
+        var backup = new ActionButton(Words.Get("Verileri yedekle"), 178, "disk", "nav")
+        { Dock = DockStyle.Top, Height = 40, Margin = Padding.Empty };
         backup.Click += (_, _) => Backup();
-        nav.Controls.Add(backup, 0, 7);
+        nav.Controls.Add(Appearance.Picker(_folder, RefreshAppearance), 0, 7);
+        nav.Controls.Add(backup, 0, 8);
+        var signOut = Button(Words.Get(_account is null ? "Giriş yap" : "Oturumu kapat"), 178, "right", ReturnToWelcome, "nav");
+        signOut.Dock = DockStyle.Fill;
+        nav.Controls.Add(signOut, 0, 9);
         sidebar.Controls.Add(nav);
 
         var bar = Theme.Layout(4, 1);
@@ -86,13 +97,14 @@ internal sealed partial class MainForm : Form
         _breadcrumb.Dock = DockStyle.Fill;
         _breadcrumb.TextAlign = ContentAlignment.MiddleLeft;
         bar.Controls.Add(_breadcrumb, 0, 0);
-        _modeHolder = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 15, 10, 15), BackColor = Theme.White };
+        _modeHolder = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 15, 10, 15), BackColor = Theme.Surface };
         bar.Controls.Add(_modeHolder, 1, 0);
-        _switchMode = new ActionButton("Mağazaya geç", 160, "swap") { Anchor = AnchorStyles.None };
+        _switchMode = new ActionButton(Words.Get("Mağazaya geç"), 160, "swap") { Anchor = AnchorStyles.None };
         _switchMode.Click += (_, _) => Run(() =>
         {
-            var destination = _isDemo ? "Mağaza verileriniz" : "Sentetik demo verileri";
-            if (MessageBox.Show($"{destination} açılacak. Veriler ayrı dosyalarda saklanır.", "Çalışma alanını değiştir",
+            if (_isDemo && _account is null) { ReturnToWelcome(); return; }
+            var destination = _isDemo ? Words.Get("Mağaza verileriniz") : Words.Get("Sentetik demo verileri");
+            if (MessageBox.Show(Words.Format("{0} açılacak. Veriler ayrı dosyalarda saklanır.", destination), Words.Get("Çalışma alanını değiştir"),
                 MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
             OpenWorkspace(!_isDemo);
             _lowOnly = false;
@@ -102,10 +114,34 @@ internal sealed partial class MainForm : Form
             Display(Page.Overview);
         });
         bar.Controls.Add(_switchMode, 2, 0);
-        var refresh = new ActionButton("⟳", 36, kind: "secondary") { Anchor = AnchorStyles.None, AccessibleName = "Yenile" };
+        var refresh = new ActionButton("⟳", 36, kind: "secondary") { Anchor = AnchorStyles.None, AccessibleName = Words.Get("Yenile") };
         refresh.Click += (_, _) => Display(_page);
         bar.Controls.Add(refresh, 3, 0);
         toolbar.Controls.Add(bar);
+    }
+
+    private void ReturnToWelcome()
+    {
+        ReturnToLogin = true;
+        Close();
+    }
+
+    private void RefreshAppearance()
+    {
+        SuspendLayout();
+        ClearControls(sidebar);
+        ClearControls(toolbar);
+        _navigation.Clear();
+        RightToLeft = Appearance.Direction;
+        RightToLeftLayout = Appearance.Arabic;
+        Text = Words.Get("Stokora | Envanter Yönetimi");
+        BackColor = content.BackColor = Theme.Canvas;
+        toolbar.BackColor = Theme.Surface;
+        status.ForeColor = Theme.Muted;
+        BuildShell();
+        SetModeLabel(_isDemo);
+        Display(_page);
+        ResumeLayout(true);
     }
 
     private static Control BuildBrand()
@@ -117,21 +153,39 @@ internal sealed partial class MainForm : Form
         var mark = new BrandMark { Dock = DockStyle.Fill, Margin = new Padding(0, 6, 10, 6) };
         brand.Controls.Add(mark, 0, 0);
         brand.SetRowSpan(mark, 2);
-        brand.Controls.Add(Theme.Label("Stokora", 21, true, Theme.White), 1, 0);
-        brand.Controls.Add(Theme.Label("Envanter Yönetimi", 9, false, Theme.NightMuted), 1, 1);
+        brand.Controls.Add(Theme.Label(Words.Get("Stokora"), 21, true, Color.White), 1, 0);
+        brand.Controls.Add(Theme.Label(Words.Get("Envanter Yönetimi"), 9, false, Theme.NightMuted), 1, 1);
         return brand;
     }
 
+    private string SampleName(string raw)
+    {
+        if (!_isDemo) return raw;
+        var key = "Sample." + raw;
+        var translated = Words.Get(key);
+        return translated == key ? raw : translated;
+    }
+
+    private string DisplayNote(MovementView entry) =>
+        (_isDemo && entry.Note is "Sentetik demo açılışı" or "Demo tedarik girişi" or "Demo günlük satışı" or "Demo mağaza satışı") ||
+        (entry.Kind == MovementKind.Opening && entry.Note is "Ürün açılış stoku" or "CSV açılış stoku")
+            ? Words.Get(entry.Note) : entry.Note;
+
     private void OpenWorkspace(bool demo)
     {
-        var candidate = new InventoryStore(Path.Combine(_folder, demo ? "demo.db" : "magaza.db"));
+        var candidate = new InventoryStore(Path.Combine(_folder, demo ? "demo.db" : _account?.StoreFile ?? throw new InvalidOperationException("A store account is required.")));
         candidate.Initialize(demo);
         _store = candidate;
         _isDemo = demo;
+        SetModeLabel(demo);
+    }
+
+    private void SetModeLabel(bool demo)
+    {
         ClearControls(_modeHolder);
-        _modeHolder.Controls.Add(new Badge(demo ? "DEMO VERİSİ" : "MAĞAZA VERİSİ",
+        _modeHolder.Controls.Add(new Badge(demo ? Words.Get("DEMO VERİSİ") : Words.Get("MAĞAZA VERİSİ"),
             demo ? Theme.Primary : Theme.Teal, demo ? Theme.VioletTint : Theme.TealTint) { Dock = DockStyle.Fill });
-        _switchMode.Text = demo ? "Mağazaya geç" : "Demoya geç";
+        _switchMode.Text = demo ? Words.Get("Mağazaya geç") : Words.Get("Demoya geç");
         _switchMode.AccessibleName = _switchMode.Text;
     }
 
@@ -144,10 +198,10 @@ internal sealed partial class MainForm : Form
             item.Selected = key == page;
             item.Invalidate();
         }
-        _breadcrumb.Text = "Çalışma alanı   /   " + PageTitle(page);
+        _breadcrumb.Text = Words.Get("Çalışma alanı   /   ") + PageTitle(page);
         status.Text = _isDemo
-            ? "Sentetik demo verisi   •   Yerel veritabanı"
-            : "Mağaza çalışma alanı   •   Yerel veritabanı";
+            ? Words.Get("Sentetik demo verisi   •   Yerel veritabanı")
+            : Words.Get("Mağaza çalışma alanı   •   Yerel veritabanı");
         _currentScreen?.Dispose();
         _currentScreen = new UserControl
         {
@@ -156,8 +210,9 @@ internal sealed partial class MainForm : Form
         };
         try
         {
-            _products = _store.Products();
-            _categories = _store.Categories();
+            _products = _store.Products().Select(item => _isDemo
+                ? item with { Name = SampleName(item.Name), Category = SampleName(item.Category) } : item).ToArray();
+            _categories = _store.Categories().Select(item => _isDemo ? item with { Name = SampleName(item.Name) } : item).ToArray();
             _currentScreen.Controls.Add(page switch
             {
                 Page.Overview => Overview(),
@@ -173,8 +228,8 @@ internal sealed partial class MainForm : Form
             var panel = Theme.Layout(1, 2);
             panel.Padding = new Padding(29, 24, 29, 22);
             Theme.Rows(panel, 44, 45);
-            panel.Controls.Add(Theme.Label("Veriler yüklenemedi.", 13, true, Theme.Red), 0, 0);
-            var retry = new ActionButton("Tekrar dene", 120, "refresh");
+            panel.Controls.Add(Theme.Label(Words.Get("Veriler yüklenemedi."), 13, true, Theme.Red), 0, 0);
+            var retry = new ActionButton(Words.Get("Tekrar dene"), 120, "refresh");
             retry.Click += (_, _) => Display(page);
             panel.Controls.Add(retry, 0, 1);
             _currentScreen.Controls.Add(panel);
@@ -184,8 +239,8 @@ internal sealed partial class MainForm : Form
 
     private static string PageTitle(Page page) => page switch
     {
-        Page.Overview => "Genel Bakış", Page.Products => "Ürünler ve Kategoriler",
-        Page.Movements => "Stok Hareketleri", Page.Forecast => "Talep Tahmini",
+        Page.Overview => Words.Get("Genel Bakış"), Page.Products => Words.Get("Ürünler ve Kategoriler"),
+        Page.Movements => Words.Get("Stok Hareketleri"), Page.Forecast => Words.Get("Talep Tahmini"),
         _ => throw new ArgumentOutOfRangeException(nameof(page))
     };
 
@@ -236,7 +291,7 @@ internal sealed partial class MainForm : Form
         catch (Exception exception)
         {
             Diagnostics.Write("operation", exception);
-            MessageBox.Show(this, "İşlem tamamlanamadı. Yenileyip tekrar deneyin.", "Stokora",
+            MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
@@ -257,33 +312,33 @@ internal sealed partial class MainForm : Form
         {
             using var category = EditDialog.Category(_store, null);
             if (category.ShowDialog(this) != DialogResult.OK) return;
-            _categories = _store.Categories();
+            _categories = _store.Categories().Select(item => _isDemo ? item with { Name = SampleName(item.Name) } : item).ToArray();
         }
-        OpenEditor(EditDialog.Product(_store, _categories, null), "Yeni ürün kaydedildi.");
+        OpenEditor(EditDialog.Product(_store, _categories, null), Words.Get("Yeni ürün kaydedildi."));
     });
 
-    private void NewMovement(int? product = null) => Run(() =>
+    private void NewMovement(int? product = null, MovementKind? preferred = null) => Run(() =>
     {
-        if (!_products.Any(item => !item.Archived)) throw new RuleException("Önce etkin bir ürün oluşturun.");
-        OpenEditor(EditDialog.Movement(_store, _products, product), "Hareket kaydedildi. Stok güncellendi.");
+        if (!_products.Any(item => !item.Archived)) throw new RuleException(Words.Get("Önce etkin bir ürün oluşturun."));
+        OpenEditor(EditDialog.Movement(_store, _products, product, preferred), Words.Get("Hareket kaydedildi. Stok güncellendi."));
     });
 
     private void Backup()
     {
         using var dialog = new SaveFileDialog
         {
-            Filter = "SQLite veritabanı (*.db)|*.db", AddExtension = true, OverwritePrompt = false,
+            Filter = Words.Get("SQLite veritabanı (*.db)|*.db"), AddExtension = true, OverwritePrompt = false,
             FileName = $"stokora-{(_isDemo ? "demo" : "magaza")}-{DateTime.Now:yyyy-MM-dd-HHmmss}.db"
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
-        Run(() => _store.Backup(dialog.FileName), success: "Yedek dosyası oluşturuldu ve bütünlüğü doğrulandı.");
+        Run(() => _store.Backup(dialog.FileName), success: Words.Get("Yedek dosyası oluşturuldu ve bütünlüğü doğrulandı."));
     }
 
     private static bool Confirm(IWin32Window owner, string title, string message) =>
         MessageBox.Show(owner, message, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
             == DialogResult.Yes;
 
-    private static bool Match(string source, string query) => Turkish.CompareInfo.IndexOf(source, query,
+    private static bool Match(string source, string query) => Locale.CompareInfo.IndexOf(source, query,
         CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0 ||
         source.Contains(query, StringComparison.OrdinalIgnoreCase);
 
@@ -292,7 +347,7 @@ internal sealed partial class MainForm : Form
         foreach (var child in parent.Controls.Cast<Control>().ToArray()) child.Dispose();
     }
 
-    private static string Qty(long value) => value.ToString("N0", Turkish);
+    private static string Qty(long value) => value.ToString("N0", Locale);
 
     private sealed class BrandMark : Control
     {
@@ -303,7 +358,7 @@ internal sealed partial class MainForm : Form
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             var dimension = Math.Min(Width, Height);
             Theme.Fill(g, new Rectangle(0, (Height - dimension) / 2, dimension, dimension), 10 * DeviceDpi / 96f, Theme.Primary);
-            Theme.Glyph(g, "box", dimension * .22f, (Height - dimension * .56f) / 2, dimension * .56f, Theme.White);
+            Theme.Glyph(g, "box", dimension * .22f, (Height - dimension * .56f) / 2, dimension * .56f, Color.White);
         }
     }
 }

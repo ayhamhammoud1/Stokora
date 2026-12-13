@@ -11,7 +11,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <AssemblyName>Stokora</AssemblyName>
+    <ApplicationIcon>Stokora.ico</ApplicationIcon>
     <Product>Stokora</Product>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
   </PropertyGroup>
 </Project>

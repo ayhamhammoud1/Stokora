@@ -10,4 +10,7 @@ artifacts/
 *.sqlite*
 *.licx
 *.lic
+DevExpress_License.txt
+appearance.json
+stokora.log
 .env*

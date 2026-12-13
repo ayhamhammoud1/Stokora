@@ -12,7 +12,7 @@ internal static class DemoData
         // The marker is in the same transaction as the data and survives user edits/deletions.
         if (db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM DemoSeed WHERE Id = 1").Single() != 0) return;
         if (db.Products.Any() || db.Categories.Any())
-            throw new RuleException("Demo verileri yalnızca boş bir demo veritabanına eklenebilir.");
+            throw new RuleException(Words.Get("Demo verileri yalnızca boş bir demo veritabanına eklenebilir."));
 
         var categories = new[] { "Kahve & Çay", "Bar Ekipmanı", "Sarf Malzeme", "Şurup & Sos" }
             .Select(name => new Category(name)).ToArray();

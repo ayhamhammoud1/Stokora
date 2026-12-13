@@ -19,9 +19,9 @@ internal sealed class StockChart : Control
     {
         Dock = DockStyle.Fill;
         DoubleBuffered = true;
-        AccessibleName = "Stok verileri grafiği";
+        AccessibleName = Words.Get("Stok verileri grafiği");
         ResizeRedraw = true;
-        BackColor = Theme.White;
+        BackColor = Theme.Surface;
     }
 
     public void Set(string[] labels, PlotSeries[] series, bool bars = false, int separateAt = -1)
@@ -55,12 +55,13 @@ internal sealed class StockChart : Control
 
         if (_separateAt > 0)
         {
-            using var futureBrush = new SolidBrush(Color.FromArgb(248, 247, 255));
+            using var futureBrush = new SolidBrush(Theme.VioletTint);
             var x = _plot.Left + _separateAt * band;
             g.FillRectangle(futureBrush, x, _plot.Top, _plot.Right - x, _plot.Height);
         }
         using var grid = new Pen(Theme.Line);
-        for (var tick = 0; tick <= 4; tick++)
+        var interval = _plot.Height < 35 * s ? 4 : _plot.Height < 72 * s ? 2 : 1;
+        for (var tick = 0; tick <= 4; tick += interval)
         {
             var y = Y(tick * step);
             g.DrawLine(grid, _plot.Left, y, _plot.Right, y);
@@ -125,7 +126,7 @@ internal sealed class StockChart : Control
         if (index == _hoverIndex) return;
         _hoverIndex = index;
         var entries = _series.Where(item => index < item.Values.Count && item.Values[index].HasValue)
-            .Select(item => $"{item.Name}  {item.Values[index]:0.#} adet");
+            .Select(item => Words.Format("{0}  {1:0.#} adet", item.Name, item.Values[index]));
         _tips.Show(string.Join(Environment.NewLine, new[] { _labels[index] }.Concat(entries)), this,
             Math.Min(e.X + 12, Math.Max(0, Width - 145)), Math.Max(0, e.Y - 30), 3400);
         Invalidate();

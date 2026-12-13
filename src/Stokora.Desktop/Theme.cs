@@ -4,22 +4,25 @@ namespace Stokora.Desktop;
 
 internal static class Theme
 {
-    public static readonly Color Canvas = ColorTranslator.FromHtml("#F4F6FB");
-    public static readonly Color Ink = ColorTranslator.FromHtml("#17213A");
-    public static readonly Color Muted = ColorTranslator.FromHtml("#65738A");
-    public static readonly Color Line = ColorTranslator.FromHtml("#E3E8F2");
+    private static Color Tone(int light, int dark) =>
+        Color.FromArgb(unchecked((int)0xFF000000) | (Appearance.Current.Dark ? dark : light));
+
+    public static Color Canvas => Tone(0xF4F6FB, 0x111B29);
+    public static Color Ink => Tone(0x17213A, 0xEFF3FA);
+    public static Color Muted => Tone(0x65738A, 0xB1BDCE);
+    public static Color Line => Tone(0xE3E8F2, 0x39485E);
     public static readonly Color Night = ColorTranslator.FromHtml("#131C32");
     public static readonly Color NightHover = ColorTranslator.FromHtml("#27334E");
     public static readonly Color NightMuted = ColorTranslator.FromHtml("#B0BED8");
-    public static readonly Color Primary = ColorTranslator.FromHtml("#5142E5");
-    public static readonly Color VioletTint = ColorTranslator.FromHtml("#EEEBFF");
-    public static readonly Color Teal = ColorTranslator.FromHtml("#087C69");
-    public static readonly Color TealTint = ColorTranslator.FromHtml("#DFF7F0");
-    public static readonly Color Amber = ColorTranslator.FromHtml("#965300");
-    public static readonly Color AmberTint = ColorTranslator.FromHtml("#FFF1D8");
-    public static readonly Color Red = ColorTranslator.FromHtml("#AA3145");
-    public static readonly Color RedTint = ColorTranslator.FromHtml("#FCE8ED");
-    public static readonly Color White = Color.White;
+    public static Color Primary => Tone(0x5142E5, 0xB5AAFF);
+    public static Color VioletTint => Tone(0xEEEBFF, 0x332F53);
+    public static Color Teal => Tone(0x087C69, 0x73DCC0);
+    public static Color TealTint => Tone(0xDFF7F0, 0x183D39);
+    public static Color Amber => Tone(0x965300, 0xF8CF88);
+    public static Color AmberTint => Tone(0xFFF1D8, 0x423525);
+    public static Color Red => Tone(0xAA3145, 0xFF9EAA);
+    public static Color RedTint => Tone(0xFCE8ED, 0x472935);
+    public static Color Surface => Tone(0xFFFFFF, 0x1C2838);
     private static readonly Dictionary<(float, bool), Font> Fonts = [];
 
     public static Font Font(float size = 10, bool bold = false)
@@ -91,7 +94,7 @@ internal static class Theme
 
     public static void Text(Graphics graphics, string text, Font font, Rectangle bounds, Color color,
         TextFormatFlags alignment = TextFormatFlags.Left) =>
-        TextRenderer.DrawText(graphics, text, font, bounds, color, alignment | TextFormatFlags.EndEllipsis |
+        TextRenderer.DrawText(graphics, text, font, bounds, color, alignment | (Appearance.Arabic ? TextFormatFlags.RightToLeft : 0) | TextFormatFlags.EndEllipsis |
             TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
 
     public static void Glyph(Graphics graphics, string icon, float x, float y, float size, Color color)
@@ -188,9 +191,10 @@ internal sealed class ActionButton : Button
         var (background, foreground) = _kind switch
         {
             "nav" => (Selected || _hover ? Theme.NightHover : Theme.Night, Selected ? Color.White : Theme.NightMuted),
-            "primary" => (_hover ? Color.FromArgb(66, 50, 207) : Theme.Primary, Color.White),
-            "link" => (_hover ? Theme.VioletTint : Parent?.BackColor ?? Theme.White, Theme.Primary),
-            _ => (_hover ? Theme.Canvas : Theme.White, Theme.Ink)
+            "primary" => (_hover ? Color.FromArgb(66, 50, 207) : Color.FromArgb(82, 65, 204), Color.White),
+            "receive" => (_hover ? Color.FromArgb(12, 88, 81) : Color.FromArgb(14, 110, 96), Color.White),
+            "link" => (_hover ? Theme.VioletTint : Parent?.BackColor ?? Theme.Surface, Theme.Primary),
+            _ => (_hover ? Theme.Canvas : Theme.Surface, Theme.Ink)
         };
         if (!Enabled) (background, foreground) = (Theme.Canvas, Theme.Muted);
         Theme.Fill(g, bounds, 8 * scale, background);
@@ -201,14 +205,18 @@ internal sealed class ActionButton : Button
             g.DrawPath(pen, shape);
         }
         if (_kind == "nav" && Selected)
-            Theme.Fill(g, new RectangleF(1, Height * .26f, 3 * scale, Height * .48f), 2, Color.FromArgb(149, 135, 255));
+            Theme.Fill(g, new RectangleF(Appearance.Arabic ? Width - 4 * scale : 1, Height * .26f, 3 * scale, Height * .48f), 2, Color.FromArgb(149, 135, 255));
         var width = TextRenderer.MeasureText(g, Text, Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width;
+        var rtlNav = _kind == "nav" && Appearance.Arabic;
         var iconGap = _icon.Length > 0 ? (int)(22 * scale) : 0;
         var left = _kind == "nav" ? (int)(15 * scale) : Math.Max((int)(8 * scale), (Width - width - iconGap) / 2);
         if (_icon.Length > 0)
-            Theme.Glyph(g, _icon, left, (Height - 16 * scale) / 2, 16 * scale,
+            Theme.Glyph(g, _icon, rtlNav ? Width - left - 16 * scale : left, (Height - 16 * scale) / 2, 16 * scale,
                 _kind == "nav" && Selected ? Color.FromArgb(183, 172, 255) : foreground);
-        Theme.Text(g, Text, Font, new Rectangle(left + iconGap, 0, Math.Max(0, Width - left - iconGap - 1), Height), foreground);
+        var textLeft = rtlNav ? (int)(5 * scale) : left + iconGap;
+        int available = Width - left - iconGap - (rtlNav ? textLeft : 1);
+        Theme.Text(g, Text, Font, new Rectangle(textLeft, 0, Math.Max(0, available), Height), foreground,
+            rtlNav ? TextFormatFlags.Right : TextFormatFlags.Left);
     }
 }
 
@@ -216,7 +224,7 @@ internal sealed class Card : Panel
 {
     public Card()
     {
-        BackColor = Theme.White;
+        BackColor = Theme.Surface;
         Dock = DockStyle.Fill;
         Margin = Padding.Empty;
         Padding = new Padding(19, 17, 19, 16);
@@ -245,23 +253,24 @@ internal sealed class MetricCard(string label, string value, string note, string
         g.SmoothingMode = SmoothingMode.AntiAlias;
         float s = DeviceDpi / 96f;
         using var shape = Theme.Rounded(new RectangleF(.5f, .5f, Width - 1, Height - 1), 12 * s);
-        using var fill = new SolidBrush(Theme.White);
+        using var fill = new SolidBrush(Theme.Surface);
         using var edge = new Pen(Theme.Line);
         g.FillPath(fill, shape);
         g.DrawPath(edge, shape);
         var spacious = Width >= 185 * s;
         if (spacious)
         {
-            Theme.Fill(g, new RectangleF(Width - 54 * s, 16 * s, 36 * s, 36 * s), 9 * s, tint);
-            Theme.Glyph(g, icon, Width - 45 * s, 25 * s, 18 * s, tone);
+            Theme.Fill(g, new RectangleF(Appearance.Arabic ? 18 * s : Width - 54 * s, 16 * s, 36 * s, 36 * s), 9 * s, tint);
+            Theme.Glyph(g, icon, Appearance.Arabic ? 27 * s : Width - 45 * s, 25 * s, 18 * s, tone);
         }
         Write(label, spacious ? 10 : 9.25f, true, Theme.Muted, 19, 20, spacious ? 59 : 9);
         Write(value, 22, true, Theme.Ink, 36, 37, 19);
         Write(note, 8.5f, false, Theme.Muted, 73, 20, 19);
         void Write(string text, float size, bool bold, Color color, int y, int h, int right)
         {
-            var bounds = new Rectangle((int)(18 * s), (int)(y * Height / 109f), Math.Max(0, Width - (int)((18 + right) * s)), (int)(h * Height / 109f));
-            Theme.Text(g, text, Theme.Font(size, bold), bounds, color);
+            var bounds = new Rectangle((int)((Appearance.Arabic ? right : 18) * s), (int)(y * Height / 109f), Math.Max(0, Width - (int)((18 + right) * s)), (int)(h * Height / 109f));
+            Theme.Text(g, text, Theme.Font(size, bold), bounds, color,
+                Appearance.Arabic ? TextFormatFlags.Right : TextFormatFlags.Left);
         }
     }
 }

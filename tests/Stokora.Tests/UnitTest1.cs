@@ -23,6 +23,44 @@ public sealed class InventoryTests : IDisposable
         new(id, kind, quantity, day ?? Today, "", Guid.NewGuid());
 
     [Fact]
+    public void AccountRegistrationPreservesExistingStoreAndIsolatesNewStores()
+    {
+        Create(Store("magaza.db"));
+        var accounts = new LocalAccounts(_folder);
+        var password = Guid.NewGuid().ToString("N");
+        var owner = accounts.Register(" Owner ", password);
+        Assert.Equal("magaza.db", owner.StoreFile);
+        Assert.Equal(10, Assert.Single(Store(owner.StoreFile).Products()).Balance);
+        Assert.Throws<RuleException>(() => accounts.Register("OWNER", password));
+        Assert.Throws<RuleException>(() => accounts.SignIn("owner", password + "x"));
+        Assert.Throws<RuleException>(() => accounts.SignIn("unknown", password));
+        Assert.Equal(owner, new LocalAccounts(_folder).SignIn("owner", password));
+        var other = accounts.Register("أيهم", password);
+        Assert.NotEqual(owner.StoreFile, other.StoreFile);
+        var second = Store(other.StoreFile);
+        second.Initialize();
+        Assert.Empty(second.Products());
+        Assert.Equal(other, accounts.SignIn("أيهم", password));
+    }
+
+    [Theory]
+    [InlineData("ar", "اسم الصنف")]
+    [InlineData("en", "Item name")]
+    [InlineData("tr", "Ürün adı")]
+    public void LocalizedTemplatesCanBeImportedAfterSwitchingLanguages(string culture, string label)
+    {
+        Directory.CreateDirectory(_folder);
+        var header = Words.InLanguage(CatalogCsv.Header, System.Globalization.CultureInfo.GetCultureInfo(culture));
+        Assert.StartsWith(label, header);
+        var csv = Path.Combine(_folder, "sample.csv");
+        File.WriteAllLines(csv, [header, "قهوة;KHV-20;Kahve;3;2;10"]);
+        var row = Assert.Single(CatalogCsv.Read(csv));
+        Assert.Null(row.Error);
+        Assert.Equal("قهوة", row.Product!.Name);
+        Assert.Equal(10, row.Product.Opening);
+    }
+
+    [Fact]
     public void ProductAndCategoryCrudWithUniqueSkuAndRestrictedRelations()
     {
         var store = Store();

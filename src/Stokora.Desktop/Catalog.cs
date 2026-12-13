@@ -7,14 +7,14 @@ internal sealed partial class MainForm
     private Control Catalog()
     {
         var root = PageLayout(77, 46, -100);
-        root.Controls.Add(Heading("Ürünler ve Kategoriler", "Kataloğu, stok eşiklerini ve ürün durumlarını yönetin.",
+        root.Controls.Add(Heading(Words.Get("Ürünler ve Kategoriler"), Words.Get("Kataloğu, stok eşiklerini ve ürün durumlarını yönetin."),
             270, _categoriesTab
-                ? Button("Kategori ekle", 142, "plus", () => OpenEditor(EditDialog.Category(_store, null), "Kategori kaydedildi."), "primary")
-                : Button("Yeni ürün", 135, "plus", NewProduct, "primary")), 0, 0);
+                ? Button(Words.Get("Kategori ekle"), 142, "plus", () => OpenEditor(EditDialog.Category(_store, null), Words.Get("Kategori kaydedildi.")), "primary")
+                : Button(Words.Get("Yeni ürün"), 135, "plus", NewProduct, "primary")), 0, 0);
         var tabs = Theme.Flow();
-        tabs.Controls.Add(Button("Ürünler", 109, "box", () => { _categoriesTab = false; Display(Page.Products); },
+        tabs.Controls.Add(Button(Words.Get("Ürünler"), 109, "box", () => { _categoriesTab = false; Display(Page.Products); },
             _categoriesTab ? "secondary" : "primary"));
-        tabs.Controls.Add(Button("Kategoriler", 125, "stack", () => { _categoriesTab = true; Display(Page.Products); },
+        tabs.Controls.Add(Button(Words.Get("Kategoriler"), 125, "stack", () => { _categoriesTab = true; Display(Page.Products); },
             _categoriesTab ? "primary" : "secondary"));
         var tabRow = Theme.Layout(2, 1);
         Theme.Columns(tabRow, -100, 242);
@@ -22,8 +22,8 @@ internal sealed partial class MainForm
         if (!_categoriesTab)
         {
             var imports = Theme.Flow(reverse: true);
-            imports.Controls.Add(Button("CSV içe aktar", 134, "file", ImportProducts));
-            imports.Controls.Add(Button("Şablon", 82, "", SaveCatalogTemplate));
+            imports.Controls.Add(Button(Words.Get("CSV içe aktar"), 134, "file", ImportProducts));
+            imports.Controls.Add(Button(Words.Get("Şablon"), 82, "", SaveCatalogTemplate));
             tabRow.Controls.Add(imports, 1, 0);
         }
         root.Controls.Add(tabRow, 0, 1);
@@ -37,17 +37,17 @@ internal sealed partial class MainForm
         var rows = Theme.Layout(1, 3);
         Theme.Rows(rows, 53, -100, 46);
         var filters = Theme.Layout(4, 1);
-        Theme.Columns(filters, -100, 158, 137, 100);
+        Theme.Columns(filters, -100, 170, 165, 106);
         var query = EditDialog.TextInput("", 100);
-        query.PlaceholderText = "Ürün adı veya SKU ara";
-        query.AccessibleName = "Ürün adı veya SKU ara";
+        query.PlaceholderText = Words.Get("Ürün adı veya SKU ara");
+        query.AccessibleName = Words.Get("Ürün adı veya SKU ara");
         query.Dock = DockStyle.Top;
-        var all = new CategoryView(0, "Tüm kategoriler", 0);
+        var all = new CategoryView(0, Words.Get("Tüm kategoriler"), 0);
         var category = EditDialog.Select(new[] { all }.Concat(_categories));
-        category.AccessibleName = "Kategori filtresi";
+        category.AccessibleName = Words.Get("Kategori filtresi");
         category.Dock = DockStyle.Top;
-        var stock = EditDialog.Select(new[] { "Aktif ürünler", "Düşük stok", "Arşiv", "Tüm durumlar" });
-        stock.AccessibleName = "Stok durumu filtresi";
+        var stock = EditDialog.Select(new[] { Words.Get("Aktif ürünler"), Words.Get("Düşük stok"), Words.Get("Arşiv"), Words.Get("Tüm durumlar") });
+        stock.AccessibleName = Words.Get("Stok durumu filtresi");
         stock.Dock = DockStyle.Top;
         stock.SelectedIndex = _lowOnly ? 1 : 0;
         var count = Theme.Label("", 9, true, Theme.Muted);
@@ -60,22 +60,22 @@ internal sealed partial class MainForm
         rows.Controls.Add(filters, 0, 0);
 
         var grid = Table();
-        grid.AccessibleName = "Ürünler tablosu";
-        Column(grid, "name", "ÜRÜN ADI", 27, 115);
-        Column(grid, "sku", "SKU", 13, 70);
-        Column(grid, "category", "KATEGORİ", 17, 94);
-        Column(grid, "balance", "STOK", 10, 58, number: true);
-        Column(grid, "limit", "ALT SINIR", 10, 70, number: true);
-        Column(grid, "safety", "GÜVENLİK", 10, 75, number: true);
-        Column(grid, "status", "DURUM", 14, 86);
+        grid.AccessibleName = Words.Get("Ürünler tablosu");
+        Column(grid, "name", Words.Get("ÜRÜN ADI"), 27, 115);
+        Column(grid, "sku", Words.Get("SKU"), 13, 70);
+        Column(grid, "category", Words.Get("KATEGORİ"), 17, 94);
+        Column(grid, "balance", Words.Get("STOK"), 10, 58, number: true);
+        Column(grid, "limit", Words.Get("ALT SINIR"), 10, 70, number: true);
+        Column(grid, "safety", Words.Get("GÜVENLİK"), 10, 75, number: true);
+        Column(grid, "status", Words.Get("DURUM"), 14, 86);
         Pill(grid, "status", value => value switch
         {
-            "Tükendi" => (Theme.Red, Theme.RedTint),
-            "Düşük stok" => (Theme.Amber, Theme.AmberTint),
-            "Arşiv" => (Theme.Muted, Theme.Canvas),
+            var status when status == Words.Get("Tükendi") => (Theme.Red, Theme.RedTint),
+            var status when status == Words.Get("Düşük stok") => (Theme.Amber, Theme.AmberTint),
+            var status when status == Words.Get("Arşiv") => (Theme.Muted, Theme.Canvas),
             _ => (Theme.Teal, Theme.TealTint)
         });
-        var table = WithEmpty(grid, 0, "Bu filtrelerle eşleşen ürün yok.");
+        var table = WithEmpty(grid, 0, Words.Get("Bu filtrelerle eşleşen ürün yok."));
         rows.Controls.Add(table, 0, 1);
 
         var actions = Theme.Flow();
@@ -83,18 +83,18 @@ internal sealed partial class MainForm
         ProductView? Selected() => grid.SelectedRows.Count > 0 ? grid.SelectedRows[0].Tag as ProductView : null;
         void Edit()
         {
-            if (Selected() is { } item) OpenEditor(EditDialog.Product(_store, _categories, item), "Ürün güncellendi.");
+            if (Selected() is { } item) OpenEditor(EditDialog.Product(_store, _categories, item, _isDemo ? _store.Products().Single(row => row.Id == item.Id).Name : item.Name), Words.Get("Ürün güncellendi."));
         }
 
-        var edit = Button("Düzenle", 97, "edit", Edit);
-        var movement = Button("Hareket ekle", 129, "plus", () => { if (Selected() is { } item) NewMovement(item.Id); });
-        var history = Button("Hareketleri gör", 135, "swap", () =>
+        var edit = Button(Words.Get("Düzenle"), 97, "edit", Edit);
+        var movement = Button(Words.Get("Hareket ekle"), 129, "plus", () => { if (Selected() is { } item) NewMovement(item.Id); });
+        var history = Button(Words.Get("Hareketleri gör"), 161, "swap", () =>
         {
             if (Selected() is not { } item) return;
             _movementProduct = item.Id;
             Display(Page.Movements);
         });
-        var archive = Button("Arşivle / sil", 114, "", () => Run(() =>
+        var archive = Button(Words.Get("Arşivle / sil"), 136, "", () => Run(() =>
         {
             if (Selected() is not { } item) return;
             if (item.Archived)
@@ -103,16 +103,16 @@ internal sealed partial class MainForm
                 stock.SelectedIndex = 0;
                 _lowOnly = false;
                 Display(Page.Products);
-                status.Text = "Ürün yeniden etkinleştirildi.";
+                status.Text = Words.Get("Ürün yeniden etkinleştirildi.");
                 return;
             }
             var hasMoves = _store.HasMovements(item.Id);
-            if (!Confirm(this, hasMoves ? "Ürünü arşivle" : "Ürünü sil", hasMoves
-                ? $"{item.Name} arşivlensin mi? Hareket geçmişi korunur."
-                : $"{item.Name} kalıcı olarak silinsin mi?")) return;
+            if (!Confirm(this, hasMoves ? Words.Get("Ürünü arşivle") : Words.Get("Ürünü sil"), hasMoves
+                ? Words.Format("{0} arşivlensin mi? Hareket geçmişi korunur.", item.Name)
+                : Words.Format("{0} kalıcı olarak silinsin mi?", item.Name))) return;
             var archived = _store.RemoveOrArchive(item.Id);
             Display(Page.Products);
-            status.Text = archived ? "Ürün arşivlendi." : "Ürün silindi.";
+            status.Text = archived ? Words.Get("Ürün arşivlendi.") : Words.Get("Ürün silindi.");
         }));
         actions.Controls.AddRange([edit, movement, history, archive]);
         rows.Controls.Add(actions, 0, 2);
@@ -139,8 +139,8 @@ internal sealed partial class MainForm
             grid.Rows.Clear();
             foreach (var item in visible)
                 grid.Rows[grid.Rows.Add(item.Name, item.Sku, item.Category, item.Balance, (long)item.LowLimit,
-                    (long)item.SafetyStock, item.Archived ? "Arşiv" : item.Balance == 0 ? "Tükendi" : item.IsLow ? "Düşük stok" : "Yeterli")].Tag = item;
-            count.Text = $"{visible.Length:N0} ürün";
+                    (long)item.SafetyStock, item.Archived ? Words.Get("Arşiv") : item.Balance == 0 ? Words.Get("Tükendi") : item.IsLow ? Words.Get("Düşük stok") : Words.Get("Yeterli"))].Tag = item;
+            count.Text = Words.Format("{0:N0} ürün", visible.Length);
             UpdateEmpty(table, grid);
             if (grid.Rows.Count > 0) grid.Rows[0].Selected = true;
             SetActions();
@@ -151,7 +151,7 @@ internal sealed partial class MainForm
             var current = Selected();
             edit.Enabled = history.Enabled = archive.Enabled = current is not null;
             movement.Enabled = current is { Archived: false };
-            archive.Text = current is { Archived: true } ? "Etkinleştir" : "Arşivle / sil";
+            archive.Text = current is { Archived: true } ? Words.Get("Etkinleştir") : Words.Get("Arşivle / sil");
             archive.AccessibleName = archive.Text;
             archive.Invalidate();
         }
@@ -162,31 +162,31 @@ internal sealed partial class MainForm
         var card = new Card();
         var rows = Theme.Layout(1, 3);
         Theme.Rows(rows, 42, -100, 46);
-        rows.Controls.Add(SectionTitle($"Kategoriler ({_categories.Count})"), 0, 0);
+        rows.Controls.Add(SectionTitle(Words.Format("Kategoriler ({0})", _categories.Count)), 0, 0);
         var grid = Table();
-        grid.AccessibleName = "Kategoriler tablosu";
-        Column(grid, "name", "KATEGORİ ADI", 65);
-        Column(grid, "products", "BAĞLI ÜRÜNLER", 35, number: true);
+        grid.AccessibleName = Words.Get("Kategoriler tablosu");
+        Column(grid, "name", Words.Get("KATEGORİ ADI"), 65);
+        Column(grid, "products", Words.Get("BAĞLI ÜRÜNLER"), 35, number: true);
         foreach (var category in _categories)
             grid.Rows[grid.Rows.Add(category.Name, (long)category.ProductCount)].Tag = category;
-        rows.Controls.Add(WithEmpty(grid, _categories.Count, "Henüz kategori oluşturulmadı."), 0, 1);
+        rows.Controls.Add(WithEmpty(grid, _categories.Count, Words.Get("Henüz kategori oluşturulmadı.")), 0, 1);
         CategoryView? Selected() => grid.SelectedRows.Count > 0 ? grid.SelectedRows[0].Tag as CategoryView : null;
         void Edit()
         {
             if (Selected() is { } current)
-                OpenEditor(EditDialog.Category(_store, current), "Kategori güncellendi.");
+                OpenEditor(EditDialog.Category(_store, current, _isDemo ? _store.Categories().Single(row => row.Id == current.Id).Name : current.Name), Words.Get("Kategori güncellendi."));
         }
         var actions = Theme.Flow();
         actions.Padding = new Padding(0, 8, 0, 0);
-        var edit = Button("Düzenle", 100, "edit", Edit);
-        var delete = Button("Kategoriyi sil", 122, "", () => Run(() =>
+        var edit = Button(Words.Get("Düzenle"), 100, "edit", Edit);
+        var delete = Button(Words.Get("Kategoriyi sil"), 122, "", () => Run(() =>
         {
             if (Selected() is not { } current) return;
-            if (current.ProductCount > 0) throw new RuleException("Önce kategoriye bağlı ürünlerin kategorisini değiştirin.");
-            if (!Confirm(this, "Kategoriyi sil", $"{current.Name} silinsin mi?")) return;
+            if (current.ProductCount > 0) throw new RuleException(Words.Get("Önce kategoriye bağlı ürünlerin kategorisini değiştirin."));
+            if (!Confirm(this, Words.Get("Kategoriyi sil"), Words.Format("{0} silinsin mi?", current.Name))) return;
             _store.DeleteCategory(current.Id);
             Display(Page.Products);
-            status.Text = "Kategori silindi.";
+            status.Text = Words.Get("Kategori silindi.");
         }));
         actions.Controls.AddRange([edit, delete]);
         rows.Controls.Add(actions, 0, 2);

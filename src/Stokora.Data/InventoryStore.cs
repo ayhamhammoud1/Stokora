@@ -78,11 +78,11 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
     public int SaveCategory(int? id, string name) => Write(db =>
     {
         var category = id.HasValue
-            ? db.Categories.Find(id.Value) ?? throw new RuleException("Kategori bulunamadı.")
+            ? db.Categories.Find(id.Value) ?? throw new RuleException(Words.Get("Kategori bulunamadı."))
             : new Category(name);
         if (id.HasValue) category.Rename(name);
         if (db.Categories.Any(item => item.Id != id && item.NameKey == category.NameKey))
-            throw new RuleException("Bu kategori adı zaten kullanılıyor.", "Kategori adı");
+            throw new RuleException(Words.Get("Bu kategori adı zaten kullanılıyor."), "Kategori adı");
         if (!id.HasValue) db.Add(category);
         db.SaveChanges();
         return category.Id;
@@ -91,8 +91,8 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
     public void DeleteCategory(int id) => Write(db =>
     {
         if (db.Products.Any(item => item.CategoryId == id))
-            throw new RuleException("Kategoriye bağlı ürünler var. Önce bu ürünlerin kategorisini değiştirin.");
-        db.Remove(db.Categories.Find(id) ?? throw new RuleException("Kategori bulunamadı."));
+            throw new RuleException(Words.Get("Kategoriye bağlı ürünler var. Önce bu ürünlerin kategorisini değiştirin."));
+        db.Remove(db.Categories.Find(id) ?? throw new RuleException(Words.Get("Kategori bulunamadı.")));
         db.SaveChanges();
         return true;
     });
@@ -103,11 +103,11 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
         var product = id.HasValue ? FindProduct(db, id.Value) : new Product(input, today);
         if (id.HasValue) product.Update(input);
         if (!db.Categories.Any(category => category.Id == product.CategoryId))
-            throw new RuleException("Seçilen kategori bulunamadı.", "Kategori");
+            throw new RuleException(Words.Get("Seçilen kategori bulunamadı."), "Kategori");
         if (db.Products.Any(item => item.Id != id && item.Sku == product.Sku))
-            throw new RuleException("Bu SKU başka bir üründe kullanılıyor.", "SKU");
+            throw new RuleException(Words.Get("Bu SKU başka bir üründe kullanılıyor."), "SKU");
         if (input.Opening is < 0 or > InventoryRules.MaxQuantity || id.HasValue && input.Opening != 0)
-            throw new RuleException("Açılış stoku geçersiz.", "Açılış stoku");
+            throw new RuleException(Words.Get("Açılış stoku geçersiz."), "Açılış stoku");
 
         if (!id.HasValue) db.Add(product);
         db.SaveChanges();
@@ -151,22 +151,22 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
         {
             if (existing.ProductId != movement.ProductId || existing.Kind != movement.Kind ||
                 existing.Quantity != movement.Quantity || existing.Day != movement.Day || existing.Note != movement.Note)
-                throw new RuleException("İşlem kimliği farklı bir hareket için kullanılmış.");
+                throw new RuleException(Words.Get("İşlem kimliği farklı bir hareket için kullanılmış."));
             return existing.Id;
         }
 
         var product = FindProduct(db, input.ProductId);
-        if (product.Archived) throw new RuleException("Arşivdeki ürüne hareket eklenemez.");
-        if (input.Kind == MovementKind.Opening) throw new RuleException("Açılış stoku ürün oluştururken girilir.");
+        if (product.Archived) throw new RuleException(Words.Get("Arşivdeki ürüne hareket eklenemez."));
+        if (input.Kind == MovementKind.Opening) throw new RuleException(Words.Get("Açılış stoku ürün oluştururken girilir."));
         if (input.Day < product.TrackedSince || input.Day > Today)
-            throw new RuleException($"Tarih {product.TrackedSince:dd.MM.yyyy} ile bugün arasında olmalıdır.", "Tarih");
+            throw new RuleException(Words.Format("Tarih {0:dd.MM.yyyy} ile bugün arasında olmalıdır.", product.TrackedSince), "Tarih");
 
         if (movement.Delta < 0)
         {
             var events = db.StockMovements.Where(item => item.ProductId == product.Id);
             var balance = events.Where(item => item.Day <= input.Day).Sum(item => (long)item.Delta);
             if (balance + movement.Delta < 0)
-                throw new RuleException($"Yetersiz stok. Seçilen tarihte {balance:N0} adet kullanılabilir.", "Adet");
+                throw new RuleException(Words.Format("Yetersiz stok. Seçilen tarihte {0:N0} adet kullanılabilir.", balance), "Adet");
 
             var later = events.Where(item => item.Day > input.Day)
                 .OrderBy(item => item.Day).ThenBy(item => item.Id).Select(item => item.Delta);
@@ -175,7 +175,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
             {
                 balance += delta;
                 if (balance < 0)
-                    throw new RuleException("Bu geçmiş tarihli hareket sonraki stok bakiyesini negatife düşürür.", "Tarih");
+                    throw new RuleException(Words.Get("Bu geçmiş tarihli hareket sonraki stok bakiyesini negatife düşürür."), "Tarih");
             }
         }
 
@@ -194,7 +194,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
     {
         var input = ValidateImport(db, source);
         var invalid = input.FirstOrDefault(item => item.Error is not null);
-        if (invalid is not null) throw new RuleException($"Satır {invalid.Line}: {invalid.Error}");
+        if (invalid is not null) throw new RuleException(Words.Format("Satır {0}: {1}", invalid.Line, invalid.Error));
         var categories = db.Categories.ToDictionary(item => item.NameKey, StringComparer.Ordinal);
         var entries = input.Select(item => (Category: new Category(item.Category), Input: item.Product!)).ToArray();
         foreach (var entry in entries)
@@ -219,7 +219,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
 
     private static IReadOnlyList<CatalogImportRow> ValidateImport(InventoryDb db, IReadOnlyList<CatalogCsvRow> source)
     {
-        if (source.Count is < 1 or > 5000) throw new RuleException("Bir aktarımda 1–5.000 ürün olmalıdır.");
+        if (source.Count is < 1 or > 5000) throw new RuleException(Words.Get("Bir aktarımda 1–5.000 ürün olmalıdır."));
         var taken = db.Products.Select(product => product.Sku).ToHashSet(StringComparer.Ordinal);
         var repeated = new HashSet<string>(StringComparer.Ordinal);
         var validated = new List<CatalogImportRow>(source.Count);
@@ -227,7 +227,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
         {
             if (item.Error is not null || item.Product is null)
             {
-                validated.Add(new CatalogImportRow(item.Line, item.Category, item.Product, item.Error ?? "Ürün verisi eksik."));
+                validated.Add(new CatalogImportRow(item.Line, item.Category, item.Product, item.Error ?? Words.Get("Ürün verisi eksik.")));
                 continue;
             }
 
@@ -239,9 +239,9 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
                 draft = draft with { Sku = InventoryRules.Sku(draft.Sku) };
                 _ = new Product(draft with { CategoryId = 1 }, DateOnly.MinValue);
                 if (draft.Opening is < 0 or > InventoryRules.MaxQuantity)
-                    throw new RuleException("Açılış stoku geçersiz.");
-                error = taken.Contains(draft.Sku) ? "SKU mevcut katalogda kayıtlı."
-                    : !repeated.Add(draft.Sku) ? "SKU dosyada birden fazla geçiyor." : null;
+                    throw new RuleException(Words.Get("Açılış stoku geçersiz."));
+                error = taken.Contains(draft.Sku) ? Words.Get("SKU mevcut katalogda kayıtlı.")
+                    : !repeated.Add(draft.Sku) ? Words.Get("SKU dosyada birden fazla geçiyor.") : null;
             }
             catch (RuleException exception) { error = exception.Message; }
             validated.Add(new CatalogImportRow(item.Line, item.Category, draft, error));
@@ -253,8 +253,8 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
     {
         var full = Path.GetFullPath(destination);
         if (string.Equals(DatabasePath, full, StringComparison.OrdinalIgnoreCase))
-            throw new RuleException("Yedek için farklı bir dosya seçin.");
-        if (File.Exists(full)) throw new RuleException("Bu dosya zaten var. Yeni bir yedek dosyası adı seçin.");
+            throw new RuleException(Words.Get("Yedek için farklı bir dosya seçin."));
+        if (File.Exists(full)) throw new RuleException(Words.Get("Bu dosya zaten var. Yeni bir yedek dosyası adı seçin."));
         var temp = full + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -282,7 +282,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
 
     private InventoryDb Open() => new(_options);
     private static Product FindProduct(InventoryDb db, int id) =>
-        db.Products.Find(id) ?? throw new RuleException("Ürün bulunamadı.");
+        db.Products.Find(id) ?? throw new RuleException(Words.Get("Ürün bulunamadı."));
 
     private T Write<T>(Func<InventoryDb, T> operation)
     {

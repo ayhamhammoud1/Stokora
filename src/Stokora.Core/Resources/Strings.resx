@@ -1,0 +1,957 @@
+<?xml version='1.0' encoding='utf-8'?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms</value>
+  </resheader>
+  <data name="Ürünler ve Kategoriler" xml:space="preserve">
+    <value>Ürünler ve Kategoriler</value>
+  </data>
+  <data name="Kataloğu, stok eşiklerini ve ürün durumlarını yönetin." xml:space="preserve">
+    <value>Kataloğu, stok eşiklerini ve ürün durumlarını yönetin.</value>
+  </data>
+  <data name="Kategori ekle" xml:space="preserve">
+    <value>Kategori ekle</value>
+  </data>
+  <data name="Kategori kaydedildi." xml:space="preserve">
+    <value>Kategori kaydedildi.</value>
+  </data>
+  <data name="Yeni ürün" xml:space="preserve">
+    <value>Yeni ürün</value>
+  </data>
+  <data name="Ürünler" xml:space="preserve">
+    <value>Ürünler</value>
+  </data>
+  <data name="Kategoriler" xml:space="preserve">
+    <value>Kategoriler</value>
+  </data>
+  <data name="CSV içe aktar" xml:space="preserve">
+    <value>CSV içe aktar</value>
+  </data>
+  <data name="Şablon" xml:space="preserve">
+    <value>Şablon</value>
+  </data>
+  <data name="Ürün adı veya SKU ara" xml:space="preserve">
+    <value>Ürün adı veya SKU ara</value>
+  </data>
+  <data name="Tüm kategoriler" xml:space="preserve">
+    <value>Tüm kategoriler</value>
+  </data>
+  <data name="Kategori filtresi" xml:space="preserve">
+    <value>Kategori filtresi</value>
+  </data>
+  <data name="Aktif ürünler" xml:space="preserve">
+    <value>Aktif ürünler</value>
+  </data>
+  <data name="Düşük stok" xml:space="preserve">
+    <value>Düşük stok</value>
+  </data>
+  <data name="Arşiv" xml:space="preserve">
+    <value>Arşiv</value>
+  </data>
+  <data name="Tüm durumlar" xml:space="preserve">
+    <value>Tüm durumlar</value>
+  </data>
+  <data name="Stok durumu filtresi" xml:space="preserve">
+    <value>Stok durumu filtresi</value>
+  </data>
+  <data name="Ürünler tablosu" xml:space="preserve">
+    <value>Ürünler tablosu</value>
+  </data>
+  <data name="ÜRÜN ADI" xml:space="preserve">
+    <value>ÜRÜN ADI</value>
+  </data>
+  <data name="SKU" xml:space="preserve">
+    <value>SKU</value>
+  </data>
+  <data name="KATEGORİ" xml:space="preserve">
+    <value>KATEGORİ</value>
+  </data>
+  <data name="STOK" xml:space="preserve">
+    <value>STOK</value>
+  </data>
+  <data name="ALT SINIR" xml:space="preserve">
+    <value>ALT SINIR</value>
+  </data>
+  <data name="GÜVENLİK" xml:space="preserve">
+    <value>GÜVENLİK</value>
+  </data>
+  <data name="DURUM" xml:space="preserve">
+    <value>DURUM</value>
+  </data>
+  <data name="Tükendi" xml:space="preserve">
+    <value>Tükendi</value>
+  </data>
+  <data name="Bu filtrelerle eşleşen ürün yok." xml:space="preserve">
+    <value>Bu filtrelerle eşleşen ürün yok.</value>
+  </data>
+  <data name="Ürün güncellendi." xml:space="preserve">
+    <value>Ürün güncellendi.</value>
+  </data>
+  <data name="Düzenle" xml:space="preserve">
+    <value>Düzenle</value>
+  </data>
+  <data name="Hareket ekle" xml:space="preserve">
+    <value>Hareket ekle</value>
+  </data>
+  <data name="Hareketleri gör" xml:space="preserve">
+    <value>Hareketleri gör</value>
+  </data>
+  <data name="Arşivle / sil" xml:space="preserve">
+    <value>Arşivle / sil</value>
+  </data>
+  <data name="Ürün yeniden etkinleştirildi." xml:space="preserve">
+    <value>Ürün yeniden etkinleştirildi.</value>
+  </data>
+  <data name="Ürünü arşivle" xml:space="preserve">
+    <value>Ürünü arşivle</value>
+  </data>
+  <data name="Ürünü sil" xml:space="preserve">
+    <value>Ürünü sil</value>
+  </data>
+  <data name="{0} arşivlensin mi? Hareket geçmişi korunur." xml:space="preserve">
+    <value>{0} arşivlensin mi? Hareket geçmişi korunur.</value>
+  </data>
+  <data name="{0} kalıcı olarak silinsin mi?" xml:space="preserve">
+    <value>{0} kalıcı olarak silinsin mi?</value>
+  </data>
+  <data name="Ürün arşivlendi." xml:space="preserve">
+    <value>Ürün arşivlendi.</value>
+  </data>
+  <data name="Ürün silindi." xml:space="preserve">
+    <value>Ürün silindi.</value>
+  </data>
+  <data name="Yeterli" xml:space="preserve">
+    <value>Yeterli</value>
+  </data>
+  <data name="{0:N0} ürün" xml:space="preserve">
+    <value>{0:N0} ürün</value>
+  </data>
+  <data name="Etkinleştir" xml:space="preserve">
+    <value>Etkinleştir</value>
+  </data>
+  <data name="Kategoriler ({0})" xml:space="preserve">
+    <value>Kategoriler ({0})</value>
+  </data>
+  <data name="Kategoriler tablosu" xml:space="preserve">
+    <value>Kategoriler tablosu</value>
+  </data>
+  <data name="KATEGORİ ADI" xml:space="preserve">
+    <value>KATEGORİ ADI</value>
+  </data>
+  <data name="BAĞLI ÜRÜNLER" xml:space="preserve">
+    <value>BAĞLI ÜRÜNLER</value>
+  </data>
+  <data name="Henüz kategori oluşturulmadı." xml:space="preserve">
+    <value>Henüz kategori oluşturulmadı.</value>
+  </data>
+  <data name="Kategori güncellendi." xml:space="preserve">
+    <value>Kategori güncellendi.</value>
+  </data>
+  <data name="Kategoriyi sil" xml:space="preserve">
+    <value>Kategoriyi sil</value>
+  </data>
+  <data name="Önce kategoriye bağlı ürünlerin kategorisini değiştirin." xml:space="preserve">
+    <value>Önce kategoriye bağlı ürünlerin kategorisini değiştirin.</value>
+  </data>
+  <data name="{0} silinsin mi?" xml:space="preserve">
+    <value>{0} silinsin mi?</value>
+  </data>
+  <data name="Kategori silindi." xml:space="preserve">
+    <value>Kategori silindi.</value>
+  </data>
+  <data name="Stok verileri grafiği" xml:space="preserve">
+    <value>Stok verileri grafiği</value>
+  </data>
+  <data name="{0}  {1:0.#} adet" xml:space="preserve">
+    <value>{0}  {1:0.#} adet</value>
+  </data>
+  <data name="Kaydet" xml:space="preserve">
+    <value>Kaydet</value>
+  </data>
+  <data name="Vazgeç" xml:space="preserve">
+    <value>Vazgeç</value>
+  </data>
+  <data name="İşlem kaydedilemedi. Biraz sonra tekrar deneyin." xml:space="preserve">
+    <value>İşlem kaydedilemedi. Biraz sonra tekrar deneyin.</value>
+  </data>
+  <data name="Yeni kategori" xml:space="preserve">
+    <value>Yeni kategori</value>
+  </data>
+  <data name="Kategoriyi düzenle" xml:space="preserve">
+    <value>Kategoriyi düzenle</value>
+  </data>
+  <data name="Ürünleri aynı stok grubu altında toplayın." xml:space="preserve">
+    <value>Ürünleri aynı stok grubu altında toplayın.</value>
+  </data>
+  <data name="Kategori adı" xml:space="preserve">
+    <value>Kategori adı</value>
+  </data>
+  <data name="Ürünü düzenle" xml:space="preserve">
+    <value>Ürünü düzenle</value>
+  </data>
+  <data name="Ürün kimliği, kategori ve stok eşikleri." xml:space="preserve">
+    <value>Ürün kimliği, kategori ve stok eşikleri.</value>
+  </data>
+  <data name="Ürün adı" xml:space="preserve">
+    <value>Ürün adı</value>
+  </data>
+  <data name="Kategori" xml:space="preserve">
+    <value>Kategori</value>
+  </data>
+  <data name="Alt sınır" xml:space="preserve">
+    <value>Alt sınır</value>
+  </data>
+  <data name="Güvenlik stoku" xml:space="preserve">
+    <value>Güvenlik stoku</value>
+  </data>
+  <data name="Açılış stoku" xml:space="preserve">
+    <value>Açılış stoku</value>
+  </data>
+  <data name="Yeni stok hareketi" xml:space="preserve">
+    <value>Yeni stok hareketi</value>
+  </data>
+  <data name="Mal kabul, satış, iade veya sayım düzeltmesi kaydedin." xml:space="preserve">
+    <value>Mal kabul, satış, iade veya sayım düzeltmesi kaydedin.</value>
+  </data>
+  <data name="Ürün" xml:space="preserve">
+    <value>Ürün</value>
+  </data>
+  <data name="Hareket türü" xml:space="preserve">
+    <value>Hareket türü</value>
+  </data>
+  <data name="Adet" xml:space="preserve">
+    <value>Adet</value>
+  </data>
+  <data name="Tarih" xml:space="preserve">
+    <value>Tarih</value>
+  </data>
+  <data name="İşlem notu" xml:space="preserve">
+    <value>İşlem notu</value>
+  </data>
+  <data name="Bir ürün seçin." xml:space="preserve">
+    <value>Bir ürün seçin.</value>
+  </data>
+  <data name="Talep Tahmini" xml:space="preserve">
+    <value>Talep Tahmini</value>
+  </data>
+  <data name="Son satışlardan 7 günlük talebi ve önerilen alım miktarını hesaplayın." xml:space="preserve">
+    <value>Son satışlardan 7 günlük talebi ve önerilen alım miktarını hesaplayın.</value>
+  </data>
+  <data name="Tahmin ürünü" xml:space="preserve">
+    <value>Tahmin ürünü</value>
+  </data>
+  <data name="Tahmini hesapla" xml:space="preserve">
+    <value>Tahmini hesapla</value>
+  </data>
+  <data name="Modeli değerlendir" xml:space="preserve">
+    <value>Modeli değerlendir</value>
+  </data>
+  <data name="Satış ve tahmin" xml:space="preserve">
+    <value>Satış ve tahmin</value>
+  </data>
+  <data name="Gerçek satış" xml:space="preserve">
+    <value>Gerçek satış</value>
+  </data>
+  <data name="ML.NET SSA" xml:space="preserve">
+    <value>ML.NET SSA</value>
+  </data>
+  <data name="Günlük satış ve tahmin grafiği" xml:space="preserve">
+    <value>Günlük satış ve tahmin grafiği</value>
+  </data>
+  <data name="7 günlük tahmin detayları" xml:space="preserve">
+    <value>7 günlük tahmin detayları</value>
+  </data>
+  <data name="Günlük talep tahminleri tablosu" xml:space="preserve">
+    <value>Günlük talep tahminleri tablosu</value>
+  </data>
+  <data name="TAHMİN TARİHİ" xml:space="preserve">
+    <value>TAHMİN TARİHİ</value>
+  </data>
+  <data name="BEKLENEN ADET" xml:space="preserve">
+    <value>BEKLENEN ADET</value>
+  </data>
+  <data name="Bir ürün seçip tahmini hesaplayın." xml:space="preserve">
+    <value>Bir ürün seçip tahmini hesaplayın.</value>
+  </data>
+  <data name="7 günlük talep" xml:space="preserve">
+    <value>7 günlük talep</value>
+  </data>
+  <data name="Beklenen satış adedi" xml:space="preserve">
+    <value>Beklenen satış adedi</value>
+  </data>
+  <data name="Mevcut stok" xml:space="preserve">
+    <value>Mevcut stok</value>
+  </data>
+  <data name="Satılabilir adet" xml:space="preserve">
+    <value>Satılabilir adet</value>
+  </data>
+  <data name="Tampon olarak ayrılan adet" xml:space="preserve">
+    <value>Tampon olarak ayrılan adet</value>
+  </data>
+  <data name="Önerilen alım" xml:space="preserve">
+    <value>Önerilen alım</value>
+  </data>
+  <data name="7 gün tedarik süresi" xml:space="preserve">
+    <value>7 gün tedarik süresi</value>
+  </data>
+  <data name="Satışta geçen son 42 kesintisiz gün gerekir. Boşluklar satış sıfırı olarak sayılmaz." xml:space="preserve">
+    <value>Satışta geçen son 42 kesintisiz gün gerekir. Boşluklar satış sıfırı olarak sayılmaz.</value>
+  </data>
+  <data name="Tahmin için önce aktif bir ürün oluşturun." xml:space="preserve">
+    <value>Tahmin için önce aktif bir ürün oluşturun.</value>
+  </data>
+  <data name="Satış geçmişi okunuyor ve yerel model hesaplanıyor…" xml:space="preserve">
+    <value>Satış geçmişi okunuyor ve yerel model hesaplanıyor…</value>
+  </data>
+  <data name="Tahmin hesaplanıyor…" xml:space="preserve">
+    <value>Tahmin hesaplanıyor…</value>
+  </data>
+  <data name="Tahmin" xml:space="preserve">
+    <value>Tahmin</value>
+  </data>
+  <data name="{0} güvenilir gün   •   Son tamamlanan gün {1:dd.MM.yyyy}   •   Alım kararı kullanıcıya aittir." xml:space="preserve">
+    <value>{0} güvenilir gün   •   Son tamamlanan gün {1:dd.MM.yyyy}   •   Alım kararı kullanıcıya aittir.</value>
+  </data>
+  <data name="{0} güvenilir gün var. En az {1} kesintisiz gün gerekir." xml:space="preserve">
+    <value>{0} güvenilir gün var. En az {1} kesintisiz gün gerekir.</value>
+  </data>
+  <data name="Tahmin için yeterli veri yok." xml:space="preserve">
+    <value>Tahmin için yeterli veri yok.</value>
+  </data>
+  <data name="Tahmin hesaplanamadı. Biraz sonra yeniden deneyin." xml:space="preserve">
+    <value>Tahmin hesaplanamadı. Biraz sonra yeniden deneyin.</value>
+  </data>
+  <data name="Tahmin hesaplanamadı." xml:space="preserve">
+    <value>Tahmin hesaplanamadı.</value>
+  </data>
+  <data name="Dört haftalık değerlendirme için yeterli güvenilir gün bulunamadı." xml:space="preserve">
+    <value>Dört haftalık değerlendirme için yeterli güvenilir gün bulunamadı.</value>
+  </data>
+  <data name="Ortalama mutlak hata (adet/gün)&#10;SSA: {0:N2}   •   7 günlük ortalama: {1:N2}&#10;&#10;" xml:space="preserve">
+    <value>Ortalama mutlak hata (adet/gün)
+SSA: {0:N2}   •   7 günlük ortalama: {1:N2}
+
+</value>
+  </data>
+  <data name="{0:dd.MM.yyyy}   |   Eğitim: {1} gün   |   SSA: {2:N2}   |   Ortalama: {3:N2}" xml:space="preserve">
+    <value>{0:dd.MM.yyyy}   |   Eğitim: {1} gün   |   SSA: {2:N2}   |   Ortalama: {3:N2}</value>
+  </data>
+  <data name="Zaman sıralı model değerlendirmesi" xml:space="preserve">
+    <value>Zaman sıralı model değerlendirmesi</value>
+  </data>
+  <data name="Model değerlendirmesi tamamlanamadı." xml:space="preserve">
+    <value>Model değerlendirmesi tamamlanamadı.</value>
+  </data>
+  <data name="Ürün listesi (*.csv)|*.csv" xml:space="preserve">
+    <value>Ürün listesi (*.csv)|*.csv</value>
+  </data>
+  <data name="Ürün aktarım önizlemesi | Stokora" xml:space="preserve">
+    <value>Ürün aktarım önizlemesi | Stokora</value>
+  </data>
+  <data name="Ürün aktarım önizlemesi" xml:space="preserve">
+    <value>Ürün aktarım önizlemesi</value>
+  </data>
+  <data name="{0:N0} yeni ürün aktarılabilir." xml:space="preserve">
+    <value>{0:N0} yeni ürün aktarılabilir.</value>
+  </data>
+  <data name="{0:N0} satırda sorun var. CSV’yi düzeltip tekrar açın." xml:space="preserve">
+    <value>{0:N0} satırda sorun var. CSV’yi düzeltip tekrar açın.</value>
+  </data>
+  <data name="SATIR" xml:space="preserve">
+    <value>SATIR</value>
+  </data>
+  <data name="Header.ÜRÜN" xml:space="preserve">
+    <value>ÜRÜN</value>
+  </data>
+  <data name="SONUÇ" xml:space="preserve">
+    <value>SONUÇ</value>
+  </data>
+  <data name="Hazır" xml:space="preserve">
+    <value>Hazır</value>
+  </data>
+  <data name="Ürünleri aktar" xml:space="preserve">
+    <value>Ürünleri aktar</value>
+  </data>
+  <data name="{0:N0} ürün ve açılış stokları aktarıldı." xml:space="preserve">
+    <value>{0:N0} ürün ve açılış stokları aktarıldı.</value>
+  </data>
+  <data name="CSV dosyası (*.csv)|*.csv" xml:space="preserve">
+    <value>CSV dosyası (*.csv)|*.csv</value>
+  </data>
+  <data name="Ürün aktarım şablonu kaydedildi." xml:space="preserve">
+    <value>Ürün aktarım şablonu kaydedildi.</value>
+  </data>
+  <data name="ÇALIŞMA ALANI" xml:space="preserve">
+    <value>ÇALIŞMA ALANI</value>
+  </data>
+  <data name="Verileri yedekle" xml:space="preserve">
+    <value>Verileri yedekle</value>
+  </data>
+  <data name="Mağazaya geç" xml:space="preserve">
+    <value>Mağazaya geç</value>
+  </data>
+  <data name="Mağaza verileriniz" xml:space="preserve">
+    <value>Mağaza verileriniz</value>
+  </data>
+  <data name="Sentetik demo verileri" xml:space="preserve">
+    <value>Sentetik demo verileri</value>
+  </data>
+  <data name="{0} açılacak. Veriler ayrı dosyalarda saklanır." xml:space="preserve">
+    <value>{0} açılacak. Veriler ayrı dosyalarda saklanır.</value>
+  </data>
+  <data name="Çalışma alanını değiştir" xml:space="preserve">
+    <value>Çalışma alanını değiştir</value>
+  </data>
+  <data name="Yenile" xml:space="preserve">
+    <value>Yenile</value>
+  </data>
+  <data name="Envanter Yönetimi" xml:space="preserve">
+    <value>Envanter Yönetimi</value>
+  </data>
+  <data name="DEMO VERİSİ" xml:space="preserve">
+    <value>DEMO VERİSİ</value>
+  </data>
+  <data name="MAĞAZA VERİSİ" xml:space="preserve">
+    <value>MAĞAZA VERİSİ</value>
+  </data>
+  <data name="Demoya geç" xml:space="preserve">
+    <value>Demoya geç</value>
+  </data>
+  <data name="Çalışma alanı   /   " xml:space="preserve">
+    <value>Çalışma alanı   /   </value>
+  </data>
+  <data name="Sentetik demo verisi   •   Yerel veritabanı" xml:space="preserve">
+    <value>Sentetik demo verisi   •   Yerel veritabanı</value>
+  </data>
+  <data name="Mağaza çalışma alanı   •   Yerel veritabanı" xml:space="preserve">
+    <value>Mağaza çalışma alanı   •   Yerel veritabanı</value>
+  </data>
+  <data name="Veriler yüklenemedi." xml:space="preserve">
+    <value>Veriler yüklenemedi.</value>
+  </data>
+  <data name="Tekrar dene" xml:space="preserve">
+    <value>Tekrar dene</value>
+  </data>
+  <data name="Genel Bakış" xml:space="preserve">
+    <value>Genel Bakış</value>
+  </data>
+  <data name="Stok Hareketleri" xml:space="preserve">
+    <value>Stok Hareketleri</value>
+  </data>
+  <data name="İşlem tamamlanamadı. Yenileyip tekrar deneyin." xml:space="preserve">
+    <value>İşlem tamamlanamadı. Yenileyip tekrar deneyin.</value>
+  </data>
+  <data name="Yeni ürün kaydedildi." xml:space="preserve">
+    <value>Yeni ürün kaydedildi.</value>
+  </data>
+  <data name="Önce etkin bir ürün oluşturun." xml:space="preserve">
+    <value>Önce etkin bir ürün oluşturun.</value>
+  </data>
+  <data name="Hareket kaydedildi. Stok güncellendi." xml:space="preserve">
+    <value>Hareket kaydedildi. Stok güncellendi.</value>
+  </data>
+  <data name="SQLite veritabanı (*.db)|*.db" xml:space="preserve">
+    <value>SQLite veritabanı (*.db)|*.db</value>
+  </data>
+  <data name="Yedek dosyası oluşturuldu ve bütünlüğü doğrulandı." xml:space="preserve">
+    <value>Yedek dosyası oluşturuldu ve bütünlüğü doğrulandı.</value>
+  </data>
+  <data name="Stokora | Envanter Yönetimi" xml:space="preserve">
+    <value>Stokora | Envanter Yönetimi</value>
+  </data>
+  <data name="Mal kabul, satış, iade ve sayım kayıtlarını inceleyin." xml:space="preserve">
+    <value>Mal kabul, satış, iade ve sayım kayıtlarını inceleyin.</value>
+  </data>
+  <data name="Tüm ürünler" xml:space="preserve">
+    <value>Tüm ürünler</value>
+  </data>
+  <data name="Hareket ürün filtresi" xml:space="preserve">
+    <value>Hareket ürün filtresi</value>
+  </data>
+  <data name="Başlangıç tarihi" xml:space="preserve">
+    <value>Başlangıç tarihi</value>
+  </data>
+  <data name="Bitiş tarihi" xml:space="preserve">
+    <value>Bitiş tarihi</value>
+  </data>
+  <data name="Tüm hareketler" xml:space="preserve">
+    <value>Tüm hareketler</value>
+  </data>
+  <data name="Hareket türü filtresi" xml:space="preserve">
+    <value>Hareket türü filtresi</value>
+  </data>
+  <data name="CSV aktar" xml:space="preserve">
+    <value>CSV aktar</value>
+  </data>
+  <data name="Hareket kayıtları" xml:space="preserve">
+    <value>Hareket kayıtları</value>
+  </data>
+  <data name="Başlangıç" xml:space="preserve">
+    <value>Başlangıç</value>
+  </data>
+  <data name="Bitiş" xml:space="preserve">
+    <value>Bitiş</value>
+  </data>
+  <data name="Seçilen filtrelerde stok hareketi bulunamadı." xml:space="preserve">
+    <value>Seçilen filtrelerde stok hareketi bulunamadı.</value>
+  </data>
+  <data name="Başlangıç tarihi bitiş tarihinden sonra olamaz." xml:space="preserve">
+    <value>Başlangıç tarihi bitiş tarihinden sonra olamaz.</value>
+  </data>
+  <data name="{0:N0} kayıt" xml:space="preserve">
+    <value>{0:N0} kayıt</value>
+  </data>
+  <data name="   •   Mevcut stok  {0} adet" xml:space="preserve">
+    <value>   •   Mevcut stok  {0} adet</value>
+  </data>
+  <data name="Tarih;Ürün;SKU;Hareket türü;Adet;İşlem notu" xml:space="preserve">
+    <value>Tarih;Ürün;SKU;Hareket türü;Adet;İşlem notu</value>
+  </data>
+  <data name="{0:N0} hareket CSV dosyasına aktarıldı." xml:space="preserve">
+    <value>{0:N0} hareket CSV dosyasına aktarıldı.</value>
+  </data>
+  <data name="  •  Stok özeti" xml:space="preserve">
+    <value>  •  Stok özeti</value>
+  </data>
+  <data name="{0} ürün kategorisi" xml:space="preserve">
+    <value>{0} ürün kategorisi</value>
+  </data>
+  <data name="Toplam stok" xml:space="preserve">
+    <value>Toplam stok</value>
+  </data>
+  <data name="Aktif ürünlerdeki adet" xml:space="preserve">
+    <value>Aktif ürünlerdeki adet</value>
+  </data>
+  <data name="{0} ürün stokta yok" xml:space="preserve">
+    <value>{0} ürün stokta yok</value>
+  </data>
+  <data name="Bugünkü hareket" xml:space="preserve">
+    <value>Bugünkü hareket</value>
+  </data>
+  <data name="Giriş ve çıkış işlemi" xml:space="preserve">
+    <value>Giriş ve çıkış işlemi</value>
+  </data>
+  <data name="Son stok hareketleri" xml:space="preserve">
+    <value>Son stok hareketleri</value>
+  </data>
+  <data name="Hareketler" xml:space="preserve">
+    <value>Hareketler</value>
+  </data>
+  <data name="Henüz stok hareketi yok." xml:space="preserve">
+    <value>Henüz stok hareketi yok.</value>
+  </data>
+  <data name="Son 7 gün" xml:space="preserve">
+    <value>Son 7 gün</value>
+  </data>
+  <data name="Son 14 gün" xml:space="preserve">
+    <value>Son 14 gün</value>
+  </data>
+  <data name="Son 30 gün" xml:space="preserve">
+    <value>Son 30 gün</value>
+  </data>
+  <data name="Grafik tarih aralığı" xml:space="preserve">
+    <value>Grafik tarih aralığı</value>
+  </data>
+  <data name="Stok akışı" xml:space="preserve">
+    <value>Stok akışı</value>
+  </data>
+  <data name="Stok girişi" xml:space="preserve">
+    <value>Stok girişi</value>
+  </data>
+  <data name="Stok çıkışı" xml:space="preserve">
+    <value>Stok çıkışı</value>
+  </data>
+  <data name="Uyarılar" xml:space="preserve">
+    <value>Uyarılar</value>
+  </data>
+  <data name="{0} ürün" xml:space="preserve">
+    <value>{0} ürün</value>
+  </data>
+  <data name="{0} düşük stoklu ürün" xml:space="preserve">
+    <value>{0} düşük stoklu ürün</value>
+  </data>
+  <data name="Alt sınırda ürün yok." xml:space="preserve">
+    <value>Alt sınırda ürün yok.</value>
+  </data>
+  <data name="Alt sınır {0}" xml:space="preserve">
+    <value>Alt sınır {0}</value>
+  </data>
+  <data name="{0} adet" xml:space="preserve">
+    <value>{0} adet</value>
+  </data>
+  <data name="Uyarıları aç" xml:space="preserve">
+    <value>Uyarıları aç</value>
+  </data>
+  <data name="Stokora başlatılamadı. Veri klasörüne yazma iznini kontrol edin." xml:space="preserve">
+    <value>Stokora başlatılamadı. Veri klasörüne yazma iznini kontrol edin.</value>
+  </data>
+  <data name="Stok hareketleri tablosu" xml:space="preserve">
+    <value>Stok hareketleri tablosu</value>
+  </data>
+  <data name="TARİH" xml:space="preserve">
+    <value>TARİH</value>
+  </data>
+  <data name="Header.HAREKET TÜRÜ" xml:space="preserve">
+    <value>HAREKET TÜRÜ</value>
+  </data>
+  <data name="Header.ADET" xml:space="preserve">
+    <value>ADET</value>
+  </data>
+  <data name="Header.İŞLEM NOTU" xml:space="preserve">
+    <value>İŞLEM NOTU</value>
+  </data>
+  <data name="Satış" xml:space="preserve">
+    <value>Satış</value>
+  </data>
+  <data name="Sayım azalışı" xml:space="preserve">
+    <value>Sayım azalışı</value>
+  </data>
+  <data name="Açılış" xml:space="preserve">
+    <value>Açılış</value>
+  </data>
+  <data name="Sayım artışı" xml:space="preserve">
+    <value>Sayım artışı</value>
+  </data>
+  <data name="Mal kabul" xml:space="preserve">
+    <value>Mal kabul</value>
+  </data>
+  <data name="İade" xml:space="preserve">
+    <value>İade</value>
+  </data>
+  <data name="Bir kategori seçin." xml:space="preserve">
+    <value>Bir kategori seçin.</value>
+  </data>
+  <data name="Alt sınır geçerli aralıkta olmalıdır." xml:space="preserve">
+    <value>Alt sınır geçerli aralıkta olmalıdır.</value>
+  </data>
+  <data name="Güvenlik stoku geçerli aralıkta olmalıdır." xml:space="preserve">
+    <value>Güvenlik stoku geçerli aralıkta olmalıdır.</value>
+  </data>
+  <data name="Bir hareket türü seçin." xml:space="preserve">
+    <value>Bir hareket türü seçin.</value>
+  </data>
+  <data name="Adet 1 ile 1.000.000 arasında olmalıdır." xml:space="preserve">
+    <value>Adet 1 ile 1.000.000 arasında olmalıdır.</value>
+  </data>
+  <data name="Not en çok 240 karakter olabilir." xml:space="preserve">
+    <value>Not en çok 240 karakter olabilir.</value>
+  </data>
+  <data name="Sayım düzeltmesi için bir neden yazın." xml:space="preserve">
+    <value>Sayım düzeltmesi için bir neden yazın.</value>
+  </data>
+  <data name="İşlem kimliği geçersiz." xml:space="preserve">
+    <value>İşlem kimliği geçersiz.</value>
+  </data>
+  <data name="{0} 1–{1} karakter olmalıdır." xml:space="preserve">
+    <value>{0} 1–{1} karakter olmalıdır.</value>
+  </data>
+  <data name="SKU 1–32 karakter olmalı. A–Z, 0–9, nokta, tire veya alt çizgi kullanın." xml:space="preserve">
+    <value>SKU 1–32 karakter olmalı. A–Z, 0–9, nokta, tire veya alt çizgi kullanın.</value>
+  </data>
+  <data name="CSV dosyası 2 MB sınırını aşıyor." xml:space="preserve">
+    <value>CSV dosyası 2 MB sınırını aşıyor.</value>
+  </data>
+  <data name="CSV başlığı okunamadı. Stokora şablonunu kullanın." xml:space="preserve">
+    <value>CSV başlığı okunamadı. Stokora şablonunu kullanın.</value>
+  </data>
+  <data name="CSV sütunları şablonla eşleşmiyor. UTF-8 ve noktalı virgül ayırıcısını kullanın." xml:space="preserve">
+    <value>CSV sütunları şablonla eşleşmiyor. UTF-8 ve noktalı virgül ayırıcısını kullanın.</value>
+  </data>
+  <data name="Bir dosyada en çok 5.000 ürün aktarılabilir." xml:space="preserve">
+    <value>Bir dosyada en çok 5.000 ürün aktarılabilir.</value>
+  </data>
+  <data name="Altı sütun bekleniyor." xml:space="preserve">
+    <value>Altı sütun bekleniyor.</value>
+  </data>
+  <data name="CSV alanları okunamadı." xml:space="preserve">
+    <value>CSV alanları okunamadı.</value>
+  </data>
+  <data name="CSV dosyasında aktarılacak ürün yok." xml:space="preserve">
+    <value>CSV dosyasında aktarılacak ürün yok.</value>
+  </data>
+  <data name="Stok ve eşik alanlarında 0–1.000.000 arası tam sayı kullanın." xml:space="preserve">
+    <value>Stok ve eşik alanlarında 0–1.000.000 arası tam sayı kullanın.</value>
+  </data>
+  <data name="Demo verileri yalnızca boş bir demo veritabanına eklenebilir." xml:space="preserve">
+    <value>Demo verileri yalnızca boş bir demo veritabanına eklenebilir.</value>
+  </data>
+  <data name="Kategori bulunamadı." xml:space="preserve">
+    <value>Kategori bulunamadı.</value>
+  </data>
+  <data name="Bu kategori adı zaten kullanılıyor." xml:space="preserve">
+    <value>Bu kategori adı zaten kullanılıyor.</value>
+  </data>
+  <data name="Kategoriye bağlı ürünler var. Önce bu ürünlerin kategorisini değiştirin." xml:space="preserve">
+    <value>Kategoriye bağlı ürünler var. Önce bu ürünlerin kategorisini değiştirin.</value>
+  </data>
+  <data name="Seçilen kategori bulunamadı." xml:space="preserve">
+    <value>Seçilen kategori bulunamadı.</value>
+  </data>
+  <data name="Bu SKU başka bir üründe kullanılıyor." xml:space="preserve">
+    <value>Bu SKU başka bir üründe kullanılıyor.</value>
+  </data>
+  <data name="Açılış stoku geçersiz." xml:space="preserve">
+    <value>Açılış stoku geçersiz.</value>
+  </data>
+  <data name="İşlem kimliği farklı bir hareket için kullanılmış." xml:space="preserve">
+    <value>İşlem kimliği farklı bir hareket için kullanılmış.</value>
+  </data>
+  <data name="Arşivdeki ürüne hareket eklenemez." xml:space="preserve">
+    <value>Arşivdeki ürüne hareket eklenemez.</value>
+  </data>
+  <data name="Açılış stoku ürün oluştururken girilir." xml:space="preserve">
+    <value>Açılış stoku ürün oluştururken girilir.</value>
+  </data>
+  <data name="Tarih {0:dd.MM.yyyy} ile bugün arasında olmalıdır." xml:space="preserve">
+    <value>Tarih {0:dd.MM.yyyy} ile bugün arasında olmalıdır.</value>
+  </data>
+  <data name="Yetersiz stok. Seçilen tarihte {0:N0} adet kullanılabilir." xml:space="preserve">
+    <value>Yetersiz stok. Seçilen tarihte {0:N0} adet kullanılabilir.</value>
+  </data>
+  <data name="Bu geçmiş tarihli hareket sonraki stok bakiyesini negatife düşürür." xml:space="preserve">
+    <value>Bu geçmiş tarihli hareket sonraki stok bakiyesini negatife düşürür.</value>
+  </data>
+  <data name="Satır {0}: {1}" xml:space="preserve">
+    <value>Satır {0}: {1}</value>
+  </data>
+  <data name="Bir aktarımda 1–5.000 ürün olmalıdır." xml:space="preserve">
+    <value>Bir aktarımda 1–5.000 ürün olmalıdır.</value>
+  </data>
+  <data name="Ürün verisi eksik." xml:space="preserve">
+    <value>Ürün verisi eksik.</value>
+  </data>
+  <data name="SKU mevcut katalogda kayıtlı." xml:space="preserve">
+    <value>SKU mevcut katalogda kayıtlı.</value>
+  </data>
+  <data name="SKU dosyada birden fazla geçiyor." xml:space="preserve">
+    <value>SKU dosyada birden fazla geçiyor.</value>
+  </data>
+  <data name="Yedek için farklı bir dosya seçin." xml:space="preserve">
+    <value>Yedek için farklı bir dosya seçin.</value>
+  </data>
+  <data name="Bu dosya zaten var. Yeni bir yedek dosyası adı seçin." xml:space="preserve">
+    <value>Bu dosya zaten var. Yeni bir yedek dosyası adı seçin.</value>
+  </data>
+  <data name="Ürün bulunamadı." xml:space="preserve">
+    <value>Ürün bulunamadı.</value>
+  </data>
+  <data name="Ürün adı;SKU;Kategori;Alt sınır;Güvenlik stoku;Açılış stoku" xml:space="preserve">
+    <value>Ürün adı;SKU;Kategori;Alt sınır;Güvenlik stoku;Açılış stoku</value>
+  </data>
+  <data name="Dil" xml:space="preserve">
+    <value>Dil</value>
+  </data>
+  <data name="Görünüm" xml:space="preserve">
+    <value>Görünüm</value>
+  </data>
+  <data name="Gündüz" xml:space="preserve">
+    <value>Gündüz</value>
+  </data>
+  <data name="Gece" xml:space="preserve">
+    <value>Gece</value>
+  </data>
+  <data name="Mağazam" xml:space="preserve">
+    <value>Mağazam</value>
+  </data>
+  <data name="Stokora" xml:space="preserve">
+    <value>Stokora</value>
+  </data>
+  <data name="Teslim aldım" xml:space="preserve">
+    <value>Teslim aldım</value>
+  </data>
+  <data name="Satış yaptım" xml:space="preserve">
+    <value>Satış yaptım</value>
+  </data>
+  <data name="İşlemler" xml:space="preserve">
+    <value>İşlemler</value>
+  </data>
+  <data name="Ürün ekle" xml:space="preserve">
+    <value>Ürün ekle</value>
+  </data>
+  <data name="Hesabım" xml:space="preserve">
+    <value>Hesabım</value>
+  </data>
+  <data name="Oturumu kapat" xml:space="preserve">
+    <value>Oturumu kapat</value>
+  </data>
+  <data name="Hesap aç" xml:space="preserve">
+    <value>Hesap aç</value>
+  </data>
+  <data name="Giriş yap" xml:space="preserve">
+    <value>Giriş yap</value>
+  </data>
+  <data name="Demoyu aç" xml:space="preserve">
+    <value>Demoyu aç</value>
+  </data>
+  <data name="Mağazana hoş geldin" xml:space="preserve">
+    <value>Mağazana hoş geldin</value>
+  </data>
+  <data name="Bugün ne yapmak istersin?" xml:space="preserve">
+    <value>Bugün ne yapmak istersin?</value>
+  </data>
+  <data name="Mağazana giriş yap" xml:space="preserve">
+    <value>Mağazana giriş yap</value>
+  </data>
+  <data name="Bu bilgisayarda bir hesap oluştur" xml:space="preserve">
+    <value>Bu bilgisayarda bir hesap oluştur</value>
+  </data>
+  <data name="Kullanıcı adı" xml:space="preserve">
+    <value>Kullanıcı adı</value>
+  </data>
+  <data name="Parola" xml:space="preserve">
+    <value>Parola</value>
+  </data>
+  <data name="Parolayı doğrula" xml:space="preserve">
+    <value>Parolayı doğrula</value>
+  </data>
+  <data name="Parola en az 8 karakter olmalıdır." xml:space="preserve">
+    <value>Parola en az 8 karakter olmalıdır.</value>
+  </data>
+  <data name="Kullanıcı adı 2–40 karakter olmalıdır." xml:space="preserve">
+    <value>Kullanıcı adı 2–40 karakter olmalıdır.</value>
+  </data>
+  <data name="Parolalar eşleşmiyor." xml:space="preserve">
+    <value>Parolalar eşleşmiyor.</value>
+  </data>
+  <data name="Bu kullanıcı adı alınmış." xml:space="preserve">
+    <value>Bu kullanıcı adı alınmış.</value>
+  </data>
+  <data name="Kullanıcı adı veya parola hatalı." xml:space="preserve">
+    <value>Kullanıcı adı veya parola hatalı.</value>
+  </data>
+  <data name="Hesabın ve mağaza verilerin bu bilgisayarda saklanır." xml:space="preserve">
+    <value>Hesabın ve mağaza verilerin bu bilgisayarda saklanır.</value>
+  </data>
+  <data name="Hesap açılamadı. Tekrar deneyin." xml:space="preserve">
+    <value>Hesap açılamadı. Tekrar deneyin.</value>
+  </data>
+  <data name="İlk hesabın mevcut mağaza verilerine erişir." xml:space="preserve">
+    <value>İlk hesabın mevcut mağaza verilerine erişir.</value>
+  </data>
+  <data name="Teslim alınan miktarı kaydedin." xml:space="preserve">
+    <value>Teslim alınan miktarı kaydedin.</value>
+  </data>
+  <data name="Satılan miktarı kaydedin." xml:space="preserve">
+    <value>Satılan miktarı kaydedin.</value>
+  </data>
+  <data name="Mağaza özeti" xml:space="preserve">
+    <value>Mağaza özeti</value>
+  </data>
+  <data name="Ürün durumunu inceleyin ve günlük işlemleri kaydedin." xml:space="preserve">
+    <value>Günlük stok durumunuz</value>
+  </data>
+  <data name="Tercihler kaydedilemedi." xml:space="preserve">
+    <value>Tercihler kaydedilemedi.</value>
+  </data>
+  <data name="Mağazayı aç" xml:space="preserve">
+    <value>Mağazayı aç</value>
+  </data>
+  <data name="Oturumu değiştir" xml:space="preserve">
+    <value>Oturumu değiştir</value>
+  </data>
+  <data name="Yeni hesap" xml:space="preserve">
+    <value>Yeni hesap</value>
+  </data>
+  <data name="Stok ayarları" xml:space="preserve">
+    <value>Stok ayarları</value>
+  </data>
+  <data name="Parolayı göster" xml:space="preserve">
+    <value>Parolayı göster</value>
+  </data>
+  <data name="Geri" xml:space="preserve">
+    <value>Geri</value>
+  </data>
+  <data name="Sentetik demo açılışı" xml:space="preserve">
+    <value>Sentetik demo açılışı</value>
+  </data>
+  <data name="Demo tedarik girişi" xml:space="preserve">
+    <value>Demo tedarik girişi</value>
+  </data>
+  <data name="Demo günlük satışı" xml:space="preserve">
+    <value>Demo günlük satışı</value>
+  </data>
+  <data name="Demo mağaza satışı" xml:space="preserve">
+    <value>Demo mağaza satışı</value>
+  </data>
+  <data name="Ürün açılış stoku" xml:space="preserve">
+    <value>Ürün açılış stoku</value>
+  </data>
+  <data name="CSV açılış stoku" xml:space="preserve">
+    <value>CSV açılış stoku</value>
+  </data>
+  <data name="Sample.Kahve &amp; Çay" xml:space="preserve">
+    <value>Kahve &amp; Çay</value>
+  </data>
+  <data name="Sample.Bar Ekipmanı" xml:space="preserve">
+    <value>Bar Ekipmanı</value>
+  </data>
+  <data name="Sample.Sarf Malzeme" xml:space="preserve">
+    <value>Sarf Malzeme</value>
+  </data>
+  <data name="Sample.Şurup &amp; Sos" xml:space="preserve">
+    <value>Şurup &amp; Sos</value>
+  </data>
+  <data name="Sample.House Blend 1 kg" xml:space="preserve">
+    <value>House Blend 1 kg</value>
+  </data>
+  <data name="Sample.Ethiopia Filtre 250 g" xml:space="preserve">
+    <value>Ethiopia Filtre 250 g</value>
+  </data>
+  <data name="Sample.V60 Filtre Kâğıdı" xml:space="preserve">
+    <value>V60 Filtre Kâğıdı</value>
+  </data>
+  <data name="Sample.Yulaf Sütü 1 L" xml:space="preserve">
+    <value>Yulaf Sütü 1 L</value>
+  </data>
+  <data name="Sample.Vanilya Şurubu" xml:space="preserve">
+    <value>Vanilya Şurubu</value>
+  </data>
+  <data name="Sample.Termal Kupa 350 ml" xml:space="preserve">
+    <value>Termal Kupa 350 ml</value>
+  </data>
+  <data name="Sample.Karton Bardak 8 oz" xml:space="preserve">
+    <value>Karton Bardak 8 oz</value>
+  </data>
+  <data name="Sample.Karton Bardak 12 oz" xml:space="preserve">
+    <value>Karton Bardak 12 oz</value>
+  </data>
+  <data name="Sample.Digital Kahve Tartısı" xml:space="preserve">
+    <value>Digital Kahve Tartısı</value>
+  </data>
+  <data name="Sample.Çelik Süt Potu 600 ml" xml:space="preserve">
+    <value>Çelik Süt Potu 600 ml</value>
+  </data>
+  <data name="Sample.Karamel Sos" xml:space="preserve">
+    <value>Karamel Sos</value>
+  </data>
+  <data name="Sample.Matcha Tozu 100 g" xml:space="preserve">
+    <value>Matcha Tozu 100 g</value>
+  </data>
+  <data name="Sample.Earl Grey 250 g" xml:space="preserve">
+    <value>Earl Grey 250 g</value>
+  </data>
+  <data name="Sample.Ahşap Karıştırıcı" xml:space="preserve">
+    <value>Ahşap Karıştırıcı</value>
+  </data>
+  <data name="Alım asistanına sor" xml:space="preserve">
+    <value>Alım asistanına sor</value>
+  </data>
+  <data name="Gelecek hafta kaç adet almalıyım?" xml:space="preserve">
+    <value>Gelecek hafta kaç adet almalıyım?</value>
+  </data>
+  <data name="{0} için tahmini talep {1:N1} adet. Stok {2:N0}, güvenlik stoku {3:N0}. Önerilen alım {4:N0} adet." xml:space="preserve">
+    <value>{0} için tahmini talep {1:N1} adet. Stok {2:N0}, güvenlik stoku {3:N0}. Önerilen alım {4:N0} adet.</value>
+  </data>
+  <data name="Günlük giriş ve satışları kaydedin. Eksilen ürünleri ve haftalık alım önerisini görün." xml:space="preserve">
+    <value>Günlük giriş ve satışları kaydedin. Eksilen ürünleri ve haftalık alım önerisini görün.</value>
+  </data>
+</root>

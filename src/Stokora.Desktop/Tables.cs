@@ -9,7 +9,7 @@ internal sealed partial class MainForm
     {
         var grid = new DataGridView
         {
-            Dock = DockStyle.Fill, Margin = Padding.Empty, BackgroundColor = Theme.White,
+            Dock = DockStyle.Fill, Margin = Padding.Empty, BackgroundColor = Theme.Surface,
             BorderStyle = BorderStyle.None, GridColor = Theme.Line, RowHeadersVisible = false,
             EnableHeadersVisualStyles = false, ColumnHeadersHeight = compact ? 31 : 39,
             ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
@@ -24,7 +24,7 @@ internal sealed partial class MainForm
             },
             DefaultCellStyle = new DataGridViewCellStyle
             {
-                BackColor = Theme.White, ForeColor = Theme.Ink, Font = Theme.Font(compact ? 9 : 10),
+                BackColor = Theme.Surface, ForeColor = Theme.Ink, Font = Theme.Font(compact ? 9 : 10),
                 SelectionBackColor = Theme.VioletTint, SelectionForeColor = Theme.Ink, Padding = new Padding(8, 0, 0, 0)
             }
         };
@@ -70,7 +70,7 @@ internal sealed partial class MainForm
 
     private static Panel WithEmpty(DataGridView grid, int count, string emptyText)
     {
-        var panel = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Theme.White };
+        var panel = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Theme.Surface };
         var empty = Theme.Label(emptyText, 11, color: Theme.Muted);
         empty.Dock = DockStyle.Fill;
         empty.AutoSize = false;
@@ -91,17 +91,17 @@ internal sealed partial class MainForm
     private static DataGridView MovementGrid(bool compact = false)
     {
         var grid = Table(compact);
-        grid.AccessibleName = "Stok hareketleri tablosu";
-        Column(grid, "day", "TARİH", 16, 92);
-        Column(grid, "product", "ÜRÜN", 30, 145);
-        if (!compact) Column(grid, "sku", "SKU", 12, 80);
-        Column(grid, "type", "HAREKET TÜRÜ", 19, 99);
-        Column(grid, "quantity", "ADET", 10, 57, number: true);
-        Column(grid, "note", "İŞLEM NOTU", 26, 98);
+        grid.AccessibleName = Words.Get("Stok hareketleri tablosu");
+        Column(grid, "day", Words.Get("TARİH"), 16, 92);
+        Column(grid, "product", Words.Get("Header.ÜRÜN"), 30, 145);
+        if (!compact) Column(grid, "sku", Words.Get("SKU"), 12, 80);
+        Column(grid, "type", Words.Get("Header.HAREKET TÜRÜ"), 19, 99);
+        Column(grid, "quantity", Words.Get("Header.ADET"), 10, 57, number: true);
+        Column(grid, "note", Words.Get("Header.İŞLEM NOTU"), 26, 98);
         Pill(grid, "type", value => value switch
         {
-            "Satış" or "Sayım azalışı" => (Theme.Amber, Theme.AmberTint),
-            "Açılış" or "Sayım artışı" => (Theme.Primary, Theme.VioletTint),
+            var kind when kind == Words.Get("Satış") || kind == Words.Get("Sayım azalışı") => (Theme.Amber, Theme.AmberTint),
+            var kind when kind == Words.Get("Açılış") || kind == Words.Get("Sayım artışı") => (Theme.Primary, Theme.VioletTint),
             _ => (Theme.Teal, Theme.TealTint)
         });
         grid.Columns["day"]!.ValueType = typeof(DateOnly);
@@ -110,14 +110,14 @@ internal sealed partial class MainForm
         return grid;
     }
 
-    private static void FillMovements(DataGridView grid, IReadOnlyList<MovementView> items)
+    private void FillMovements(DataGridView grid, IReadOnlyList<MovementView> items)
     {
         grid.Rows.Clear();
         foreach (var item in items)
         {
             object[] cells = grid.Columns.Contains("sku")
-                ? [item.Day, item.Product, item.Sku, InventoryRules.MovementLabel(item.Kind), (long)item.Delta, item.Note]
-                : [item.Day, item.Product, InventoryRules.MovementLabel(item.Kind), (long)item.Delta, item.Note];
+                ? [item.Day, SampleName(item.Product), item.Sku, InventoryRules.MovementLabel(item.Kind), (long)item.Delta, DisplayNote(item)]
+                : [item.Day, SampleName(item.Product), InventoryRules.MovementLabel(item.Kind), (long)item.Delta, DisplayNote(item)];
             grid.Rows.Add(cells);
         }
         grid.ClearSelection();
