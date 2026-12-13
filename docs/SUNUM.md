@@ -5,7 +5,7 @@ Yapay Zeka Destekli Stok ve Envanter Takip Sistemi
 
 ### 1. Açılış ve ihtiyaç · 45 sn
 
-Tek mağazada ürün kayıtları, günlük giriş-çıkış ve alım kararları. Genel Bakış ekranında toplam stok, kritik ürünler ve günün hareketlerini gösterin. İlk açılıştaki etiket, verilerin sentetik olduğunu belirtir.
+Stokora’yı açın. Üst listeden Türkçe seçin ve **Demoyu aç** düğmesine basın. Tek mağazada ürün kayıtları, günlük giriş-çıkış ve alım kararları. Genel Bakış ekranında toplam stok, kritik ürünler ve günün hareketlerini gösterin. İlk açılıştaki etiket, verilerin sentetik olduğunu belirtir.
 
 ### 2. Stok kontrolü · 2 dk
 
@@ -13,7 +13,7 @@ Tek mağazada ürün kayıtları, günlük giriş-çıkış ve alım kararları.
 
 ### 3. Tahmin ve alım önerisi · 1,5 dk
 
-**Talep Tahmini → House Blend 1 kg → Tahmini hesapla.** Grafikte tamamlanmış günlük satışları, önümüzdeki yedi günü ve mevcut stoktan alım miktarına giden hesabı gösterin. `KHV-001` için sabit test tarihindeki sonuç beklenen 55,8 adet, elde 18, güvenlik 12 ve öneri 50 adettir. **Modeli değerlendir** dört geçmiş haftadaki MAE’yi açar. Ardından `EKP-117` için tahmin isteyin ve “Tahmin için yeterli veri yok” mesajını gösterin.
+**Alım asistanına sor** düğmesi tahmin sayfasını açıp seçili ürün için hesaplar. Manuel yol **Talep Tahmini → House Blend 1 kg → Tahmini hesapla.** Grafikte tamamlanmış günlük satışları, önümüzdeki yedi günü ve mevcut stoktan alım miktarına giden hesabı gösterin. `KHV-001` için sabit test tarihindeki sonuç beklenen 55,8 adet, elde 18, güvenlik 12 ve öneri 50 adettir. Bu ölçüm 11.12.2026 testine aittir. Canlı sonuç başlangıç gününe ve kayıtlara göre değişebilir. **Modeli değerlendir** dört geçmiş haftadaki MAE’yi açar. Ardından `EKP-117` için tahmin isteyin ve “Tahmin için yeterli veri yok” mesajını gösterin.
 
 ### 4. Kod ve veri modeli · 1,5 dk
 

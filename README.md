@@ -2,7 +2,13 @@
 
 **Yapay Zeka Destekli Stok ve Envanter Takip Sistemi**
 
-Tek mağaza, tek depo ve bir Windows bilgisayarı için envanter yönetimi. Arayüz Türkçe, ürün miktarları tam sayı ve işlemler yerel SQLite dosyasında saklanır. İlk açılışta sentetik örneklerle **Demo** çalışma alanı açılır. Sağ üstteki **Mağazaya geç** düğmesi ayrı, başlangıçta boş bir mağaza veritabanı açar.
+Stokora 1.1, Windows x64 üzerinde tek mağaza ve tek depo için çevrimdışı çalışır. Ürün miktarları tam sayıdır. İlk açılışta dil listesinden Türkçe, العربية veya English seçin. Gündüz ve Gece seçenekleri oturum açma ekranında ve yan menüdedir. İlk kullanımda Arapça ve açık tema seçilidir.
+
+**Sınıf sunumu** için Türkçe dilini seçip **Demoyu aç** düğmesine basın. Ürün ekle, Teslim aldım, Satış yaptım ve Alım asistanına sor işlemleri ana ekrandadır. Örnek ürünler ve işlemler sentetiktir. Demo değişiklikleri sonraki açılışta korunur.
+
+**Kendi mağazanız** için Yeni hesap → Hesap aç yolunu izleyin. Bir sonraki açılışta kullanıcı adı ve parola ile giriş yapın. İlk hesap mevcut mağazayı açar. Sonraki her hesap ayrı bir mağaza dosyası alır. Hesaplar bilgisayarda yereldir. Dosya erişimi Windows hesabına bağlıdır. Uygulama içi parola, SQLite dosyalarını şifrelemez.
+
+[Arapça kullanım ve teknik devir raporu](docs/HANDOFF-AR.md)
 
 ## Windows’ta başlatma
 
@@ -13,7 +19,7 @@ Kaynak koddan başlatmak için Visual Studio 2026’da **.NET masaüstü gelişt
 ```powershell
 dotnet restore Stokora.slnx
 dotnet build Stokora.slnx -c Release --no-restore
-dotnet run --project src/Stokora.Desktop -c Release -- --demo
+dotnet run --project src/Stokora.Desktop -c Release
 dotnet test Stokora.slnx -c Release --no-build
 ```
 
@@ -36,6 +42,8 @@ SKU metni Unicode NFKC ile normalleştirilir, tüm boşluklar kaldırılır ve b
 
 ## Veriler, yedek ve güncelleme
 
+`--demo` seçeneği doğrudan örnek veriyi açar. `--store` mağaza giriş ekranını gösterir. `--data-dir` ayrı bir veri klasörü seçer. Ayarlar `appearance.json`, yerel hesaplar `accounts.db`, ek mağazalar `magaza-<kimlik>.db` içinde tutulur. Uygulamadaki yedek komutu yalnızca ekranda açık olan stok veritabanını alır.
+
 Varsayılan veri dizini `%LOCALAPPDATA%\Stokora`. `demo.db` sentetik çalışma alanını, `magaza.db` mağaza çalışma alanını saklar. EF Core migration’ları açılışta uygulanır. **Verileri yedekle** SQLite’ın çevrimiçi yedekleme API’sini kullanır ve dosyayı bütünlük kontrolünden geçirir. Mevcut bir dosya adını değiştirmeye izin vermez.
 
 Yedekten güvenli bir deneme açılışı için boş bir klasör oluşturup yedeği oraya `magaza.db` adıyla kopyalayın. Etkin çalışma alanında hangi mod olduğunu kontrol edin. PowerShell’i uygulamanın bulunduğu dizinde açın.
@@ -44,7 +52,7 @@ Yedekten güvenli bir deneme açılışı için boş bir klasör oluşturup yede
 .\Stokora.exe --store --data-dir "C:\Stokora-Kurtarma"
 ```
 
-Demo yedeğini denemek için dosya adı `demo.db` ve seçenek `--demo` olmalıdır. Açılan kopyada ürünleri ve hareketleri karşılaştırın. Kopya doğrulandıktan sonra bu dizini çalışma alanı olarak kullanabilirsiniz. Yeniden kurulum veya güncellemede uygulama dosyalarını yeni bir dizine çıkarın ve aynı kullanıcı hesabıyla çalıştırın. Veritabanını güncellemeden önce uygulama içinden yedek alın. Yeni bir demo provası için yeni ve boş bir `--data-dir` seçin.
+Kurtarma klasöründe ilk yerel hesabı oluşturduğunuzda kopyalanan mağaza açılır. Demo yedeğini denemek için dosya adı `demo.db` ve seçenek `--demo` olmalıdır. Açılan kopyada ürünleri ve hareketleri karşılaştırın. Kopya doğrulandıktan sonra bu dizini çalışma alanı olarak kullanabilirsiniz. Yeniden kurulum veya güncellemede uygulama dosyalarını yeni bir dizine çıkarın ve aynı kullanıcı hesabıyla çalıştırın. Veritabanını güncellemeden önce uygulama içinden yedek alın. Yeni bir demo provası için yeni ve boş bir `--data-dir` seçin.
 
 ## Mimari ve doğrulama
 

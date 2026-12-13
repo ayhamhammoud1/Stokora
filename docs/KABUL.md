@@ -19,6 +19,10 @@ Föy, dersin resmî koşullarını belirler. Ayham için hazırlanan plan, SQLit
 | §4, §8 | Konu kaydı, bireysel çalışma, AI açıklaması | Konu kaydı doğrulanmadı. Codex kullanımı rapor ve README’de açıklanır. |
 | Teknik sınır | Kompakt pencere ile %125 DPI, öngörü sırasında UI yanıtı | Bu Windows cihazında 1000×680 istemci alanı ve 120 DPI denendi. Ayrı cihaz ve diğer ölçekler bekliyor. |
 
+## Sürüm 1.1 doğrulaması
+
+17 otomatik test geçti. Önceden oluşturulan mağazanın ilk hesaba bağlanması, sonraki hesabın ayrılması, yinelenen kullanıcı adı ve farklı dillerdeki CSV şablonları da denendi. İzole bir veri dizininde Windows giriş noktası çalıştırıldı. Parola uyuşmazlığı, kayıt, çıkış, hatalı ve doğru giriş, demo, üç dilde açık ve koyu tema, iki hızlı hareket türü ve alım asistanının yedi satır üretmesi denetlendi. Oturumsuz mağaza geçişi giriş ekranına döndü.
+
 ## Tekrarlanabilir kontroller
 
 - `dotnet restore Stokora.slnx`
