@@ -22,7 +22,7 @@ Stokora’yı açın. Üst listeden Türkçe seçin ve **Demoyu aç** düğmesin
 
 ### 5. Kapanış · 30 sn
 
-Program yerel veritabanı, CSV ve yedekleme ile tek mağaza akışını çalıştırır. SSA sonuçları sentetik veriyle ölçüldü. Lisanslı DevExpress entegrasyonu ve GitHub teslim adımları bekliyor. Geliştirmede Codex desteği kullanıldı.
+Program yerel veritabanı, CSV ve yedekleme ile tek mağaza akışını çalıştırır. SSA sonuçları sentetik veriyle ölçüldü. Lisanslı DevExpress entegrasyonu ve öğretmen erişimi bekliyor. Geliştirmede Codex desteği kullanıldı.
 
 ### Prova
 

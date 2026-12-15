@@ -13,8 +13,8 @@ Föy, dersin resmî koşullarını belirler. Ayham için hazırlanan plan, SQLit
 | Ürün pilotu | CSV önizleme, yinelenen SKU engeli, tek işlemde alım | Otomatik testte UTF-8 ve alıntılı alanlar, mevcut SKU, dosya içi çakışma ve açılış hareketi geçti. |
 | Ürün pilotu | Tutarlı yedek, eskisini ezmeme ve veriyi tekrar açma | Gerçek SQLite ile yedeği yeni veritabanı olarak açma ve stok karşılaştırması geçti. |
 | §2.5, §5, §7 / AI (+10 gösterimi) | Yerel SSA, 7 günlük tahmin, yetersiz geçmiş, zaman sıralı MAE | 120 günlük iki demo SKU, dört değerlendirme ve seyrek tarihli üçüncü SKU geçti. Puanlandırma, §5 ile §2.5’in farklı ifadeleri nedeniyle öğretmen onayı bekliyor. |
-| §2.4, §6.1, §7 / GitHub (10) | Kaynak, artımlı gerçek commit’ler, README, öğretmen erişimi | Yerel Git geçmişi ve README var. GitHub bağlantısı ve erişim bekliyor. |
-| §6.2, §7 / rapor (10) | Sekiz zorunlu içerik, gerçek görseller, kaynaklar ve repo bağlantısı | Türkçe rapor taslağı hazır. GitHub bağlantısı, teslim biçimi ve öğrenci onayı bekliyor. |
+| §2.4, §6.1, §7 / GitHub (10) | Kaynak, artımlı gerçek commit’ler, README, öğretmen erişimi | [Özel GitHub deposu](https://github.com/ayhamhammoud1/Stokora), Git geçmişi ve README hazır. Öğretmen erişimi bekliyor. |
+| §6.2, §7 / rapor (10) | Sekiz zorunlu içerik, gerçek görseller, kaynaklar ve repo bağlantısı | Türkçe rapor taslağı hazır. Teslim biçimi ve öğrenci onayı bekliyor. |
 | §6.3, §7 / sunum (10) | Canlı senaryo, mimari, OOP ve AI gösterimi | Canlı demo akışı ve tekrarlanabilir sentetik veri hazır. Öğretmen ortamı ve süre teyidi bekliyor. |
 | §4, §8 | Konu kaydı, bireysel çalışma, AI açıklaması | Konu kaydı doğrulanmadı. Codex kullanımı rapor ve README’de açıklanır. |
 | Teknik sınır | Kompakt pencere ile %125 DPI, öngörü sırasında UI yanıtı | Bu Windows cihazında 1000×680 istemci alanı ve 120 DPI denendi. Ayrı cihaz ve diğer ölçekler bekliyor. |

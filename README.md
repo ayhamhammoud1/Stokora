@@ -1,5 +1,9 @@
 # Stokora
 
+[المرجع البرمجي بالعربية](docs/Stokora-Technical-AR.md) · [دليل الاستخدام](docs/HANDOFF-AR.md) · [التقارير ونسخة ويندوز](https://github.com/ayhamhammoud1/Stokora/releases/tag/v1.1.0)
+
+![Stokora • العربية](docs/Stokora-Onizleme.png)
+
 **Yapay Zeka Destekli Stok ve Envanter Takip Sistemi**
 
 Stokora 1.1, Windows x64 üzerinde tek mağaza ve tek depo için çevrimdışı çalışır. Ürün miktarları tam sayıdır. İlk açılışta dil listesinden Türkçe, العربية veya English seçin. Gündüz ve Gece seçenekleri oturum açma ekranında ve yan menüdedir. İlk kullanımda Arapça ve açık tema seçilidir.
@@ -71,6 +75,6 @@ dotnet publish src/Stokora.Desktop -c Release -r win-x64 --self-contained true -
 
 Bu çalışma standart Windows Forms bileşenleriyle çalışır. DevExpress 26.1 kurulu bulundu. Lisans kapsamı doğrulandığında ürün ve hareket gridleri ile veri giriş kontrolleri lisanslı WinForms bileşenlerine geçirilmeli ve lisanslı yapı aynı senaryolarla yeniden çalıştırılmalıdır. Föy §2.2 bu aşamayı zorunlu tutar. [DevExpress WinForms lisans koşulları](https://www.devexpress.com/Support/EULAs/winforms-controls.xml)
 
-Git geçmişi yereldir. Ders için GitHub repo bağlantısı, öğretmen erişimi ve teslim detayları beklemededir. GitHub’a yüklemeden önce depoyu gözden geçirin. Veritabanı, günlük, müşteri dosyası, kimlik bilgisi ve lisans dosyaları paylaşılmaz.
+[GitHub deposu](https://github.com/ayhamhammoud1/Stokora) özeldir. Öğretmen ve geliştirme araçları için ayrı erişim gerekir. Veritabanı, günlük, müşteri dosyası, kimlik bilgisi ve lisans dosyaları paylaşılmaz.
 
 Bu uygulama için Codex, kod taslağı, geliştirme, inceleme, test otomasyonu ve doküman hazırlığında kullanıldı. Uygulama içindeki tahmin, ML.NET SSA ile yerel olarak hesaplanır. Öğrenci kodu ve sonuçları kendi incelemesinden geçirmeli ve kullanımı ders raporunda açıklamalıdır.
