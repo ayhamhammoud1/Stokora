@@ -1,12 +1,18 @@
 # Stokora
 
-[المرجع البرمجي بالعربية](docs/Stokora-Technical-AR.md) · [دليل الاستخدام](docs/HANDOFF-AR.md) · [التقارير ونسخة ويندوز](https://github.com/ayhamhammoud1/Stokora/releases/tag/v1.1.0)
+[المرجع البرمجي بالعربية](docs/Stokora-Technical-AR.md) · [دليل الاستخدام](docs/HANDOFF-AR.md) · [أرشيف الإصدار ١٫١](https://github.com/ayhamhammoud1/Stokora/releases/tag/v1.1.0)
+
+[تحديث الدخول وخطة التطوير ١٫٢](docs/SHOP-AR.md)
+
+[شاشة الدخول النهارية](docs/Stokora-day.png) · [شاشة الدخول الليلية](docs/Stokora-night.png)
 
 ![Stokora • العربية](docs/Stokora-Onizleme.png)
 
 **Yapay Zeka Destekli Stok ve Envanter Takip Sistemi**
 
-Stokora 1.1, Windows x64 üzerinde tek mağaza ve tek depo için çevrimdışı çalışır. Ürün miktarları tam sayıdır. İlk açılışta dil listesinden Türkçe, العربية veya English seçin. Gündüz ve Gece seçenekleri oturum açma ekranında ve yan menüdedir. İlk kullanımda Arapça ve açık tema seçilidir.
+Stokora 1.2, Windows x64 üzerinde tek mağaza ve tek depo için çevrimdışı çalışır. Ürün miktarları tam sayıdır. İlk açılışta dil listesinden Türkçe, العربية veya English seçin. Gündüz ve Gece seçenekleri oturum açma ekranında ve yan menüdedir. İlk kullanımda Arapça ve açık tema seçilidir.
+
+Animasyonlu mağaza girişi için Microsoft Edge WebView2 Runtime gerekir. Login.html uygulamaya gömülüdür ve ağ bağlantısı gerektirmez. Çalışma zamanı kullanılamazsa klasik Windows Forms giriş ekranı açılır.
 
 **Sınıf sunumu** için Türkçe dilini seçip **Demoyu aç** düğmesine basın. Ürün ekle, Teslim aldım, Satış yaptım ve Alım asistanına sor işlemleri ana ekrandadır. Örnek ürünler ve işlemler sentetiktir. Demo değişiklikleri sonraki açılışta korunur.
 
@@ -34,6 +40,7 @@ dotnet test Stokora.slnx -c Release --no-build
 | Windows Desktop Runtime | 10.0.12 |
 | EF Core SQLite ve EF CLI | 10.0.12 |
 | ML.NET TimeSeries | 5.0.1 |
+| Microsoft.Web.WebView2 | 1.0.4370.26 |
 
 ## Stok işlemleri
 
