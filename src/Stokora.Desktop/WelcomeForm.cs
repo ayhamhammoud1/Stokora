@@ -3,7 +3,7 @@ using Stokora.Data;
 
 namespace Stokora.Desktop;
 
-internal sealed class WelcomeForm : Form
+internal sealed partial class WelcomeForm : Form
 {
     private readonly string _folder;
     private readonly LocalAccounts _accounts;
@@ -24,7 +24,9 @@ internal sealed class WelcomeForm : Form
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(930, 675);
         MinimumSize = new Size(780, 635);
-        Redraw();
+        Text = Words.Get("Stokora | Envanter Yönetimi");
+        BackColor = Theme.Canvas;
+        Shown += StartShop;
     }
 
     private void Redraw()

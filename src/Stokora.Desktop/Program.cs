@@ -31,6 +31,7 @@ internal static class Program
                     if (welcome.ShowDialog() != DialogResult.OK) return;
                     account = welcome.Account;
                     demo = welcome.Demo;
+                    Appearance.Load(folder);
                 }
                 using var form = new MainForm(folder, demo, account: account);
                 Application.Run(form);

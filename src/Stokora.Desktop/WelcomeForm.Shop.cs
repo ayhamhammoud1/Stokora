@@ -1,0 +1,172 @@
+using System.Text.Json;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+using Stokora.Core;
+
+namespace Stokora.Desktop;
+
+internal sealed partial class WelcomeForm
+{
+    private WebView2? _shop;
+    private bool _shown, _fallingBack;
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    private sealed class Request
+    {
+        public string? Type { get; set; }
+        public string? Language { get; set; }
+        public bool Dark { get; set; }
+        public string Name { get; set; } = "";
+        public string Password { get; set; } = "";
+        public bool Matches { get; set; }
+    }
+
+    private async void StartShop(object? sender, EventArgs e)
+    {
+        try
+        {
+            var view = _shop = new WebView2
+            {
+                Dock = DockStyle.Fill,
+                DefaultBackgroundColor = Theme.Canvas,
+                CreationProperties = new CoreWebView2CreationProperties
+                {
+                    UserDataFolder = Path.Combine(_folder, "LoginView"),
+                    IsInPrivateModeEnabled = true
+                }
+            };
+            Controls.Add(view);
+            WatchStartup();
+            await view.EnsureCoreWebView2Async();
+            if (IsDisposed || _fallingBack) return;
+            var browser = view.CoreWebView2;
+            var settings = browser.Settings;
+            settings.AreDefaultContextMenusEnabled = false;
+            settings.AreDevToolsEnabled = false;
+            settings.AreHostObjectsAllowed = false;
+            settings.AreBrowserAcceleratorKeysEnabled = false;
+            settings.IsGeneralAutofillEnabled = false;
+            settings.IsPasswordAutosaveEnabled = false;
+            settings.IsStatusBarEnabled = false;
+            settings.IsZoomControlEnabled = false;
+            settings.IsPinchZoomEnabled = false;
+            // NavigateToString can report the initial document as a data URI.
+            // Only the single host-initiated load is allowed.
+            bool initial = true;
+            browser.NavigationStarting += (_, args) =>
+            {
+                args.Cancel = !initial || args.IsUserInitiated || args.IsRedirected ||
+                    !(args.Uri == "about:blank" || args.Uri.StartsWith("data:text/html", StringComparison.OrdinalIgnoreCase));
+                initial = false;
+            };
+            browser.NewWindowRequested += (_, args) => args.Handled = true;
+            browser.ProcessFailed += (_, args) =>
+            {
+                if (args.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited
+                    or CoreWebView2ProcessFailedKind.RenderProcessExited)
+                    UseNative(new InvalidOperationException());
+            };
+            browser.WebMessageReceived += Receive;
+            using var document = typeof(WelcomeForm).Assembly.GetManifestResourceStream("Stokora.Login.html");
+            using var reader = new StreamReader(document!);
+            browser.NavigateToString(reader.ReadToEnd().Replace("__BACK__", ColorTranslator.ToHtml(Theme.Canvas)));
+        }
+        catch (Exception ex) { UseNative(ex); }
+    }
+
+    private async void WatchStartup()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        if (!_shown) UseNative(new TimeoutException());
+    }
+
+    private void UseNative(Exception error)
+    {
+        if (_fallingBack || IsDisposed || Disposing || !IsHandleCreated || DialogResult != DialogResult.None) return;
+        _fallingBack = true;
+        Diagnostics.Write("login-view", error);
+        // Leave the WebView callback before disposing its controller.
+        BeginInvoke(async () =>
+        {
+            while (_busy && !IsDisposed) await Task.Delay(50);
+            if (IsDisposed || DialogResult != DialogResult.None) return;
+            _shop?.Dispose();
+            _shop = null;
+            Appearance.Load(_folder);
+            Redraw();
+        });
+    }
+
+    private void Send(object reply) =>
+        _shop!.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(reply));
+
+    private async void Receive(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        if (_busy || _fallingBack || IsDisposed || e.Source != "about:blank" || DialogResult != DialogResult.None) return;
+        try
+        {
+            var request = JsonSerializer.Deserialize<Request>(e.WebMessageAsJson, JsonOptions);
+            if (request == null) return;
+            var current = Appearance.Current;
+            switch (request.Type)
+            {
+                case "ready":
+                    Send(new { type = "init", language = current.Language, dark = current.Dark,
+                        existing = File.Exists(Path.Combine(_folder, "magaza.db")) });
+                    return;
+                case "shown":
+                    _shown = true;
+                    return;
+                case "style" when request.Language != null && Appearance.Languages.Contains(request.Language):
+                    try
+                    {
+                        Appearance.Save(_folder, new(request.Language, request.Dark));
+                        Text = Words.Get("Stokora | Envanter Yönetimi");
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        Diagnostics.Write("preferences-save", ex);
+                        Send(new { type = "styleError", language = current.Language, dark = current.Dark,
+                            message = Words.Get("Tercihler kaydedilemedi.") });
+                    }
+                    return;
+                case "demo" when _shown:
+                    Demo = true;
+                    DialogResult = DialogResult.OK;
+                    return;
+                case "register" or "signin" when _shown:
+                    await Authenticate(request);
+                    return;
+            }
+        }
+        catch (Exception ex) { UseNative(ex); }
+    }
+
+    private async Task Authenticate(Request request)
+    {
+        // WebView callbacks may run under the culture captured at startup.
+        Appearance.Load(_folder);
+        _register = request.Type == "register";
+        _name = request.Name;
+        if (_register && !request.Matches)
+        {
+            Send(new { type = "error", message = Words.Get("Parolalar eşleşmiyor.") });
+            return;
+        }
+        _busy = true;
+        try
+        {
+            Account = await Task.Run(() => _register
+                ? _accounts.Register(_name, request.Password)
+                : _accounts.SignIn(_name, request.Password));
+            DialogResult = DialogResult.OK;
+        }
+        catch (RuleException ex) { Send(new { type = "error", message = ex.Message }); }
+        catch (Exception ex)
+        {
+            Diagnostics.Write("account", ex);
+            Send(new { type = "error", message = Words.Get("Hesap açılamadı. Tekrar deneyin.") });
+        }
+        finally { _busy = false; }
+    }
+}
