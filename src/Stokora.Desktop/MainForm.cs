@@ -12,7 +12,7 @@ internal sealed partial class MainForm : Form
 
     private readonly string _folder;
     private readonly IAuthSessionService _authSession;
-    private readonly Func<string, UserSessionDto, InventoryStore> _openStore;
+    private readonly Func<UserSessionDto, InventoryStore> _openStore;
     private readonly Dictionary<Page, ActionButton> _navigation = [];
     private readonly ToolTip _sidebarTips = new();
     private InventoryStore _store = null!;
@@ -41,14 +41,14 @@ internal sealed partial class MainForm : Form
     public MainForm() : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora"),
         new AuthSessionService(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora")),
-        StoreWorkspaceBridge.OpenForSession,
+        _ => throw new InvalidOperationException(),
         initializeStore: false)
     { }
 
     internal MainForm(
         string folder,
         IAuthSessionService authSession,
-        Func<string, UserSessionDto, InventoryStore> openStore,
+        Func<UserSessionDto, InventoryStore> openStore,
         bool initializeStore = true)
     {
         _folder = folder;
@@ -60,7 +60,9 @@ internal sealed partial class MainForm : Form
         if (initializeStore)
         {
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            _store = _openStore(_folder, Session);
+            _store = _openStore(Session);
+            var area = Screen.FromControl(this).WorkingArea;
+            if (Height > area.Height || Width > area.Width) WindowState = FormWindowState.Maximized;
             BuildShell();
             Display(Page.Overview);
         }
@@ -118,7 +120,7 @@ internal sealed partial class MainForm : Form
                 Dock = DockStyle.Fill,
                 Margin = new Padding(0, 0, 0, 4)
             };
-            if (collapsed) _sidebarTips.SetToolTip(btn, item.Title);
+            _sidebarTips.SetToolTip(btn, PageTitle(item.Page));
             btn.Click += (_, _) =>
             {
                 _lowOnly = false;
@@ -158,6 +160,7 @@ internal sealed partial class MainForm : Form
         var signOutLabel = Words.Get(session.IsDemo ? "Giriş yap" : "Oturumu kapat");
         var signOut = new ActionButton(signOutLabel, collapsed ? 46 : 204, "logout", "nav")
         {
+            Name = "SessionSignOut",
             Compact = collapsed,
             Dock = DockStyle.Fill,
             Margin = Padding.Empty
@@ -169,10 +172,10 @@ internal sealed partial class MainForm : Form
 
         // Top Bar (Breadcrumb + Store/Role Pill + Demo-Only Role Switcher + Theme/Language Pill + Refresh)
         var showDemoRoles = session.IsDemo;
-        var bar = Theme.Layout(showDemoRoles ? 5 : 4, 1);
+        var bar = Theme.Layout(4, 1);
         bar.Padding = new Padding(18, 0, 18, 0);
         if (showDemoRoles)
-            Theme.Columns(bar, -100, 396, 175, 222, 42);
+            Theme.Columns(bar, -100, 444, 222, 42);
         else
             Theme.Columns(bar, -100, 195, 222, 42);
 
@@ -188,16 +191,19 @@ internal sealed partial class MainForm : Form
             bar.Controls.Add(BuildDemoRoleSwitcher(session), nextCol++, 0);
         }
 
-        var roleText = $"{session.Store.StoreName} • {UiCopy.RoleLabel(session.Role)}";
-        var roleBadge = new Badge(roleText,
-            session.IsDemo ? ThemeTokens.Accent : ThemeTokens.Emerald,
-            session.IsDemo ? ThemeTokens.AccentSoft : ThemeTokens.EmeraldSoft)
+        else
         {
-            Dock = DockStyle.Fill,
-            Margin = new Padding(4, 15, 8, 15),
-            AccessibleName = roleText
-        };
-        bar.Controls.Add(roleBadge, nextCol++, 0);
+            var roleText = $"{session.Store.StoreName} • {UiCopy.RoleLabel(session.Role)}";
+            var roleBadge = new Badge(roleText,
+                session.IsDemo ? ThemeTokens.Accent : ThemeTokens.Emerald,
+                session.IsDemo ? ThemeTokens.AccentSoft : ThemeTokens.EmeraldSoft)
+            {
+                Dock = DockStyle.Fill,
+                Margin = new Padding(4, 15, 8, 15),
+                AccessibleName = roleText
+            };
+            bar.Controls.Add(roleBadge, nextCol++, 0);
+        }
 
         bar.Controls.Add(Appearance.CreateTopBarControls(_folder, RefreshAppearance), nextCol++, 0);
 
@@ -231,6 +237,7 @@ internal sealed partial class MainForm : Form
                 AccessibleName = toggleTip
             };
             _sidebarTips.SetToolTip(toggle, toggleTip);
+            toggle.Name = "ToggleSidebar";
             toggle.Click += (_, _) => ToggleSidebar();
             stack.Controls.Add(mark, 0, 0);
             stack.Controls.Add(toggle, 0, 1);
@@ -240,11 +247,11 @@ internal sealed partial class MainForm : Form
         var brand = Theme.Layout(3, 2);
         brand.Padding = new Padding(2, 6, 2, 8);
         Theme.Columns(brand, 44, -100, 32);
-        Theme.Rows(brand, 34, 20);
+        Theme.Rows(brand, 38, 22);
         var emblem = new BrandMark { Dock = DockStyle.Fill, Margin = new Padding(0, 5, 8, 5) };
         brand.Controls.Add(emblem, 0, 0);
         brand.SetRowSpan(emblem, 2);
-        brand.Controls.Add(Theme.Label(Words.Get("Stokora"), 18.5f, true, Color.White), 1, 0);
+        brand.Controls.Add(Theme.Label(Words.Get("Stokora"), 16f, true, Color.White), 1, 0);
         brand.Controls.Add(Theme.Label(Words.Get("Envanter Yönetimi"), 8.5f, false, ThemeTokens.SidebarMuted), 1, 1);
         var collapseBtn = new ActionButton("", 30, collapseIcon, "nav")
         {
@@ -255,6 +262,7 @@ internal sealed partial class MainForm : Form
             AccessibleName = toggleTip
         };
         _sidebarTips.SetToolTip(collapseBtn, toggleTip);
+        collapseBtn.Name = "ToggleSidebar";
         collapseBtn.Click += (_, _) => ToggleSidebar();
         brand.Controls.Add(collapseBtn, 2, 0);
         brand.SetRowSpan(collapseBtn, 2);
@@ -265,7 +273,7 @@ internal sealed partial class MainForm : Form
     {
         var wrap = Theme.Layout(5, 1);
         wrap.Margin = new Padding(4, 11, 4, 11);
-        Theme.Columns(wrap, 92, -25, -25, -25, -25);
+        Theme.Columns(wrap, 80, -22, -24, -22, -32);
         var caption = Theme.Label(UiCopy.RoleBannerLabel, 8.25f, true, ThemeTokens.TextMuted);
         caption.Dock = DockStyle.Fill;
         caption.AutoSize = false;
@@ -277,7 +285,12 @@ internal sealed partial class MainForm : Form
         for (var i = 0; i < roles.Length; i++)
         {
             var role = roles[i];
-            var title = UiCopy.RoleLabel(role);
+            var title = role switch
+            {
+                EmployeeRole.Manager => UiCopy.Pick("المدير", "Müdür", "Manager"),
+                EmployeeRole.InventoryClerk => UiCopy.Pick("أمين المخزون", "Stokçu", "Stock clerk"),
+                _ => UiCopy.RoleLabel(role)
+            };
             var btn = new ActionButton(title, 70, kind: "seg")
             {
                 Name = "DemoRole_" + role,
@@ -288,7 +301,7 @@ internal sealed partial class MainForm : Form
                 Font = Typography.Get(8f, true),
                 AccessibleName = title
             };
-            _sidebarTips.SetToolTip(btn, UiCopy.DemoRoleBannerHint);
+            _sidebarTips.SetToolTip(btn, UiCopy.RoleLabel(role) + " · " + UiCopy.DemoRoleBannerHint);
             btn.Click += async (_, _) => await SwitchDemoRoleAsync(role);
             wrap.Controls.Add(btn, i + 1, 0);
         }
@@ -300,9 +313,9 @@ internal sealed partial class MainForm : Form
         var items = new List<(Page, string, string)>
         {
             (Page.Overview, PageTitle(Page.Overview), "home"),
-            (Page.Products, PageTitle(Page.Products), "box")
+            (Page.Products, UiCopy.Pick("الأصناف والفئات", "Ürünler", "Products"), "box")
         };
-        if (permissions.CanManageInventory || permissions.CanSellPos)
+        if (permissions.CanManageInventory || permissions.CanSellPos || permissions.CanProcessReturns)
             items.Add((Page.Movements, PageTitle(Page.Movements), "swap"));
         items.Add((Page.Forecast, PageTitle(Page.Forecast), "spark"));
         if (permissions.CanSellPos)
@@ -319,7 +332,7 @@ internal sealed partial class MainForm : Form
     private static bool IsPageAllowed(Page page, PermissionSet p) => page switch
     {
         Page.Overview or Page.Products or Page.Forecast => true,
-        Page.Movements => p.CanManageInventory || p.CanSellPos,
+        Page.Movements => p.CanManageInventory || p.CanSellPos || p.CanProcessReturns,
         Page.Pos => p.CanSellPos,
         Page.Purchases => p.CanManagePurchasesAndSuppliers,
         Page.Finance => p.CanViewFinancialReports && p.CanViewCostAndProfit,
@@ -398,7 +411,7 @@ internal sealed partial class MainForm : Form
         _movementProduct = null;
         _categoriesTab = false;
         _lastForecastProduct = null;
-        _store = _openStore(_folder, next);
+        _store = _openStore(next);
         if (!IsPageAllowed(_page, next.Permissions)) _page = Page.Overview;
         RebuildShell();
         Display(_page);
@@ -633,9 +646,7 @@ internal sealed partial class MainForm : Form
 
     private void NewMovement(int? product = null, MovementKind? preferred = null) => Run(() =>
     {
-        if (preferred == MovementKind.Sale && !Permissions.CanSellPos && !Permissions.CanManageInventory)
-            throw new UnauthorizedAccessException();
-        if (preferred != MovementKind.Sale && !Permissions.CanManageInventory && !Permissions.CanSellPos)
+        if (preferred.HasValue && !_store.Allows(preferred.Value))
             throw new UnauthorizedAccessException();
         if (!_products.Any(item => !item.Archived)) throw new RuleException(Words.Get("Önce etkin bir ürün oluşturun."));
         OpenEditor(EditDialog.Movement(_store, _products, product, preferred), Words.Get("Hareket kaydedildi. Stok güncellendi."));

@@ -87,7 +87,7 @@ internal sealed partial class MainForm
         actions.Padding = new Padding(0, 8, 0, 0);
         ProductView? Selected() => grid.SelectedRows.Count > 0 ? grid.SelectedRows[0].Tag as ProductView : null;
         var canManageCatalog = Permissions.CanManageCatalogAndPrices;
-        var canRecordMoves = Permissions.CanManageInventory || Permissions.CanSellPos;
+        var canRecordMoves = Permissions.CanManageInventory || Permissions.CanSellPos || Permissions.CanProcessReturns;
         var canViewMoves = IsPageAllowed(Page.Movements, Permissions);
 
         void Edit()

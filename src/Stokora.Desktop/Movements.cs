@@ -7,7 +7,7 @@ internal sealed partial class MainForm
 {
     private Control Movements()
     {
-        var canRecordMoves = Permissions.CanManageInventory || Permissions.CanSellPos;
+        var canRecordMoves = Permissions.CanManageInventory || Permissions.CanSellPos || Permissions.CanProcessReturns;
         var canExport = Permissions.CanExportReports;
         var root = PageLayout(77, -100);
         root.Controls.Add(canRecordMoves

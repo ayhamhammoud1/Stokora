@@ -18,7 +18,7 @@ internal sealed partial class MainForm
 
         var headActions = new List<Control>();
         if (canCatalog) headActions.Add(Button(Words.Get("Ürün ekle"), 137, "plus", NewProduct));
-        headActions.Add(Button(Words.Get("Alım asistanına sor"), 205, "spark", () => { _askAssistant = true; Display(Page.Forecast); }, "link"));
+        headActions.Add(Button(Design.UiCopy.Pick("اسأل مساعد الشراء", "Alım asistanı", "Buying assistant"), 205, "spark", () => { _askAssistant = true; Display(Page.Forecast); }, "link"));
         var actionsWidth = canCatalog ? 370 : 225;
 
         var hasActionRow = canInventory || canSell;
@@ -29,9 +29,9 @@ internal sealed partial class MainForm
         if (hasActionRow)
         {
             var actions = Theme.Layout(3, 1);
-            Theme.Columns(actions, -50, 14, -50);
+            Theme.Columns(actions, canSell && canInventory ? [-50, 14, -50] : [-100, 0, 0]);
             if (canInventory) AddAction(0, "Teslim aldım", "Teslim alınan miktarı kaydedin.", "box", "receive", MovementKind.Receipt);
-            if (canSell || canInventory) AddAction(canInventory ? 2 : 0, "Satış yaptım", "Satılan miktarı kaydedin.", "swap", "primary", MovementKind.Sale);
+            if (canSell) AddAction(canInventory ? 2 : 0, "Satış yaptım", "Satılan miktarı kaydedin.", "swap", "primary", MovementKind.Sale);
             root.Controls.Add(actions, 0, 1);
 
             void AddAction(int column, string title, string description, string icon, string style, MovementKind kind)

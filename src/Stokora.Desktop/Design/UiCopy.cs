@@ -32,7 +32,7 @@ internal static class UiCopy
         _ => role.ToString()
     };
 
-    public static string RoleBannerLabel => Pick("تجربة الصلاحية:", "Rol Önizleme:", "Preview Role:");
+    public static string RoleBannerLabel => Pick("جرّب دور", "Rol seç", "Try role");
     public static string DemoRoleBannerHint => Pick(
         "الوضع التجريبي: غيّر الدور لمشاهدة تغيّر الصلاحيات فوراً",
         "Demo Modu: Yetki farklarını görmek için rol değiştirin",

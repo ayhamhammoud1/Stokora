@@ -146,7 +146,9 @@ internal sealed class EditDialog : Form
         var product = Select(products.Where(item => !item.Archived).ToArray());
         if (initial.HasValue && products.FirstOrDefault(item => item.Id == initial && !item.Archived) is { } selected)
             product.SelectedItem = selected;
-        MovementKind[] kinds = [MovementKind.Receipt, MovementKind.Sale, MovementKind.Return, MovementKind.Increase, MovementKind.Decrease];
+        var kinds = Enum.GetValues<MovementKind>().Where(store.Allows).ToArray();
+        if (kinds.Length == 0 || (preferred.HasValue && !kinds.Contains(preferred.Value)))
+            throw new UnauthorizedAccessException();
         var kind = Select(kinds.Select(item => InventoryRules.MovementLabel(item)).ToArray());
         if (preferred.HasValue) kind.SelectedIndex = Array.IndexOf(kinds, preferred.Value);
         var quantity = Number(1);
