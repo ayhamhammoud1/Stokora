@@ -1,0 +1,96 @@
+using Stokora.Core;
+using Stokora.Core.Contracts;
+
+namespace Stokora.Data;
+
+/// <summary>One instance per desktop session. Never accept a store path or a role from a sign-in form.</summary>
+public sealed class AuthSessionService(string directory) : IAuthSessionService
+{
+    private readonly LocalAccounts accounts = new(directory);
+    private readonly SemaphoreSlim gate = new(1, 1);
+    private volatile UserSessionDto? current;
+    public UserSessionDto? CurrentSession => current;
+
+    public Task<UserSessionDto> RegisterAsync(string username, string password, string fullName,
+        CancellationToken cancellationToken = default) =>
+        Transition(() => Start(accounts.Register(username, password), fullName), cancellationToken);
+
+    public Task<UserSessionDto> SignInAsync(string username, string password,
+        CancellationToken cancellationToken = default) =>
+        Transition(() => Start(accounts.Authenticate(username, password), null), cancellationToken);
+
+    public Task<UserSessionDto> StartDemoSessionAsync(CancellationToken cancellationToken = default) =>
+        Transition(() => Demo(EmployeeRole.Owner), cancellationToken);
+
+    public Task<UserSessionDto> SwitchDemoRoleAsync(EmployeeRole role, CancellationToken cancellationToken = default) =>
+        Transition(() => Demo(role), cancellationToken, demoOnly: true);
+
+    public async Task SignOutAsync(CancellationToken cancellationToken = default)
+    {
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try { current = null; }
+        finally { gate.Release(); }
+    }
+
+    private async Task<UserSessionDto> Transition(Func<UserSessionDto> operation, CancellationToken token, bool demoOnly = false)
+    {
+        await gate.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            if (demoOnly && current?.IsDemo != true) throw new UnauthorizedAccessException();
+            current = null;
+            // SQLite and password derivation are synchronous. Once started, finish the transaction.
+            return current = await Task.Run(operation, token).ConfigureAwait(false);
+        }
+        finally { gate.Release(); }
+    }
+
+    private UserSessionDto Demo(EmployeeRole role)
+    {
+        if (!Enum.IsDefined(role)) throw new ArgumentOutOfRangeException(nameof(role));
+        var account = new StoreAccount($"demo-{role}", "demo.db",
+            new Guid((int)role, 0, 0, new byte[8]), new Guid("1ff41d7d-8be0-4572-abc7-8c85213a56d8"),
+            role == EmployeeRole.Owner);
+        return Start(account, role.ToString(), role);
+    }
+
+    private UserSessionDto Start(StoreAccount account, string? fullName, EmployeeRole? demoRole = null)
+    {
+        bool demo = demoRole.HasValue;
+        var file = account.StoreFile;
+        if (Path.GetFileName(file) != file || !file.EndsWith(".db", StringComparison.OrdinalIgnoreCase)
+            || (!demo && !file.StartsWith("magaza", StringComparison.Ordinal)))
+            throw new InvalidDataException("Invalid store file.");
+        var path = Path.Combine(directory, file);
+        new InventoryStore(path).Initialize(demo);
+        using var db = new InventoryDb(InventoryDb.Options(path));
+        using var tx = db.Database.BeginTransaction();
+        var settings = db.StoreSettings.SingleOrDefault();
+        if (settings is null && (account.IsOwner || demo))
+        {
+            settings = new StoreSettings { Id = 1, StoreId = account.StoreId, StoreName = demo ? "Stokora Demo" : account.Username,
+                CurrencyCode = "TRY", CurrencySymbol = "₺" };
+            db.StoreSettings.Add(settings);
+        }
+        if (settings is null || settings.StoreId != account.StoreId) throw new UnauthorizedAccessException();
+
+        var employee = db.Employees.SingleOrDefault(x => x.AccountId == account.AccountId);
+        if (employee is null && (demo || account.IsOwner))
+        {
+            var role = demoRole ?? EmployeeRole.Owner;
+            employee = new Employee { AccountId = account.AccountId, IsActive = true, Role = role,
+                FullName = string.IsNullOrWhiteSpace(fullName) ? account.Username : fullName.Trim(),
+                PermissionsMask = RolePermissions.DefaultMask(role) };
+            db.Employees.Add(employee);
+        }
+        if (employee is null || !employee.IsActive || account.IsOwner != (employee.Role == EmployeeRole.Owner)
+            || (demo && employee.Role != demoRole)) throw new UnauthorizedAccessException();
+
+        var permissions = RolePermissions.Read(demo ? RolePermissions.DefaultMask(employee.Role) : employee.PermissionsMask);
+        db.SaveChanges();
+        tx.Commit();
+        return new(account.AccountId, account.StoreId, demo, employee.Id, account.Username, employee.FullName,
+            employee.Role, permissions, new(settings.StoreId, settings.StoreName, settings.CurrencyCode,
+                settings.CurrencySymbol, settings.DefaultTaxRate, settings.LogoRelativePath, settings.ReceiptFooter));
+    }
+}

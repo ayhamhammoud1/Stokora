@@ -5,7 +5,7 @@ using Stokora.Core;
 
 namespace Stokora.Data;
 
-public sealed record StoreAccount(string Username, string StoreFile);
+public sealed record StoreAccount(string Username, string StoreFile, Guid AccountId, Guid StoreId, bool IsOwner);
 
 public sealed class LocalAccounts(string directory)
 {
@@ -16,17 +16,65 @@ public sealed class LocalAccounts(string directory)
         Directory.CreateDirectory(directory);
         var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
-            DataSource = Path.Combine(directory, "accounts.db")
+            DataSource = Path.Combine(directory, "accounts.db"), ForeignKeys = true
         }.ConnectionString);
-        connection.Open();
-        using var create = connection.CreateCommand();
-        create.CommandText = """
-            CREATE TABLE IF NOT EXISTS Accounts (
-                NameKey TEXT PRIMARY KEY, Username TEXT NOT NULL, Salt BLOB NOT NULL,
-                Hash BLOB NOT NULL, Iterations INTEGER NOT NULL, StoreFile TEXT NOT NULL UNIQUE)
+        try
+        {
+            connection.Open();
+            using var tx = connection.BeginTransaction(deferred: false);
+            using var cmd = connection.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = "PRAGMA user_version";
+            var version = Convert.ToInt32(cmd.ExecuteScalar());
+            if (version == 0) Upgrade(connection, cmd);
+            else if (version != 2) throw new InvalidDataException("Unsupported account schema.");
+            tx.Commit();
+            return connection;
+        }
+        catch
+        {
+            connection.Dispose();
+            throw;
+        }
+    }
+
+    private static void Upgrade(SqliteConnection connection, SqliteCommand cmd)
+    {
+        cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='Accounts'";
+        var legacy = Convert.ToInt32(cmd.ExecuteScalar()) != 0;
+        if (legacy)
+        {
+            // The immediate transaction keeps other writers out while the second connection takes a snapshot.
+            using var reader = new SqliteConnection(connection.ConnectionString);
+            using var backup = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = connection.DataSource + $".pre-upgrade-{Guid.NewGuid():N}.db", Pooling = false
+            }.ConnectionString);
+            reader.Open();
+            backup.Open();
+            reader.BackupDatabase(backup);
+            cmd.CommandText = "ALTER TABLE Accounts RENAME TO LegacyAccounts";
+            cmd.ExecuteNonQuery();
+        }
+        cmd.CommandText = """
+            CREATE TABLE Stores (StoreId TEXT PRIMARY KEY NOT NULL, StoreFile TEXT NOT NULL UNIQUE);
+            CREATE TABLE Accounts (
+                NameKey TEXT PRIMARY KEY NOT NULL, Username TEXT NOT NULL, Salt BLOB NOT NULL,
+                Hash BLOB NOT NULL, Iterations INTEGER NOT NULL, AccountId TEXT NOT NULL UNIQUE,
+                StoreId TEXT NOT NULL REFERENCES Stores(StoreId), IsOwner INTEGER NOT NULL CHECK(IsOwner IN (0,1)));
+            CREATE UNIQUE INDEX UX_StoreOwner ON Accounts(StoreId) WHERE IsOwner = 1;
+            PRAGMA user_version = 2;
             """;
-        create.ExecuteNonQuery();
-        return connection;
+        cmd.ExecuteNonQuery();
+        if (!legacy) return;
+        connection.CreateFunction("new_id", () => Guid.NewGuid().ToString("D").ToUpperInvariant());
+        cmd.CommandText = """
+            INSERT INTO Stores SELECT new_id(), StoreFile FROM LegacyAccounts;
+            INSERT INTO Accounts SELECT NameKey, Username, Salt, Hash, Iterations, new_id(), StoreId, 1
+                FROM LegacyAccounts JOIN Stores USING(StoreFile);
+            DROP TABLE LegacyAccounts;
+            """;
+        cmd.ExecuteNonQuery();
     }
 
     private static string Key(string value) => value.Trim().Normalize(NormalizationForm.FormKC).ToUpperInvariant();
@@ -46,7 +94,14 @@ public sealed class LocalAccounts(string directory)
         cmd.CommandText = "SELECT EXISTS(SELECT 1 FROM Accounts)";
         var first = Convert.ToInt32(cmd.ExecuteScalar()) == 0;
         var storeFile = first ? "magaza.db" : $"magaza-{Guid.NewGuid():N}.db";
-        cmd.CommandText = "INSERT INTO Accounts VALUES ($key, $name, $salt, $hash, $iterations, $file)";
+        var storeId = Guid.NewGuid();
+        var accountId = Guid.NewGuid();
+        cmd.CommandText = """
+            INSERT INTO Stores VALUES ($store, $file);
+            INSERT INTO Accounts VALUES ($key, $name, $salt, $hash, $iterations, $account, $store, 1);
+            """;
+        cmd.Parameters.AddWithValue("$store", storeId);
+        cmd.Parameters.AddWithValue("$account", accountId);
         cmd.Parameters.AddWithValue("$key", Key(username));
         cmd.Parameters.AddWithValue("$name", username);
         cmd.Parameters.AddWithValue("$salt", salt);
@@ -57,14 +112,22 @@ public sealed class LocalAccounts(string directory)
         catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
         { throw new RuleException(Words.Get("Bu kullanıcı adı alınmış.")); }
         transaction.Commit();
-        return new(username, storeFile);
+        return new(username, storeFile, accountId, storeId, true);
     }
 
+    // The original desktop flow has no permission checks. Only owners can use it.
     public StoreAccount SignIn(string username, string password)
+    {
+        var account = Authenticate(username, password);
+        if (!account.IsOwner) throw new UnauthorizedAccessException();
+        return account;
+    }
+
+    internal StoreAccount Authenticate(string username, string password)
     {
         using var db = Open();
         using var cmd = db.CreateCommand();
-        cmd.CommandText = "SELECT Username, StoreFile, Salt, Hash, Iterations FROM Accounts WHERE NameKey = $key";
+        cmd.CommandText = "SELECT Username, StoreFile, Salt, Hash, Iterations, AccountId, StoreId, IsOwner FROM Accounts JOIN Stores USING(StoreId) WHERE NameKey = $key";
         cmd.Parameters.AddWithValue("$key", Key(username));
         using var row = cmd.ExecuteReader();
         bool found = row.Read();
@@ -73,6 +136,6 @@ public sealed class LocalAccounts(string directory)
         var actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, found ? row.GetInt32(4) : Iterations, HashAlgorithmName.SHA256, 32);
         if (!CryptographicOperations.FixedTimeEquals(expected, actual) || !found)
             throw new RuleException(Words.Get("Kullanıcı adı veya parola hatalı."));
-        return new(row.GetString(0), row.GetString(1));
+        return new(row.GetString(0), row.GetString(1), row.GetGuid(5), row.GetGuid(6), row.GetBoolean(7));
     }
 }
