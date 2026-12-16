@@ -23,7 +23,7 @@ public sealed class Category
     }
 }
 
-public sealed class Product
+public sealed partial class Product
 {
     private Product() { }
     public Product(ProductInput input, DateOnly trackedSince)
@@ -60,7 +60,7 @@ public sealed class Product
 
 public enum MovementKind { Opening, Receipt, Sale, Return, Increase, Decrease }
 
-public sealed class StockMovement
+public sealed partial class StockMovement
 {
     private StockMovement() { }
     public StockMovement(MovementInput input)

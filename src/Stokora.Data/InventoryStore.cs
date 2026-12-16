@@ -14,6 +14,9 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
         using var db = Open();
+        var applied = db.Database.GetAppliedMigrations().ToList();
+        if (applied.Count > 0 && db.Database.GetPendingMigrations().Any())
+            Backup(DatabasePath + $".pre-upgrade-{Guid.NewGuid():N}.bak");
         db.Database.Migrate();
         if (demo) Write(context => { DemoData.Seed(context, Today); return true; });
     }

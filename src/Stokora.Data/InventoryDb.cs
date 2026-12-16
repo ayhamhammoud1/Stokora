@@ -5,7 +5,7 @@ using Stokora.Core;
 
 namespace Stokora.Data;
 
-public sealed class InventoryDb(DbContextOptions<InventoryDb> options) : DbContext(options)
+public sealed partial class InventoryDb(DbContextOptions<InventoryDb> options) : DbContext(options)
 {
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<Product> Products => Set<Product>();
@@ -13,6 +13,7 @@ public sealed class InventoryDb(DbContextOptions<InventoryDb> options) : DbConte
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        ConfigureCommerce(model);
         model.Entity<Category>().HasIndex(category => category.NameKey).IsUnique();
         model.Entity<Category>().Property(category => category.Name).HasMaxLength(60);
         model.Entity<Product>().HasIndex(product => product.Sku).IsUnique();
