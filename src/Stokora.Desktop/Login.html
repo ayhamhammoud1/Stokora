@@ -15,7 +15,6 @@
 #stk-retail .latin{font:500 14px "Segoe UI",sans-serif;letter-spacing:1.5px;color:#efeaff}
 #stk-retail canvas{display:block;width:100%;max-width:535px;aspect-ratio:500/382;position:relative}
 #stk-retail button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
-#stk-retail .pause{border:1px solid #ffffff5c;color:white;background:#21106033;padding:6px 14px;border-radius:40px;font-size:12px;position:relative;min-width:100px}
 #stk-retail .login{display:flex;flex-direction:column;justify-content:center;padding:24px clamp(16px,4cqw,48px);font-size:14px}
 #stk-retail .bar{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 #stk-retail .switch{display:flex;align-items:center;padding:3px;border-radius:30px;background:var(--input);border:1px solid var(--line);direction:ltr;color:var(--hint)}
@@ -35,7 +34,7 @@ html,body,#stk-retail,.window {height:100%;margin:0}
 body {background:__BACK__;visibility:hidden}
 #stk-retail .window{border:0;border-radius:0;grid-template-rows:minmax(0,1fr)}
 #stk-retail [hidden]{display:none}
-#stk-retail canvas{max-height:calc(100% - 142px);object-fit:contain;min-height:0;flex-shrink:1}
+#stk-retail canvas{max-height:calc(100% - 102px);object-fit:contain;min-height:0;flex-shrink:1}
 #stk-retail .scene>*:not(canvas),#stk-retail .login>*{flex-shrink:0}
 #stk-retail .login {overflow:auto;justify-content:safe center}
 #stk-retail form{display:flex;flex-direction:column;margin:0}
@@ -44,7 +43,6 @@ body {background:__BACK__;visibility:hidden}
 #stk-retail input::-ms-reveal {display:none}
 #stk-retail .box:focus-within {border-color:var(--accent);box-shadow:0 0 0 3px #9884ff22}
 #stk-retail button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
-#stk-retail .pause:focus-visible {outline-color:white}
 #stk-retail button:hover {filter:brightness(1.1)}
 #stk-retail .demo:hover {background:var(--input)}
 #stk-retail .register:hover {text-decoration:underline}
@@ -97,7 +95,6 @@ html[data-wave="out"]::view-transition-old(root){ animation-name:wave-out }
 <svg class="logo" viewBox="0 0 32 32"><path d="M16 2 29 9V23L16 30 3 23V9Z M3 9 16 16 29 9 M16 16V30 M9.5 5.5 22.5 12.5V18"/></svg>
 <strong>ستوكورا</strong><span class="latin">Stokora</span>
 <canvas width="1100" height="840" role="img" aria-label="محل مصغر فيه تاجر وزبون وموظف يرتب البضائع وبيان للمبيعات"></canvas>
-<button class="pause" dir="rtl">Ⅱ　إيقاف مؤقت</button>
 </div>
 <div class="login" dir="rtl">
 <div class="bar">
@@ -122,12 +119,12 @@ html[data-wave="out"]::view-transition-old(root){ animation-name:wave-out }
 (()=>{
 const root=document.getElementById("stk-retail");
 const canvas=root.querySelector("canvas"),ctx=canvas.getContext("2d");
-const controls=root.querySelectorAll(".switch button"),pause=root.querySelector(".pause");
-const options={speed:1,night:false,playing:true,lang:0};
+const controls=root.querySelectorAll(".switch button");
+const options={night:false,lang:0};
 const labels=[
-["ادخل إلى محلك","اسم المستخدم","كلمة المرور","تسجيل الدخول","حساب جديد","جرّب ببيانات جاهزة","إيقاف مؤقت","تشغيل"],
-["Mağazana giriş yap","Kullanıcı adı","Parola","Giriş yap","Yeni hesap","Demoyu aç","Duraklat","Oynat"],
-["Sign in to your store","Username","Password","Sign in","Create account","Explore the demo","Pause","Play"]];
+["ادخل إلى محلك","اسم المستخدم","كلمة المرور","تسجيل الدخول","حساب جديد","جرّب ببيانات جاهزة"],
+["Mağazana giriş yap","Kullanıcı adı","Parola","Giriş yap","Yeni hesap","Demoyu aç"],
+["Sign in to your store","Username","Password","Sign in","Create account","Explore the demo"]];
 let seconds=5.8,last=performance.now();
 function project(x,y,z){return [250+(x-y)*22,131+(x+y)*11-z*24]}
 function face(points,fill,edge){
@@ -364,7 +361,7 @@ function update(){
  const i=options.lang, rtl=i===0, w=labels[i], x=extra[i];
  document.documentElement.lang=root.lang=languages[i];
  root.classList.toggle("night",options.night);
- $(".login").dir=pause.dir=rtl?"rtl":"ltr";
+ $(".login").dir=rtl?"rtl":"ltr";
  $(".scene").setAttribute("aria-label",x[5]);
  canvas.setAttribute("aria-label",x[5]);
  $("strong").textContent=rtl?"ستوكورا":"Stokora";
@@ -385,13 +382,12 @@ function update(){
   b.setAttribute("aria-pressed",String(n<3?i===n:options.night===(n===4)));
   b.setAttribute("aria-label",["العربية","Türkçe","English",x[3],x[4]][n]);
  });
- pause.textContent=(options.playing?"Ⅱ　":"▶　")+w[options.playing?6:7];
  draw();
 }
 function lock(value){
  busy=value;
  form.classList.toggle("busy",value);
- root.querySelectorAll("input,button:not(.pause)").forEach(b=>b.disabled=value);
+ root.querySelectorAll("input,button").forEach(b=>b.disabled=value);
 }
 let wave=null;
 function switchMode(button,night){
@@ -420,7 +416,6 @@ controls.forEach((button,i)=>button.onclick=()=>{
  else switchMode(button,i===4);
  send({type:"style",language:languages[options.lang],dark:options.night});
 });
-pause.onclick=()=>{options.playing=!options.playing;update()};
 eye.onclick=()=>{
  const show=secret.type==="password";
  secret.type=show?"text":"password";
@@ -467,7 +462,7 @@ window.chrome.webview.addEventListener("message",({data})=>{
 function frame(now){
  const dt=now-last;
  // Keep the two snapshots aligned as the edge passes over the moving characters.
- if(dt>=30){last=now;if(options.playing&&!document.hidden&&!wave){seconds+=Math.min(.08,dt/1000)*options.speed;draw()}}
+ if(dt>=30){last=now;if(!document.hidden&&!wave){seconds+=Math.min(.08,dt/1000);draw()}}
  requestAnimationFrame(frame)
 }
 
