@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <EmbeddedResource Include="Login.html" LogicalName="Stokora.Login.html" />
+    <EmbeddedResource Include="vendor\three.min.js" LogicalName="Stokora.three.min.js" />
     <ProjectReference Include="..\Stokora.Core\Stokora.Core.csproj" />
     <ProjectReference Include="..\Stokora.Data\Stokora.Data.csproj" />
   </ItemGroup>

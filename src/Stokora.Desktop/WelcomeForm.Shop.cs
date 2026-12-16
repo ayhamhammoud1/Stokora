@@ -67,6 +67,9 @@ internal sealed partial class WelcomeForm
                     UseNative(new InvalidOperationException());
             };
             browser.WebMessageReceived += Receive;
+            using var threeStream = typeof(WelcomeForm).Assembly.GetManifestResourceStream("Stokora.three.min.js");
+            using var threeReader = new StreamReader(threeStream!);
+            await browser.AddScriptToExecuteOnDocumentCreatedAsync(threeReader.ReadToEnd());
             using var document = typeof(WelcomeForm).Assembly.GetManifestResourceStream("Stokora.Login.html");
             using var reader = new StreamReader(document!);
             browser.NavigateToString(reader.ReadToEnd().Replace("__BACK__", ColorTranslator.ToHtml(Theme.Canvas)));
