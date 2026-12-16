@@ -12,37 +12,56 @@ internal sealed partial class MainForm
             .ThenBy(product => product.Balance - product.LowLimit).ToArray();
         var today = _store.Today;
         var todayEvents = _store.Movements(from: today, through: today).Count;
-        var root = PageLayout(76, 98, 14, 106, 14, -100);
+        var canInventory = Permissions.CanManageInventory;
+        var canSell = Permissions.CanSellPos;
+        var canCatalog = Permissions.CanManageCatalogAndPrices;
+
+        var headActions = new List<Control>();
+        if (canCatalog) headActions.Add(Button(Words.Get("Ürün ekle"), 137, "plus", NewProduct));
+        headActions.Add(Button(Words.Get("Alım asistanına sor"), 205, "spark", () => { _askAssistant = true; Display(Page.Forecast); }, "link"));
+        var actionsWidth = canCatalog ? 370 : 225;
+
+        var hasActionRow = canInventory || canSell;
+        var root = PageLayout(76, hasActionRow ? 98 : 0, hasActionRow ? 14 : 0, 106, 14, -100);
         root.Controls.Add(Heading(Words.Get("Mağaza özeti"), Words.Get("Ürün durumunu inceleyin ve günlük işlemleri kaydedin."),
-            370, Button(Words.Get("Ürün ekle"), 137, "plus", NewProduct),
-            Button(Words.Get("Alım asistanına sor"), 205, "spark", () => { _askAssistant = true; Display(Page.Forecast); }, "link")), 0, 0);
-        var actions = Theme.Layout(3, 1);
-        Theme.Columns(actions, -50, 14, -50);
-        AddAction(0, "Teslim aldım", "Teslim alınan miktarı kaydedin.", "box", "receive", MovementKind.Receipt);
-        AddAction(2, "Satış yaptım", "Satılan miktarı kaydedin.", "swap", "primary", MovementKind.Sale);
-        root.Controls.Add(actions, 0, 1);
-        void AddAction(int column, string title, string description, string icon, string style, MovementKind kind)
+            actionsWidth, [.. headActions]), 0, 0);
+
+        if (hasActionRow)
         {
-            var tile = new Card { Padding = new Padding(12, 7, 12, 6) };
-            var layout = Theme.Layout(1, 2);
-            Theme.Rows(layout, -100, 25);
-            var action = Button(Words.Get(title), 180, icon, () => NewMovement(preferred: kind), style);
-            action.Dock = DockStyle.Fill;
-            action.Margin = new Padding(0, 0, 0, 4);
-            var caption = Theme.Label(Words.Get(description), 9, color: Theme.Muted);
-            caption.Anchor = AnchorStyles.None;
-            layout.Controls.Add(action, 0, 0);
-            layout.Controls.Add(caption, 0, 1);
-            tile.Controls.Add(layout);
-            actions.Controls.Add(tile, column, 0);
+            var actions = Theme.Layout(3, 1);
+            Theme.Columns(actions, -50, 14, -50);
+            if (canInventory) AddAction(0, "Teslim aldım", "Teslim alınan miktarı kaydedin.", "box", "receive", MovementKind.Receipt);
+            if (canSell || canInventory) AddAction(canInventory ? 2 : 0, "Satış yaptım", "Satılan miktarı kaydedin.", "swap", "primary", MovementKind.Sale);
+            root.Controls.Add(actions, 0, 1);
+
+            void AddAction(int column, string title, string description, string icon, string style, MovementKind kind)
+            {
+                var tile = new Card { Padding = new Padding(12, 7, 12, 6) };
+                var layout = Theme.Layout(1, 2);
+                Theme.Rows(layout, -100, 25);
+                var action = Button(Words.Get(title), 180, icon, () => NewMovement(preferred: kind), style);
+                action.Dock = DockStyle.Fill;
+                action.Margin = new Padding(0, 0, 0, 4);
+                var caption = Theme.Label(Words.Get(description), 9, color: Theme.Muted);
+                caption.Anchor = AnchorStyles.None;
+                layout.Controls.Add(action, 0, 0);
+                layout.Controls.Add(caption, 0, 1);
+                tile.Controls.Add(layout);
+                actions.Controls.Add(tile, column, 0);
+            }
         }
 
         var metrics = Theme.Layout(7, 1);
         Theme.Columns(metrics, -25, 13, -25, 13, -25, 13, -25);
-        AddMetric(0, Words.Get("Aktif ürünler"), Qty(active.Length), Words.Format("{0} ürün kategorisi", _categories.Count), "box", Theme.Primary, Theme.VioletTint);
-        AddMetric(2, Words.Get("Toplam stok"), Qty(active.Sum(item => item.Balance)), Words.Get("Aktif ürünlerdeki adet"), "stack", Theme.Teal, Theme.TealTint);
-        AddMetric(4, Words.Get("Düşük stok"), Qty(low.Length), Words.Format("{0} ürün stokta yok", low.Count(item => item.Balance == 0)), "alert", Theme.Amber, Theme.AmberTint);
-        AddMetric(6, Words.Get("Bugünkü hareket"), Qty(todayEvents), Words.Get("Giriş ve çıkış işlemi"), "swap", Theme.Primary, Theme.VioletTint);
+        AddMetric(0, Words.Get("Aktif ürünler"), Qty(active.Length), Words.Format("{0} ürün kategorisi", _categories.Count),
+            "box", Theme.Primary, Theme.VioletTint, () => { _lowOnly = false; _categoriesTab = false; Display(Page.Products); });
+        AddMetric(2, Words.Get("Toplam stok"), Qty(active.Sum(item => item.Balance)), Words.Get("Aktif ürünlerdeki adet"),
+            "stack", Theme.Teal, Theme.TealTint, () => { _lowOnly = false; _categoriesTab = false; Display(Page.Products); });
+        AddMetric(4, Words.Get("Düşük stok"), Qty(low.Length), Words.Format("{0} ürün stokta yok", low.Count(item => item.Balance == 0)),
+            "alert", Theme.Amber, Theme.AmberTint, () => { _lowOnly = true; _categoriesTab = false; Display(Page.Products); });
+        AddMetric(6, Words.Get("Bugünkü hareket"), Qty(todayEvents), Words.Get("Giriş ve çıkış işlemi"),
+            "swap", Theme.Primary, Theme.VioletTint,
+            IsPageAllowed(Page.Movements, Permissions) ? () => Display(Page.Movements) : null);
         root.Controls.Add(metrics, 0, 3);
 
         var middle = Theme.Layout(3, 1);
@@ -53,8 +72,8 @@ internal sealed partial class MainForm
 
         return root;
 
-        void AddMetric(int column, string title, string value, string note, string icon, Color tone, Color tint) =>
-            metrics.Controls.Add(new MetricCard(title, value, note, icon, tone, tint)
+        void AddMetric(int column, string title, string value, string note, string icon, Color tone, Color tint, Action? onClick) =>
+            metrics.Controls.Add(new MetricCard(title, value, note, icon, tone, tint, onClick)
             { Dock = DockStyle.Fill, Margin = Padding.Empty, AccessibleName = $"{title}, {value}. {note}" }, column, 0);
     }
 

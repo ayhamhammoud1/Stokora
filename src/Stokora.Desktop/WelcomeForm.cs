@@ -1,22 +1,21 @@
 using Stokora.Core;
-using Stokora.Data;
+using Stokora.Core.Contracts;
+using Stokora.Desktop.Design;
 
 namespace Stokora.Desktop;
 
 internal sealed partial class WelcomeForm : Form
 {
     private readonly string _folder;
-    private readonly LocalAccounts _accounts;
+    private readonly IAuthSessionService _authSession;
     private bool _register;
     private bool _busy;
     private string _name = "";
-    internal StoreAccount? Account { get; private set; }
-    internal bool Demo { get; private set; }
 
-    internal WelcomeForm(string folder)
+    internal WelcomeForm(string folder, IAuthSessionService authSession)
     {
         _folder = folder;
-        _accounts = new(folder);
+        _authSession = authSession;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
@@ -106,11 +105,13 @@ internal sealed partial class WelcomeForm : Form
             UseWaitCursor = true;
             try
             {
-                Account = await Task.Run(() => _register ? _accounts.Register(name, secret) : _accounts.SignIn(name, secret));
-                _busy = false;
+                await (_register
+                    ? _authSession.RegisterAsync(name, secret, name)
+                    : _authSession.SignInAsync(name, secret));
                 DialogResult = DialogResult.OK;
             }
             catch (RuleException ex) { error.Text = ex.Message; }
+            catch (UnauthorizedAccessException) { error.Text = UiCopy.UnauthorizedLogin; }
             catch (Exception ex) { Diagnostics.Write("account", ex); error.Text = Words.Get("Hesap açılamadı. Tekrar deneyin."); }
             finally { _busy = false; split.Enabled = true; UseWaitCursor = false; }
         };
@@ -122,7 +123,20 @@ internal sealed partial class WelcomeForm : Form
         card.Controls.Add(panel);
         outer.Controls.Add(card, 0, 1);
         var demo = new ActionButton(Words.Get("Demoyu aç"), 240, "box") { Name = "Demo", Dock = DockStyle.Fill, Margin = Padding.Empty };
-        demo.Click += (_, _) => { Demo = true; DialogResult = DialogResult.OK; };
+        demo.Click += async (_, _) =>
+        {
+            if (_busy) return;
+            _busy = true;
+            split.Enabled = false;
+            UseWaitCursor = true;
+            try
+            {
+                await _authSession.StartDemoSessionAsync();
+                DialogResult = DialogResult.OK;
+            }
+            catch (Exception ex) { Diagnostics.Write("demo-start", ex); error.Text = Words.Get("Hesap açılamadı. Tekrar deneyin."); }
+            finally { _busy = false; split.Enabled = true; UseWaitCursor = false; }
+        };
         outer.Controls.Add(demo, 0, 2);
         split.Controls.Add(outer, 1, 0);
         Controls.Add(split);

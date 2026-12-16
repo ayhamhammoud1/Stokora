@@ -6,11 +6,16 @@ internal sealed partial class MainForm
 {
     private Control Catalog()
     {
+        var canManage = Permissions.CanManageCatalogAndPrices;
         var root = PageLayout(77, 46, -100);
-        root.Controls.Add(Heading(Words.Get("Ürünler ve Kategoriler"), Words.Get("Kataloğu, stok eşiklerini ve ürün durumlarını yönetin."),
-            270, _categoriesTab
+        var topAction = canManage
+            ? (_categoriesTab
                 ? Button(Words.Get("Kategori ekle"), 142, "plus", () => OpenEditor(EditDialog.Category(_store, null), Words.Get("Kategori kaydedildi.")), "primary")
-                : Button(Words.Get("Yeni ürün"), 135, "plus", NewProduct, "primary")), 0, 0);
+                : Button(Words.Get("Yeni ürün"), 135, "plus", NewProduct, "primary"))
+            : null;
+        root.Controls.Add(topAction is null
+            ? Heading(Words.Get("Ürünler ve Kategoriler"), Words.Get("Kataloğu, stok eşiklerini ve ürün durumlarını yönetin."))
+            : Heading(Words.Get("Ürünler ve Kategoriler"), Words.Get("Kataloğu, stok eşiklerini ve ürün durumlarını yönetin."), 270, topAction), 0, 0);
         var tabs = Theme.Flow();
         tabs.Controls.Add(Button(Words.Get("Ürünler"), 109, "box", () => { _categoriesTab = false; Display(Page.Products); },
             _categoriesTab ? "secondary" : "primary"));
@@ -19,7 +24,7 @@ internal sealed partial class MainForm
         var tabRow = Theme.Layout(2, 1);
         Theme.Columns(tabRow, -100, 242);
         tabRow.Controls.Add(tabs, 0, 0);
-        if (!_categoriesTab)
+        if (!_categoriesTab && canManage)
         {
             var imports = Theme.Flow(reverse: true);
             imports.Controls.Add(Button(Words.Get("CSV içe aktar"), 134, "file", ImportProducts));
@@ -81,22 +86,26 @@ internal sealed partial class MainForm
         var actions = Theme.Flow();
         actions.Padding = new Padding(0, 8, 0, 0);
         ProductView? Selected() => grid.SelectedRows.Count > 0 ? grid.SelectedRows[0].Tag as ProductView : null;
+        var canManageCatalog = Permissions.CanManageCatalogAndPrices;
+        var canRecordMoves = Permissions.CanManageInventory || Permissions.CanSellPos;
+        var canViewMoves = IsPageAllowed(Page.Movements, Permissions);
+
         void Edit()
         {
-            if (Selected() is { } item) OpenEditor(EditDialog.Product(_store, _categories, item, _isDemo ? _store.Products().Single(row => row.Id == item.Id).Name : item.Name), Words.Get("Ürün güncellendi."));
+            if (canManageCatalog && Selected() is { } item) OpenEditor(EditDialog.Product(_store, _categories, item, _isDemo ? _store.Products().Single(row => row.Id == item.Id).Name : item.Name), Words.Get("Ürün güncellendi."));
         }
 
         var edit = Button(Words.Get("Düzenle"), 97, "edit", Edit);
-        var movement = Button(Words.Get("Hareket ekle"), 129, "plus", () => { if (Selected() is { } item) NewMovement(item.Id); });
+        var movement = Button(Words.Get("Hareket ekle"), 129, "plus", () => { if (canRecordMoves && Selected() is { } item) NewMovement(item.Id); });
         var history = Button(Words.Get("Hareketleri gör"), 161, "swap", () =>
         {
-            if (Selected() is not { } item) return;
+            if (!canViewMoves || Selected() is not { } item) return;
             _movementProduct = item.Id;
             Display(Page.Movements);
         });
         var archive = Button(Words.Get("Arşivle / sil"), 136, "", () => Run(() =>
         {
-            if (Selected() is not { } item) return;
+            if (!canManageCatalog || Selected() is not { } item) return;
             if (item.Archived)
             {
                 _store.Reactivate(item.Id);
@@ -114,9 +123,12 @@ internal sealed partial class MainForm
             Display(Page.Products);
             status.Text = archived ? Words.Get("Ürün arşivlendi.") : Words.Get("Ürün silindi.");
         }));
-        actions.Controls.AddRange([edit, movement, history, archive]);
+        if (canManageCatalog) actions.Controls.Add(edit);
+        if (canRecordMoves) actions.Controls.Add(movement);
+        if (canViewMoves) actions.Controls.Add(history);
+        if (canManageCatalog) actions.Controls.Add(archive);
         rows.Controls.Add(actions, 0, 2);
-        grid.CellDoubleClick += (_, args) => { if (args.RowIndex >= 0) Edit(); };
+        grid.CellDoubleClick += (_, args) => { if (args.RowIndex >= 0 && canManageCatalog) Edit(); };
         grid.SelectionChanged += (_, _) => SetActions();
         query.TextChanged += (_, _) => Filter();
         category.SelectedIndexChanged += (_, _) => Filter();
@@ -149,8 +161,9 @@ internal sealed partial class MainForm
         void SetActions()
         {
             var current = Selected();
-            edit.Enabled = history.Enabled = archive.Enabled = current is not null;
-            movement.Enabled = current is { Archived: false };
+            edit.Enabled = archive.Enabled = canManageCatalog && current is not null;
+            history.Enabled = canViewMoves && current is not null;
+            movement.Enabled = canRecordMoves && current is { Archived: false };
             archive.Text = current is { Archived: true } ? Words.Get("Etkinleştir") : Words.Get("Arşivle / sil");
             archive.AccessibleName = archive.Text;
             archive.Invalidate();
@@ -171,9 +184,10 @@ internal sealed partial class MainForm
             grid.Rows[grid.Rows.Add(category.Name, (long)category.ProductCount)].Tag = category;
         rows.Controls.Add(WithEmpty(grid, _categories.Count, Words.Get("Henüz kategori oluşturulmadı.")), 0, 1);
         CategoryView? Selected() => grid.SelectedRows.Count > 0 ? grid.SelectedRows[0].Tag as CategoryView : null;
+        var canManage = Permissions.CanManageCatalogAndPrices;
         void Edit()
         {
-            if (Selected() is { } current)
+            if (canManage && Selected() is { } current)
                 OpenEditor(EditDialog.Category(_store, current, _isDemo ? _store.Categories().Single(row => row.Id == current.Id).Name : current.Name), Words.Get("Kategori güncellendi."));
         }
         var actions = Theme.Flow();
@@ -181,19 +195,19 @@ internal sealed partial class MainForm
         var edit = Button(Words.Get("Düzenle"), 100, "edit", Edit);
         var delete = Button(Words.Get("Kategoriyi sil"), 122, "", () => Run(() =>
         {
-            if (Selected() is not { } current) return;
+            if (!canManage || Selected() is not { } current) return;
             if (current.ProductCount > 0) throw new RuleException(Words.Get("Önce kategoriye bağlı ürünlerin kategorisini değiştirin."));
             if (!Confirm(this, Words.Get("Kategoriyi sil"), Words.Format("{0} silinsin mi?", current.Name))) return;
             _store.DeleteCategory(current.Id);
             Display(Page.Products);
             status.Text = Words.Get("Kategori silindi.");
         }));
-        actions.Controls.AddRange([edit, delete]);
+        if (canManage) actions.Controls.AddRange([edit, delete]);
         rows.Controls.Add(actions, 0, 2);
-        grid.CellDoubleClick += (_, args) => { if (args.RowIndex >= 0) Edit(); };
-        grid.SelectionChanged += (_, _) => edit.Enabled = delete.Enabled = Selected() is not null;
+        grid.CellDoubleClick += (_, args) => { if (args.RowIndex >= 0 && canManage) Edit(); };
+        grid.SelectionChanged += (_, _) => edit.Enabled = delete.Enabled = canManage && Selected() is not null;
         if (grid.Rows.Count > 0) grid.Rows[0].Selected = true;
-        edit.Enabled = delete.Enabled = Selected() is not null;
+        edit.Enabled = delete.Enabled = canManage && Selected() is not null;
         card.Controls.Add(rows);
         return card;
     }

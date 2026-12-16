@@ -1,21 +1,25 @@
 using System.Globalization;
-using System.Text;
 using Stokora.Core;
+using Stokora.Core.Contracts;
 using Stokora.Data;
+using Stokora.Desktop.Design;
 
 namespace Stokora.Desktop;
 
 internal sealed partial class MainForm : Form
 {
-    private enum Page { Overview, Products, Movements, Forecast }
+    private enum Page { Overview, Products, Movements, Forecast, Pos, Purchases, Finance, Settings }
+
     private readonly string _folder;
+    private readonly IAuthSessionService _authSession;
+    private readonly Func<string, UserSessionDto, InventoryStore> _openStore;
     private readonly Dictionary<Page, ActionButton> _navigation = [];
+    private readonly ToolTip _sidebarTips = new();
     private InventoryStore _store = null!;
-    private bool _isDemo;
     private Page _page;
     private Label _breadcrumb = null!;
-    private Panel _modeHolder = null!;
-    private ActionButton _switchMode = null!;
+    private bool _sidebarCollapsed;
+    private bool _sessionBusy;
     private int _screenGeneration;
     private bool _lowOnly;
     private int? _movementProduct;
@@ -26,104 +30,388 @@ internal sealed partial class MainForm : Form
     private IReadOnlyList<ProductView> _products = [];
     private IReadOnlyList<CategoryView> _categories = [];
     private UserControl? _currentScreen;
+
     private static CultureInfo Locale => CultureInfo.CurrentCulture;
-    private readonly StoreAccount? _account;
+    private UserSessionDto Session => _authSession.CurrentSession ?? throw new InvalidOperationException("Session is not initialized.");
+    private PermissionSet Permissions => Session.Permissions;
+    private bool _isDemo => _authSession.CurrentSession?.IsDemo ?? false;
+
     internal bool ReturnToLogin { get; private set; }
 
-    public MainForm() : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Stokora"), true, initializeStore: false) { }
+    public MainForm() : this(
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora"),
+        new AuthSessionService(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora")),
+        StoreWorkspaceBridge.OpenForSession,
+        initializeStore: false)
+    { }
 
-    internal MainForm(string folder, bool demo, bool initializeStore = true, StoreAccount? account = null)
+    internal MainForm(
+        string folder,
+        IAuthSessionService authSession,
+        Func<string, UserSessionDto, InventoryStore> openStore,
+        bool initializeStore = true)
     {
         _folder = folder;
-        _account = account;
+        _authSession = authSession;
+        _openStore = openStore;
         RightToLeft = Appearance.Direction;
         RightToLeftLayout = Appearance.Arabic;
         InitializeComponent();
-        if (initializeStore) Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        BuildShell();
         if (initializeStore)
         {
-            OpenWorkspace(demo);
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            _store = _openStore(_folder, Session);
+            BuildShell();
             Display(Page.Overview);
         }
+        else
+        {
+            BuildShellForDesigner();
+        }
+    }
+
+    private void BuildShellForDesigner()
+    {
+        var placeholder = Theme.Layout(1, 1);
+        placeholder.Controls.Add(Theme.Label("Stokora", 18, true, Color.White), 0, 0);
+        sidebar.Controls.Add(placeholder);
     }
 
     private void BuildShell()
     {
-        var nav = Theme.Layout(1, 10);
-        nav.Padding = new Padding(16, 8, 16, 14);
-        Theme.Rows(nav, 94, 25, 47, 47, 47, 47, -100, 43, 43, 43);
-        nav.Controls.Add(BuildBrand(), 0, 0);
-        var section = Theme.Label(Words.Get("ÇALIŞMA ALANI"), 8.5f, true, Theme.NightMuted);
-        section.Margin = new Padding(13, 0, 0, 0);
-        nav.Controls.Add(section, 0, 1);
-        (Page Page, string Icon)[] menu =
-        [
-            (Page.Overview, "home"), (Page.Products, "box"), (Page.Movements, "swap"), (Page.Forecast, "spark")
-        ];
-        for (var index = 0; index < menu.Length; index++)
+        var session = Session;
+        var permissions = session.Permissions;
+        var collapsed = _sidebarCollapsed;
+        var padH = collapsed ? 11 : 14;
+        Theme.Columns(_shellRoot, collapsed ? ThemeTokens.SidebarCollapsedWidth : ThemeTokens.SidebarExpandedWidth, -100);
+        sidebar.BackColor = ThemeTokens.SidebarBg;
+        toolbar.BackColor = ThemeTokens.Surface;
+        content.BackColor = ThemeTokens.Canvas;
+        status.ForeColor = ThemeTokens.TextMuted;
+
+        var menu = GetVisibleMenuItems(permissions);
+        var nav = Theme.Layout(1, menu.Count + 6);
+        nav.BackColor = ThemeTokens.SidebarBg;
+        nav.Padding = new Padding(padH, 10, padH, 12);
+        var rowHeights = new List<int> { 74, collapsed ? 10 : 24 };
+        for (var i = 0; i < menu.Count; i++) rowHeights.Add(43);
+        rowHeights.Add(-100); // spacer
+        rowHeights.Add(permissions.CanBackupAndRestore ? 42 : 0);
+        rowHeights.Add(44); // switch workspace / demo
+        rowHeights.Add(42); // sign out
+        Theme.Rows(nav, [.. rowHeights]);
+
+        nav.Controls.Add(BuildBrand(collapsed), 0, 0);
+        if (!collapsed)
         {
-            var item = menu[index];
-            var button = new ActionButton(PageTitle(item.Page), 180, item.Icon, "nav")
+            var section = Theme.Label(UiCopy.NavGroupOperations, 8f, true, ThemeTokens.SidebarMuted);
+            section.Margin = new Padding(10, 4, 0, 0);
+            nav.Controls.Add(section, 0, 1);
+        }
+
+        for (var i = 0; i < menu.Count; i++)
+        {
+            var item = menu[i];
+            var btn = new ActionButton(item.Title, collapsed ? 46 : 204, item.Icon, "nav")
             {
-                Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 5)
+                Compact = collapsed,
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 0, 0, 4)
             };
-            button.Click += (_, _) =>
+            if (collapsed) _sidebarTips.SetToolTip(btn, item.Title);
+            btn.Click += (_, _) =>
             {
                 _lowOnly = false;
                 _movementProduct = null;
                 _categoriesTab = false;
                 Display(item.Page);
             };
-            _navigation.Add(item.Page, button);
-            nav.Controls.Add(button, 0, index + 2);
+            _navigation.Add(item.Page, btn);
+            nav.Controls.Add(btn, 0, i + 2);
         }
-        var backup = new ActionButton(Words.Get("Verileri yedekle"), 178, "disk", "nav")
-        { Dock = DockStyle.Top, Height = 40, Margin = Padding.Empty };
-        backup.Click += (_, _) => Backup();
-        nav.Controls.Add(Appearance.Picker(_folder, RefreshAppearance), 0, 7);
-        nav.Controls.Add(backup, 0, 8);
-        var signOut = Button(Words.Get(_account is null ? "Giriş yap" : "Oturumu kapat"), 178, "right", ReturnToWelcome, "nav");
-        signOut.Dock = DockStyle.Fill;
-        nav.Controls.Add(signOut, 0, 9);
+
+        var footerStart = menu.Count + 3;
+        if (permissions.CanBackupAndRestore)
+        {
+            var backup = new ActionButton(Words.Get("Verileri yedekle"), collapsed ? 46 : 204, "disk", "nav")
+            {
+                Compact = collapsed,
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 0, 0, 4)
+            };
+            if (collapsed) _sidebarTips.SetToolTip(backup, Words.Get("Verileri yedekle"));
+            backup.Click += (_, _) => Backup();
+            nav.Controls.Add(backup, 0, footerStart);
+        }
+
+        var switchLabel = session.IsDemo ? Words.Get("Mağazaya geç") : Words.Get("Demoya geç");
+        var switchBtn = new ActionButton(switchLabel, collapsed ? 46 : 204, "swap", "nav")
+        {
+            Compact = collapsed,
+            Dock = DockStyle.Fill,
+            Margin = new Padding(0, 0, 0, 4)
+        };
+        if (collapsed) _sidebarTips.SetToolTip(switchBtn, switchLabel);
+        switchBtn.Click += async (_, _) => await SwitchWorkspaceModeAsync();
+        nav.Controls.Add(switchBtn, 0, footerStart + 1);
+
+        var signOutLabel = Words.Get(session.IsDemo ? "Giriş yap" : "Oturumu kapat");
+        var signOut = new ActionButton(signOutLabel, collapsed ? 46 : 204, "logout", "nav")
+        {
+            Compact = collapsed,
+            Dock = DockStyle.Fill,
+            Margin = Padding.Empty
+        };
+        if (collapsed) _sidebarTips.SetToolTip(signOut, signOutLabel);
+        signOut.Click += async (_, _) => await SignOutAndReturnAsync();
+        nav.Controls.Add(signOut, 0, footerStart + 2);
         sidebar.Controls.Add(nav);
 
-        var bar = Theme.Layout(4, 1);
-        bar.Padding = new Padding(28, 0, 25, 0);
-        Theme.Columns(bar, -100, 126, 174, 40);
-        _breadcrumb = Theme.Label("", 10, true, Theme.Muted);
+        // Top Bar (Breadcrumb + Store/Role Pill + Demo-Only Role Switcher + Theme/Language Pill + Refresh)
+        var showDemoRoles = session.IsDemo;
+        var bar = Theme.Layout(showDemoRoles ? 5 : 4, 1);
+        bar.Padding = new Padding(18, 0, 18, 0);
+        if (showDemoRoles)
+            Theme.Columns(bar, -100, 396, 175, 222, 42);
+        else
+            Theme.Columns(bar, -100, 195, 222, 42);
+
+        _breadcrumb = Theme.Label("", 10.5f, true, ThemeTokens.TextPrimary);
         _breadcrumb.Anchor = AnchorStyles.Left;
         _breadcrumb.Dock = DockStyle.Fill;
         _breadcrumb.TextAlign = ContentAlignment.MiddleLeft;
         bar.Controls.Add(_breadcrumb, 0, 0);
-        _modeHolder = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 15, 10, 15), BackColor = Theme.Surface };
-        bar.Controls.Add(_modeHolder, 1, 0);
-        _switchMode = new ActionButton(Words.Get("Mağazaya geç"), 160, "swap") { Anchor = AnchorStyles.None };
-        _switchMode.Click += (_, _) => Run(() =>
+
+        var nextCol = 1;
+        if (showDemoRoles)
         {
-            if (_isDemo && _account is null) { ReturnToWelcome(); return; }
-            var destination = _isDemo ? Words.Get("Mağaza verileriniz") : Words.Get("Sentetik demo verileri");
-            if (MessageBox.Show(Words.Format("{0} açılacak. Veriler ayrı dosyalarda saklanır.", destination), Words.Get("Çalışma alanını değiştir"),
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
-            OpenWorkspace(!_isDemo);
-            _lowOnly = false;
-            _movementProduct = null;
-            _categoriesTab = false;
-            _lastForecastProduct = null;
-            Display(Page.Overview);
-        });
-        bar.Controls.Add(_switchMode, 2, 0);
-        var refresh = new ActionButton("⟳", 36, kind: "secondary") { Anchor = AnchorStyles.None, AccessibleName = Words.Get("Yenile") };
+            bar.Controls.Add(BuildDemoRoleSwitcher(session), nextCol++, 0);
+        }
+
+        var roleText = $"{session.Store.StoreName} • {UiCopy.RoleLabel(session.Role)}";
+        var roleBadge = new Badge(roleText,
+            session.IsDemo ? ThemeTokens.Accent : ThemeTokens.Emerald,
+            session.IsDemo ? ThemeTokens.AccentSoft : ThemeTokens.EmeraldSoft)
+        {
+            Dock = DockStyle.Fill,
+            Margin = new Padding(4, 15, 8, 15),
+            AccessibleName = roleText
+        };
+        bar.Controls.Add(roleBadge, nextCol++, 0);
+
+        bar.Controls.Add(Appearance.CreateTopBarControls(_folder, RefreshAppearance), nextCol++, 0);
+
+        var refresh = new ActionButton("", 34, "refresh", "secondary")
+        {
+            Dock = DockStyle.Fill,
+            Height = 32,
+            Margin = new Padding(6, 12, 0, 12),
+            AccessibleName = Words.Get("Yenile")
+        };
+        _sidebarTips.SetToolTip(refresh, Words.Get("Yenile"));
         refresh.Click += (_, _) => Display(_page);
-        bar.Controls.Add(refresh, 3, 0);
+        bar.Controls.Add(refresh, nextCol, 0);
         toolbar.Controls.Add(bar);
     }
 
-    private void ReturnToWelcome()
+    private Control BuildBrand(bool collapsed)
     {
-        ReturnToLogin = true;
-        Close();
+        var collapseIcon = collapsed ? (Appearance.Arabic ? "collapse" : "expand") : (Appearance.Arabic ? "expand" : "collapse");
+        var toggleTip = collapsed ? UiCopy.ExpandSidebar : UiCopy.CollapseSidebar;
+        if (collapsed)
+        {
+            var stack = Theme.Layout(1, 2);
+            Theme.Rows(stack, 38, 32);
+            var mark = new BrandMark { Dock = DockStyle.Fill, Margin = new Padding(6, 2, 6, 4) };
+            var toggle = new ActionButton("", 34, collapseIcon, "nav")
+            {
+                Compact = true,
+                Dock = DockStyle.Fill,
+                Margin = new Padding(6, 2, 6, 0),
+                AccessibleName = toggleTip
+            };
+            _sidebarTips.SetToolTip(toggle, toggleTip);
+            toggle.Click += (_, _) => ToggleSidebar();
+            stack.Controls.Add(mark, 0, 0);
+            stack.Controls.Add(toggle, 0, 1);
+            return stack;
+        }
+
+        var brand = Theme.Layout(3, 2);
+        brand.Padding = new Padding(2, 6, 2, 8);
+        Theme.Columns(brand, 44, -100, 32);
+        Theme.Rows(brand, 34, 20);
+        var emblem = new BrandMark { Dock = DockStyle.Fill, Margin = new Padding(0, 5, 8, 5) };
+        brand.Controls.Add(emblem, 0, 0);
+        brand.SetRowSpan(emblem, 2);
+        brand.Controls.Add(Theme.Label(Words.Get("Stokora"), 18.5f, true, Color.White), 1, 0);
+        brand.Controls.Add(Theme.Label(Words.Get("Envanter Yönetimi"), 8.5f, false, ThemeTokens.SidebarMuted), 1, 1);
+        var collapseBtn = new ActionButton("", 30, collapseIcon, "nav")
+        {
+            Compact = true,
+            Dock = DockStyle.Fill,
+            Height = 30,
+            Margin = new Padding(0, 6, 0, 6),
+            AccessibleName = toggleTip
+        };
+        _sidebarTips.SetToolTip(collapseBtn, toggleTip);
+        collapseBtn.Click += (_, _) => ToggleSidebar();
+        brand.Controls.Add(collapseBtn, 2, 0);
+        brand.SetRowSpan(collapseBtn, 2);
+        return brand;
+    }
+
+    private Control BuildDemoRoleSwitcher(UserSessionDto session)
+    {
+        var wrap = Theme.Layout(5, 1);
+        wrap.Margin = new Padding(4, 11, 4, 11);
+        Theme.Columns(wrap, 92, -25, -25, -25, -25);
+        var caption = Theme.Label(UiCopy.RoleBannerLabel, 8.25f, true, ThemeTokens.TextMuted);
+        caption.Dock = DockStyle.Fill;
+        caption.AutoSize = false;
+        caption.TextAlign = ContentAlignment.MiddleLeft;
+        _sidebarTips.SetToolTip(caption, UiCopy.DemoRoleBannerHint);
+        wrap.Controls.Add(caption, 0, 0);
+
+        EmployeeRole[] roles = [EmployeeRole.Owner, EmployeeRole.Manager, EmployeeRole.Cashier, EmployeeRole.InventoryClerk];
+        for (var i = 0; i < roles.Length; i++)
+        {
+            var role = roles[i];
+            var title = UiCopy.RoleLabel(role);
+            var btn = new ActionButton(title, 70, kind: "seg")
+            {
+                Name = "DemoRole_" + role,
+                Selected = session.Role == role,
+                Dock = DockStyle.Fill,
+                Height = 32,
+                Margin = new Padding(2, 0, 2, 0),
+                Font = Typography.Get(8f, true),
+                AccessibleName = title
+            };
+            _sidebarTips.SetToolTip(btn, UiCopy.DemoRoleBannerHint);
+            btn.Click += async (_, _) => await SwitchDemoRoleAsync(role);
+            wrap.Controls.Add(btn, i + 1, 0);
+        }
+        return wrap;
+    }
+
+    private static List<(Page Page, string Title, string Icon)> GetVisibleMenuItems(PermissionSet permissions)
+    {
+        var items = new List<(Page, string, string)>
+        {
+            (Page.Overview, PageTitle(Page.Overview), "home"),
+            (Page.Products, PageTitle(Page.Products), "box")
+        };
+        if (permissions.CanManageInventory || permissions.CanSellPos)
+            items.Add((Page.Movements, PageTitle(Page.Movements), "swap"));
+        items.Add((Page.Forecast, PageTitle(Page.Forecast), "spark"));
+        if (permissions.CanSellPos)
+            items.Add((Page.Pos, PageTitle(Page.Pos), "pos"));
+        if (permissions.CanManagePurchasesAndSuppliers)
+            items.Add((Page.Purchases, PageTitle(Page.Purchases), "truck"));
+        if (permissions.CanViewFinancialReports && permissions.CanViewCostAndProfit)
+            items.Add((Page.Finance, PageTitle(Page.Finance), "wallet"));
+        if (permissions.CanManageEmployees || permissions.CanManageStoreSettings)
+            items.Add((Page.Settings, PageTitle(Page.Settings), "settings"));
+        return items;
+    }
+
+    private static bool IsPageAllowed(Page page, PermissionSet p) => page switch
+    {
+        Page.Overview or Page.Products or Page.Forecast => true,
+        Page.Movements => p.CanManageInventory || p.CanSellPos,
+        Page.Pos => p.CanSellPos,
+        Page.Purchases => p.CanManagePurchasesAndSuppliers,
+        Page.Finance => p.CanViewFinancialReports && p.CanViewCostAndProfit,
+        Page.Settings => p.CanManageEmployees || p.CanManageStoreSettings,
+        _ => false
+    };
+
+    private void ToggleSidebar()
+    {
+        _sidebarCollapsed = !_sidebarCollapsed;
+        RebuildShell();
+    }
+
+    private async Task SwitchDemoRoleAsync(EmployeeRole role)
+    {
+        if (_sessionBusy || !Session.IsDemo || Session.Role == role) return;
+        _sessionBusy = true;
+        try
+        {
+            var next = await _authSession.SwitchDemoRoleAsync(role);
+            ResetSessionWorkspaceState(next);
+        }
+        catch (Exception ex)
+        {
+            Diagnostics.Write("demo-role-switch", ex);
+            MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally { _sessionBusy = false; }
+    }
+
+    private async Task SwitchWorkspaceModeAsync()
+    {
+        if (_sessionBusy) return;
+        if (Session.IsDemo)
+        {
+            await SignOutAndReturnAsync();
+            return;
+        }
+        var destination = Words.Get("Sentetik demo verileri");
+        if (MessageBox.Show(this, Words.Format("{0} açılacak. Veriler ayrı dosyalarda saklanır.", destination),
+            Words.Get("Çalışma alanını değiştir"), MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
+            return;
+
+        _sessionBusy = true;
+        try
+        {
+            var next = await _authSession.StartDemoSessionAsync();
+            ResetSessionWorkspaceState(next);
+        }
+        catch (Exception ex)
+        {
+            Diagnostics.Write("demo-switch", ex);
+            MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally { _sessionBusy = false; }
+    }
+
+    private async Task SignOutAndReturnAsync()
+    {
+        if (_sessionBusy) return;
+        _sessionBusy = true;
+        try
+        {
+            await _authSession.SignOutAsync();
+            ReturnToLogin = true;
+            Close();
+        }
+        finally { _sessionBusy = false; }
+    }
+
+    private void ResetSessionWorkspaceState(UserSessionDto next)
+    {
+        _products = [];
+        _categories = [];
+        _lowOnly = false;
+        _movementProduct = null;
+        _categoriesTab = false;
+        _lastForecastProduct = null;
+        _store = _openStore(_folder, next);
+        if (!IsPageAllowed(_page, next.Permissions)) _page = Page.Overview;
+        RebuildShell();
+        Display(_page);
+    }
+
+    private void RebuildShell()
+    {
+        SuspendLayout();
+        ClearControls(sidebar);
+        ClearControls(toolbar);
+        _navigation.Clear();
+        BuildShell();
+        ResumeLayout(true);
     }
 
     private void RefreshAppearance()
@@ -135,27 +423,12 @@ internal sealed partial class MainForm : Form
         RightToLeft = Appearance.Direction;
         RightToLeftLayout = Appearance.Arabic;
         Text = Words.Get("Stokora | Envanter Yönetimi");
-        BackColor = content.BackColor = Theme.Canvas;
-        toolbar.BackColor = Theme.Surface;
-        status.ForeColor = Theme.Muted;
+        BackColor = content.BackColor = ThemeTokens.Canvas;
+        toolbar.BackColor = ThemeTokens.Surface;
+        status.ForeColor = ThemeTokens.TextMuted;
         BuildShell();
-        SetModeLabel(_isDemo);
         Display(_page);
         ResumeLayout(true);
-    }
-
-    private static Control BuildBrand()
-    {
-        var brand = Theme.Layout(2, 2);
-        brand.Padding = new Padding(4, 12, 0, 23);
-        Theme.Columns(brand, 52, -100);
-        Theme.Rows(brand, 38, 21);
-        var mark = new BrandMark { Dock = DockStyle.Fill, Margin = new Padding(0, 6, 10, 6) };
-        brand.Controls.Add(mark, 0, 0);
-        brand.SetRowSpan(mark, 2);
-        brand.Controls.Add(Theme.Label(Words.Get("Stokora"), 21, true, Color.White), 1, 0);
-        brand.Controls.Add(Theme.Label(Words.Get("Envanter Yönetimi"), 9, false, Theme.NightMuted), 1, 1);
-        return brand;
     }
 
     private string SampleName(string raw)
@@ -171,26 +444,10 @@ internal sealed partial class MainForm : Form
         (entry.Kind == MovementKind.Opening && entry.Note is "Ürün açılış stoku" or "CSV açılış stoku")
             ? Words.Get(entry.Note) : entry.Note;
 
-    private void OpenWorkspace(bool demo)
-    {
-        var candidate = new InventoryStore(Path.Combine(_folder, demo ? "demo.db" : _account?.StoreFile ?? throw new InvalidOperationException("A store account is required.")));
-        candidate.Initialize(demo);
-        _store = candidate;
-        _isDemo = demo;
-        SetModeLabel(demo);
-    }
-
-    private void SetModeLabel(bool demo)
-    {
-        ClearControls(_modeHolder);
-        _modeHolder.Controls.Add(new Badge(demo ? Words.Get("DEMO VERİSİ") : Words.Get("MAĞAZA VERİSİ"),
-            demo ? Theme.Primary : Theme.Teal, demo ? Theme.VioletTint : Theme.TealTint) { Dock = DockStyle.Fill });
-        _switchMode.Text = demo ? Words.Get("Mağazaya geç") : Words.Get("Demoya geç");
-        _switchMode.AccessibleName = _switchMode.Text;
-    }
-
     private void Display(Page page)
     {
+        var session = Session;
+        if (!IsPageAllowed(page, session.Permissions)) page = Page.Overview;
         _page = page;
         var generation = ++_screenGeneration;
         foreach (var (key, item) in _navigation)
@@ -198,27 +455,34 @@ internal sealed partial class MainForm : Form
             item.Selected = key == page;
             item.Invalidate();
         }
+
         _breadcrumb.Text = Words.Get("Çalışma alanı   /   ") + PageTitle(page);
-        status.Text = _isDemo
-            ? Words.Get("Sentetik demo verisi   •   Yerel veritabanı")
-            : Words.Get("Mağaza çalışma alanı   •   Yerel veritabanı");
-        _currentScreen?.Dispose();
-        _currentScreen = new UserControl
+        status.Text = UiCopy.StatusBarSession(session);
+
+        content.SuspendLayout();
+        var nextScreen = new UserControl
         {
-            Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Theme.Canvas,
-            AutoScaleDimensions = new SizeF(96, 96), AutoScaleMode = AutoScaleMode.Dpi
+            Dock = DockStyle.Fill,
+            Margin = Padding.Empty,
+            BackColor = ThemeTokens.Canvas,
+            AutoScaleDimensions = new SizeF(96, 96),
+            AutoScaleMode = AutoScaleMode.Dpi
         };
         try
         {
             _products = _store.Products().Select(item => _isDemo
                 ? item with { Name = SampleName(item.Name), Category = SampleName(item.Category) } : item).ToArray();
             _categories = _store.Categories().Select(item => _isDemo ? item with { Name = SampleName(item.Name) } : item).ToArray();
-            _currentScreen.Controls.Add(page switch
+            nextScreen.Controls.Add(page switch
             {
                 Page.Overview => Overview(),
                 Page.Products => Catalog(),
                 Page.Movements => Movements(),
                 Page.Forecast => Forecast(generation),
+                Page.Pos => BuildModulePreviewPage(Page.Pos, "pos", "pos"),
+                Page.Purchases => BuildModulePreviewPage(Page.Purchases, "purchases", "truck"),
+                Page.Finance => BuildModulePreviewPage(Page.Finance, "finance", "wallet"),
+                Page.Settings => BuildModulePreviewPage(Page.Settings, "settings", "settings"),
                 _ => throw new ArgumentOutOfRangeException(nameof(page))
             });
         }
@@ -232,22 +496,67 @@ internal sealed partial class MainForm : Form
             var retry = new ActionButton(Words.Get("Tekrar dene"), 120, "refresh");
             retry.Click += (_, _) => Display(page);
             panel.Controls.Add(retry, 0, 1);
-            _currentScreen.Controls.Add(panel);
+            nextScreen.Controls.Add(panel);
         }
-        content.Controls.Add(_currentScreen);
+
+        _currentScreen?.Dispose();
+        _currentScreen = nextScreen;
+        content.Controls.Add(nextScreen);
+        content.ResumeLayout(true);
+    }
+
+    private Control BuildModulePreviewPage(Page page, string sectionKey, string icon)
+    {
+        var root = PageLayout(76, -100);
+        root.Controls.Add(Heading(PageTitle(page), Session.Store.StoreName), 0, 0);
+
+        var card = new Card { AccentBorder = true, Padding = new Padding(28, 28, 28, 24) };
+        var stack = Theme.Layout(1, 4);
+        Theme.Rows(stack, 56, 36, 74, 46);
+
+        var iconBox = new Badge("", ThemeTokens.Accent, ThemeTokens.AccentSoft)
+        {
+            Width = 52,
+            Height = 46,
+            Anchor = AnchorStyles.Left
+        };
+        iconBox.Paint += (_, e) => IconRegistry.Draw(e.Graphics, icon, 14, 11, 24, ThemeTokens.Accent);
+        stack.Controls.Add(iconBox, 0, 0);
+        stack.Controls.Add(Theme.Label(UiCopy.ModulePreparedTitle(PageTitle(page)), 15f, true), 0, 1);
+
+        var body = Theme.Label(UiCopy.ModulePreparedDescription(sectionKey), 10.5f, color: ThemeTokens.TextMuted);
+        body.AutoSize = false;
+        body.Dock = DockStyle.Fill;
+        stack.Controls.Add(body, 0, 2);
+
+        var actions = Theme.Flow();
+        actions.Controls.Add(Button(UiCopy.ReturnToOverview, 195, "home", () => Display(Page.Overview), "primary"));
+        if (IsPageAllowed(Page.Movements, Permissions))
+            actions.Controls.Add(Button(UiCopy.OpenMovementsShortcut, 195, "swap", () => Display(Page.Movements)));
+        stack.Controls.Add(actions, 0, 3);
+
+        card.Controls.Add(stack);
+        root.Controls.Add(card, 0, 1);
+        return root;
     }
 
     private static string PageTitle(Page page) => page switch
     {
-        Page.Overview => Words.Get("Genel Bakış"), Page.Products => Words.Get("Ürünler ve Kategoriler"),
-        Page.Movements => Words.Get("Stok Hareketleri"), Page.Forecast => Words.Get("Talep Tahmini"),
+        Page.Overview => Words.Get("Genel Bakış"),
+        Page.Products => Words.Get("Ürünler ve Kategoriler"),
+        Page.Movements => Words.Get("Stok Hareketleri"),
+        Page.Forecast => Words.Get("Talep Tahmini"),
+        Page.Pos => UiCopy.PagePos,
+        Page.Purchases => UiCopy.PagePurchases,
+        Page.Finance => UiCopy.PageFinance,
+        Page.Settings => UiCopy.PageSettings,
         _ => throw new ArgumentOutOfRangeException(nameof(page))
     };
 
     private static TableLayoutPanel PageLayout(params int[] rows)
     {
         var root = Theme.Layout(1, rows.Length);
-        root.Padding = new Padding(27, 17, 26, 2);
+        root.Padding = new Padding(27, 17, 26, 4);
         Theme.Rows(root, rows);
         Theme.Columns(root, -100);
         return root;
@@ -258,12 +567,12 @@ internal sealed partial class MainForm : Form
         var group = Theme.Layout(2, 1);
         Theme.Columns(group, -100, actionsWidth);
         var text = Theme.Layout(1, 2);
-        Theme.Rows(text, 51, -100);
-        text.Controls.Add(Theme.Label(title, 24, true), 0, 0);
+        Theme.Rows(text, 48, -100);
+        text.Controls.Add(Theme.Label(title, 22, true), 0, 0);
         text.Controls.Add(Theme.Label(subtitle, 10, false, Theme.Muted), 0, 1);
         group.Controls.Add(text, 0, 0);
         var buttons = Theme.Flow(reverse: true);
-        buttons.Padding = new Padding(0, 12, 0, 0);
+        buttons.Padding = new Padding(0, 10, 0, 0);
         foreach (var item in actions) buttons.Controls.Add(item);
         group.Controls.Add(buttons, 1, 0);
         return group;
@@ -288,6 +597,10 @@ internal sealed partial class MainForm : Form
         {
             MessageBox.Show(this, exception.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
+        catch (UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, UiCopy.RestrictedSectionNotice, UiCopy.UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
         catch (Exception exception)
         {
             Diagnostics.Write("operation", exception);
@@ -308,6 +621,7 @@ internal sealed partial class MainForm : Form
 
     private void NewProduct() => Run(() =>
     {
+        if (!Permissions.CanManageCatalogAndPrices) throw new UnauthorizedAccessException();
         if (_categories.Count == 0)
         {
             using var category = EditDialog.Category(_store, null);
@@ -319,15 +633,22 @@ internal sealed partial class MainForm : Form
 
     private void NewMovement(int? product = null, MovementKind? preferred = null) => Run(() =>
     {
+        if (preferred == MovementKind.Sale && !Permissions.CanSellPos && !Permissions.CanManageInventory)
+            throw new UnauthorizedAccessException();
+        if (preferred != MovementKind.Sale && !Permissions.CanManageInventory && !Permissions.CanSellPos)
+            throw new UnauthorizedAccessException();
         if (!_products.Any(item => !item.Archived)) throw new RuleException(Words.Get("Önce etkin bir ürün oluşturun."));
         OpenEditor(EditDialog.Movement(_store, _products, product, preferred), Words.Get("Hareket kaydedildi. Stok güncellendi."));
     });
 
     private void Backup()
     {
+        if (!Permissions.CanBackupAndRestore) return;
         using var dialog = new SaveFileDialog
         {
-            Filter = Words.Get("SQLite veritabanı (*.db)|*.db"), AddExtension = true, OverwritePrompt = false,
+            Filter = Words.Get("SQLite veritabanı (*.db)|*.db"),
+            AddExtension = true,
+            OverwritePrompt = false,
             FileName = $"stokora-{(_isDemo ? "demo" : "magaza")}-{DateTime.Now:yyyy-MM-dd-HHmmss}.db"
         };
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
@@ -354,11 +675,12 @@ internal sealed partial class MainForm : Form
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(Theme.Night);
+            g.Clear(ThemeTokens.SidebarBg);
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             var dimension = Math.Min(Width, Height);
-            Theme.Fill(g, new Rectangle(0, (Height - dimension) / 2, dimension, dimension), 10 * DeviceDpi / 96f, Theme.Primary);
-            Theme.Glyph(g, "box", dimension * .22f, (Height - dimension * .56f) / 2, dimension * .56f, Color.White);
+            Theme.Fill(g, new Rectangle(0, (Height - dimension) / 2, dimension, dimension),
+                10 * DeviceDpi / 96f, ThemeTokens.AccentSolid);
+            Theme.Glyph(g, "box", dimension * .22f, (Height - dimension * .56f) / 2f, dimension * .56f, Color.White);
         }
     }
 }

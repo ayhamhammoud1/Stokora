@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Stokora.Core;
+using Stokora.Desktop.Design;
 
 namespace Stokora.Desktop;
 
@@ -145,8 +146,7 @@ internal sealed partial class WelcomeForm
                     }
                     return;
                 case "demo" when _shown:
-                    Demo = true;
-                    DialogResult = DialogResult.OK;
+                    await StartDemoFromShopAsync();
                     return;
                 case "register" or "signin" when _shown:
                     await Authenticate(request);
@@ -154,6 +154,22 @@ internal sealed partial class WelcomeForm
             }
         }
         catch (Exception ex) { UseNative(ex); }
+    }
+
+    private async Task StartDemoFromShopAsync()
+    {
+        _busy = true;
+        try
+        {
+            await _authSession.StartDemoSessionAsync();
+            DialogResult = DialogResult.OK;
+        }
+        catch (Exception ex)
+        {
+            Diagnostics.Write("demo-start", ex);
+            Send(new { type = "error", message = Words.Get("Hesap açılamadı. Tekrar deneyin.") });
+        }
+        finally { _busy = false; }
     }
 
     private async Task Authenticate(Request request)
@@ -170,12 +186,13 @@ internal sealed partial class WelcomeForm
         _busy = true;
         try
         {
-            Account = await Task.Run(() => _register
-                ? _accounts.Register(_name, request.Password)
-                : _accounts.SignIn(_name, request.Password));
+            await (_register
+                ? _authSession.RegisterAsync(_name, request.Password, _name)
+                : _authSession.SignInAsync(_name, request.Password));
             DialogResult = DialogResult.OK;
         }
         catch (RuleException ex) { Send(new { type = "error", message = ex.Message }); }
+        catch (UnauthorizedAccessException) { Send(new { type = "error", message = UiCopy.UnauthorizedLogin }); }
         catch (Exception ex)
         {
             Diagnostics.Write("account", ex);

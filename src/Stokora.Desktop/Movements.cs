@@ -7,9 +7,13 @@ internal sealed partial class MainForm
 {
     private Control Movements()
     {
+        var canRecordMoves = Permissions.CanManageInventory || Permissions.CanSellPos;
+        var canExport = Permissions.CanExportReports;
         var root = PageLayout(77, -100);
-        root.Controls.Add(Heading(Words.Get("Stok Hareketleri"), Words.Get("Mal kabul, satış, iade ve sayım kayıtlarını inceleyin."),
-            180, Button(Words.Get("Hareket ekle"), 145, "plus", () => NewMovement(_movementProduct), "primary")), 0, 0);
+        root.Controls.Add(canRecordMoves
+            ? Heading(Words.Get("Stok Hareketleri"), Words.Get("Mal kabul, satış, iade ve sayım kayıtlarını inceleyin."),
+                180, Button(Words.Get("Hareket ekle"), 145, "plus", () => NewMovement(_movementProduct), "primary"))
+            : Heading(Words.Get("Stok Hareketleri"), Words.Get("Mal kabul, satış, iade ve sayım kayıtlarını inceleyin.")), 0, 0);
         var card = new Card();
         var rows = Theme.Layout(1, 4);
         Theme.Rows(rows, 34, 48, 32, -100);
@@ -41,7 +45,8 @@ internal sealed partial class MainForm
         type.AccessibleName = Words.Get("Hareket türü filtresi");
         IReadOnlyList<MovementView> visible = [];
         var export = Button(Words.Get("CSV aktar"), 106, "file", () => Run(() => Export(visible)));
-        rows.Controls.Add(SectionTitle(Words.Get("Hareket kayıtları"), export), 0, 0);
+        export.Visible = canExport;
+        rows.Controls.Add(SectionTitle(Words.Get("Hareket kayıtları"), canExport ? export : null), 0, 0);
         var filters = Theme.Layout(4, 2);
         Theme.Columns(filters, -100, 142, 142, 150);
         Theme.Rows(filters, 17, -100);
@@ -96,7 +101,7 @@ internal sealed partial class MainForm
             }
             FillMovements(grid, visible);
             UpdateEmpty(table, grid);
-            export.Enabled = visible.Count > 0;
+            export.Enabled = canExport && visible.Count > 0;
         }
     }
 
