@@ -113,6 +113,19 @@ internal static class Theme
 
         switch (icon)
         {
+            case "sun":
+                Circle(7.5f, 7.5f, 9);
+                for (int i = 0; i < 8; i++)
+                {
+                    float angle = i * MathF.PI / 4, dx = MathF.Cos(angle), dy = MathF.Sin(angle);
+                    Line(new(12 + 7 * dx, 12 + 7 * dy), new(12 + 10 * dx, 12 + 10 * dy));
+                }
+                break;
+            case "moon":
+                graphics.DrawBezier(pen, 10, 2.8f, -2, 6, 3, 24, 15, 21);
+                graphics.DrawBezier(pen, 15, 21, 18, 20, 20, 18, 21, 15);
+                graphics.DrawBezier(pen, 21, 15, 13, 17, 7, 10, 10, 2.8f);
+                break;
             case "home":
                 Rect(3, 3, 7, 7); Rect(14, 3, 7, 7); Rect(3, 14, 7, 7); Rect(14, 14, 7, 7); break;
             case "box":
@@ -206,6 +219,12 @@ internal sealed class ActionButton : Button
         }
         if (_kind == "nav" && Selected)
             Theme.Fill(g, new RectangleF(Appearance.Arabic ? Width - 4 * scale : 1, Height * .26f, 3 * scale, Height * .48f), 2, Color.FromArgb(149, 135, 255));
+        if (Text.Length == 0 && _icon.Length > 0)
+        {
+            var size = Math.Min(19 * scale, Math.Min(Width, Height) * .7f);
+            Theme.Glyph(g, _icon, (Width - size) / 2, (Height - size) / 2, size, foreground);
+            return;
+        }
         var width = TextRenderer.MeasureText(g, Text, Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width;
         var rtlNav = _kind == "nav" && Appearance.Arabic;
         var iconGap = _icon.Length > 0 ? (int)(22 * scale) : 0;

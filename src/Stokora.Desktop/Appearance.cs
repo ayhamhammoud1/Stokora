@@ -48,34 +48,43 @@ internal sealed record Appearance(string Language = "ar", bool Dark = false)
 
     public static Control Picker(string folder, Action redraw)
     {
-        var row = Theme.Layout(2, 1);
-        Theme.Columns(row, -53, -47);
+        var row = Theme.Layout(3, 1);
+        Theme.Columns(row, -54, -23, -23);
         var language = EditDialog.Select(new[] { "العربية", "English", "Türkçe" });
         language.Name = "Language";
         language.AccessibleName = Words.Get("Dil");
         language.SelectedIndex = Array.IndexOf(Languages, Current.Language);
-        var mode = EditDialog.Select(new[] { Words.Get("Gündüz"), Words.Get("Gece") });
-        mode.Name = "Mode";
-        mode.AccessibleName = Words.Get("Görünüm");
-        mode.SelectedIndex = Current.Dark ? 1 : 0;
-        foreach (var input in new[] { language, mode })
-        {
-            input.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-            input.Margin = new Padding(3);
-        }
+        language.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        language.Margin = new Padding(3);
         row.Controls.Add(language, 0, 0);
-        row.Controls.Add(mode, 1, 0);
         language.SelectionChangeCommitted += (_, _) => Update(Current with { Language = Languages[language.SelectedIndex] });
-        mode.SelectionChangeCommitted += (_, _) => Update(Current with { Dark = mode.SelectedIndex == 1 });
-        void Update(Appearance next)
+        foreach (var night in new[] { false, true })
         {
+            var button = new ActionButton("", 36, night ? "moon" : "sun", Current.Dark == night ? "primary" : "secondary")
+            {
+                Name = night ? "Night" : "Day", AccessibleName = Words.Get(night ? "Gece" : "Gündüz"),
+                Dock = DockStyle.Fill, Margin = new Padding(2, 5, 2, 5)
+            };
+            button.Click += (_, _) => Update(Current with { Dark = night }, button);
+            row.Controls.Add(button, night ? 2 : 1, 0);
+        }
+        void Update(Appearance next, Control? trigger = null)
+        {
+            if (next == Current) return;
+            using var wave = trigger is null ? null : ThemeWave.Capture(trigger);
             try { Save(folder, next); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
                 Diagnostics.Write("preferences-save", error);
                 MessageBox.Show(row, Words.Get("Tercihler kaydedilemedi."), "Stokora");
+                return;
             }
-            row.BeginInvoke(redraw);
+            if (trigger is null) row.BeginInvoke(redraw);
+            else
+            {
+                redraw();
+                wave?.Reveal(next.Dark);
+            }
         }
         return row;
     }

@@ -72,6 +72,25 @@ body {background:__BACK__;visibility:hidden}
  #stk-retail .login{padding-inline:13px}
  #stk-retail .switch button{min-width:26px;padding-inline:7px}
 }
+/* Keep the day snapshot underneath the animated night disk in both directions. */
+@property --radius { syntax:"<length>"; inherits:false; initial-value:0px }
+::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){
+ animation:none;mix-blend-mode:normal
+}
+html[data-wave="in"]::view-transition-new(root),
+html[data-wave="out"]::view-transition-old(root){
+ z-index:1;
+ animation:wave-in 380ms cubic-bezier(.2,.66,.32,1) both;
+ mask-image:radial-gradient(circle at var(--cx) var(--cy),
+   #000 calc(var(--radius) - 1px),
+   #000a var(--radius) calc(var(--radius) + var(--band) - 1px),
+   #0006 calc(var(--radius) + var(--band)) calc(var(--radius) + 2 * var(--band) - 1px),
+   #0003 calc(var(--radius) + 2 * var(--band)) calc(var(--radius) + 3 * var(--band) - 1px),
+   transparent calc(var(--radius) + 3 * var(--band)))
+}
+html[data-wave="out"]::view-transition-old(root){ animation-name:wave-out }
+@keyframes wave-in {from{--radius:calc(-3 * var(--band))}to{--radius:var(--reach)}}
+@keyframes wave-out {from{--radius:var(--reach)}to{--radius:calc(-3 * var(--band))}}
 </style>
 <div class="window">
 <div class="scene" aria-label="حركة المحل">
@@ -374,10 +393,31 @@ function lock(value){
  form.classList.toggle("busy",value);
  root.querySelectorAll("input,button:not(.pause)").forEach(b=>b.disabled=value);
 }
+let wave=null;
+function switchMode(button,night){
+ if(options.night===night)return;
+ options.night=night;
+ wave?.skipTransition();
+ if(!document.startViewTransition || !CSS.registerProperty || matchMedia("(prefers-reduced-motion: reduce)").matches){
+  update();
+  return;
+ }
+ const box=button.getBoundingClientRect(), page=document.documentElement;
+ const x=box.left+box.width/2,y=box.top+box.height/2;
+ const reach=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y))+2;
+ for(const [key,value] of Object.entries({cx:x,cy:y,reach,band:Math.min(64,reach*.065)}))
+  page.style.setProperty("--"+key,value+"px");
+ page.dataset.wave=night?"in":"out";
+ const transition=wave=document.startViewTransition(update);
+ transition.ready.catch(()=>{}); // A second tap or resize can skip this animation.
+ transition.finished.finally(()=>{
+  if(transition===wave){wave=null;delete page.dataset.wave}
+ });
+}
 controls.forEach((button,i)=>button.onclick=()=>{
  $("#error").textContent="";
- if(i<3)options.lang=i;else options.night=i===4;
- update();
+ if(i<3){wave?.skipTransition();options.lang=i;update()}
+ else switchMode(button,i===4);
  send({type:"style",language:languages[options.lang],dark:options.night});
 });
 pause.onclick=()=>{options.playing=!options.playing;update()};
@@ -417,6 +457,7 @@ window.chrome.webview.addEventListener("message",({data})=>{
   $("#error").textContent=data.message;
   secret.focus();
  }else if(data.type==="styleError"){
+  wave?.skipTransition();
   options.lang=languages.indexOf(data.language);
   options.night=data.dark;
   update();
@@ -425,7 +466,8 @@ window.chrome.webview.addEventListener("message",({data})=>{
 });
 function frame(now){
  const dt=now-last;
- if(dt>=30){last=now;if(options.playing&&!document.hidden){seconds+=Math.min(.08,dt/1000)*options.speed;draw()}}
+ // Keep the two snapshots aligned as the edge passes over the moving characters.
+ if(dt>=30){last=now;if(options.playing&&!document.hidden&&!wave){seconds+=Math.min(.08,dt/1000)*options.speed;draw()}}
  requestAnimationFrame(frame)
 }
 
