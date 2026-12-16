@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Stokora.Core;
+using Stokora.Core.Contracts;
 
 namespace Stokora.Data;
 
@@ -10,8 +11,28 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
     public string DatabasePath { get; } = Path.GetFullPath(path);
     public DateOnly Today => clock?.Invoke() ?? DateOnly.FromDateTime(DateTime.Today);
 
+    internal Func<PermissionSet>? SessionAccess { get; init; }
+
+    public bool Allows(MovementKind kind)
+    {
+        var access = SessionAccess?.Invoke();
+        return kind switch
+        {
+            MovementKind.Sale => access?.CanSellPos ?? true,
+            MovementKind.Return => access?.CanProcessReturns ?? true,
+            MovementKind.Receipt or MovementKind.Increase or MovementKind.Decrease => access?.CanManageInventory ?? true,
+            _ => false
+        };
+    }
+
+    private void RequireCatalog()
+    {
+        if (SessionAccess?.Invoke().CanManageCatalogAndPrices == false) throw new UnauthorizedAccessException();
+    }
+
     public void Initialize(bool demo = false)
     {
+        if (SessionAccess is not null) throw new UnauthorizedAccessException();
         Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath)!);
         using var db = Open();
         var applied = db.Database.GetAppliedMigrations().ToList();
@@ -80,6 +101,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
 
     public int SaveCategory(int? id, string name) => Write(db =>
     {
+        RequireCatalog();
         var category = id.HasValue
             ? db.Categories.Find(id.Value) ?? throw new RuleException(Words.Get("Kategori bulunamadı."))
             : new Category(name);
@@ -93,6 +115,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
 
     public void DeleteCategory(int id) => Write(db =>
     {
+        RequireCatalog();
         if (db.Products.Any(item => item.CategoryId == id))
             throw new RuleException(Words.Get("Kategoriye bağlı ürünler var. Önce bu ürünlerin kategorisini değiştirin."));
         db.Remove(db.Categories.Find(id) ?? throw new RuleException(Words.Get("Kategori bulunamadı.")));
@@ -102,6 +125,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
 
     public int SaveProduct(int? id, ProductInput input) => Write(db =>
     {
+        RequireCatalog();
         var today = Today;
         var product = id.HasValue ? FindProduct(db, id.Value) : new Product(input, today);
         if (id.HasValue) product.Update(input);
@@ -131,6 +155,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
 
     public bool RemoveOrArchive(int id) => Write(db =>
     {
+        RequireCatalog();
         var product = FindProduct(db, id);
         var archived = db.StockMovements.Any(item => item.ProductId == id);
         if (archived) product.SetArchived(true);
@@ -141,6 +166,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
 
     public void Reactivate(int id) => Write(db =>
     {
+        RequireCatalog();
         FindProduct(db, id).SetArchived(false);
         db.SaveChanges();
         return true;
@@ -148,6 +174,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
 
     public long Record(MovementInput input) => Write(db =>
     {
+        if (SessionAccess is not null && !Allows(input.Kind)) throw new UnauthorizedAccessException();
         var movement = new StockMovement(input);
         var existing = db.StockMovements.SingleOrDefault(item => item.RequestId == input.RequestId);
         if (existing is not null)
@@ -195,6 +222,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
 
     public void Import(IReadOnlyList<CatalogCsvRow> source) => Write(db =>
     {
+        RequireCatalog();
         var input = ValidateImport(db, source);
         var invalid = input.FirstOrDefault(item => item.Error is not null);
         if (invalid is not null) throw new RuleException(Words.Format("Satır {0}: {1}", invalid.Line, invalid.Error));
@@ -254,6 +282,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
 
     public void Backup(string destination)
     {
+        if (SessionAccess?.Invoke().CanBackupAndRestore == false) throw new UnauthorizedAccessException();
         var full = Path.GetFullPath(destination);
         if (string.Equals(DatabasePath, full, StringComparison.OrdinalIgnoreCase))
             throw new RuleException(Words.Get("Yedek için farklı bir dosya seçin."));
@@ -283,7 +312,11 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
         }
     }
 
-    private InventoryDb Open() => new(_options);
+    private InventoryDb Open()
+    {
+        SessionAccess?.Invoke();
+        return new(_options);
+    }
     private static Product FindProduct(InventoryDb db, int id) =>
         db.Products.Find(id) ?? throw new RuleException(Words.Get("Ürün bulunamadı."));
 

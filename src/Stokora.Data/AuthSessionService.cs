@@ -8,8 +8,21 @@ public sealed class AuthSessionService(string directory) : IAuthSessionService
 {
     private readonly LocalAccounts accounts = new(directory);
     private readonly SemaphoreSlim gate = new(1, 1);
-    private volatile UserSessionDto? current;
-    public UserSessionDto? CurrentSession => current;
+    private sealed record Workspace(UserSessionDto Session, string Path);
+    private volatile Workspace? active;
+
+    public InventoryStore OpenCurrentStore(UserSessionDto session)
+    {
+        var workspace = active;
+        if (workspace is null || !ReferenceEquals(workspace.Session, session)) throw new UnauthorizedAccessException();
+        return new InventoryStore(workspace.Path)
+        {
+            SessionAccess = () => ReferenceEquals(active, workspace)
+                ? session.Permissions : throw new UnauthorizedAccessException()
+        };
+    }
+
+    public UserSessionDto? CurrentSession => active?.Session;
 
     public Task<UserSessionDto> RegisterAsync(string username, string password, string fullName,
         CancellationToken cancellationToken = default) =>
@@ -28,24 +41,26 @@ public sealed class AuthSessionService(string directory) : IAuthSessionService
     public async Task SignOutAsync(CancellationToken cancellationToken = default)
     {
         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try { current = null; }
+        try { active = null; }
         finally { gate.Release(); }
     }
 
-    private async Task<UserSessionDto> Transition(Func<UserSessionDto> operation, CancellationToken token, bool demoOnly = false)
+    private async Task<UserSessionDto> Transition(Func<Workspace> operation, CancellationToken token, bool demoOnly = false)
     {
         await gate.WaitAsync(token).ConfigureAwait(false);
         try
         {
-            if (demoOnly && current?.IsDemo != true) throw new UnauthorizedAccessException();
-            current = null;
+            if (demoOnly && CurrentSession?.IsDemo != true) throw new UnauthorizedAccessException();
             // SQLite and password derivation are synchronous. Once started, finish the transaction.
-            return current = await Task.Run(operation, token).ConfigureAwait(false);
+            if (!demoOnly) active = null;
+            var next = await Task.Run(operation, token).ConfigureAwait(false);
+            active = next;
+            return next.Session;
         }
         finally { gate.Release(); }
     }
 
-    private UserSessionDto Demo(EmployeeRole role)
+    private Workspace Demo(EmployeeRole role)
     {
         if (!Enum.IsDefined(role)) throw new ArgumentOutOfRangeException(nameof(role));
         var account = new StoreAccount($"demo-{role}", "demo.db",
@@ -54,7 +69,7 @@ public sealed class AuthSessionService(string directory) : IAuthSessionService
         return Start(account, role.ToString(), role);
     }
 
-    private UserSessionDto Start(StoreAccount account, string? fullName, EmployeeRole? demoRole = null)
+    private Workspace Start(StoreAccount account, string? fullName, EmployeeRole? demoRole = null)
     {
         bool demo = demoRole.HasValue;
         var file = account.StoreFile;
@@ -89,8 +104,8 @@ public sealed class AuthSessionService(string directory) : IAuthSessionService
         var permissions = RolePermissions.Read(demo ? RolePermissions.DefaultMask(employee.Role) : employee.PermissionsMask);
         db.SaveChanges();
         tx.Commit();
-        return new(account.AccountId, account.StoreId, demo, employee.Id, account.Username, employee.FullName,
+        return new(new(account.AccountId, account.StoreId, demo, employee.Id, account.Username, employee.FullName,
             employee.Role, permissions, new(settings.StoreId, settings.StoreName, settings.CurrencyCode,
-                settings.CurrencySymbol, settings.DefaultTaxRate, settings.LogoRelativePath, settings.ReceiptFooter));
+                settings.CurrencySymbol, settings.DefaultTaxRate, settings.LogoRelativePath, settings.ReceiptFooter)), path);
     }
 }
