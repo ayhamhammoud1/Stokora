@@ -10,11 +10,13 @@
 
 **Yapay Zeka Destekli Stok ve Envanter Takip Sistemi**
 
-Stokora 1.2.2, Windows x64 üzerinde tek mağaza ve tek depo için çevrimdışı çalışır. Ürün miktarları tam sayıdır. İlk açılışta dil listesinden Türkçe, العربية veya English seçin. İlk kullanımda Arapça ve açık tema seçilidir.
+Stokora 1.3.0, Windows x64 üzerinde tek mağaza ve tek depo için çevrimdışı çalışır. Ürün miktarları tam sayıdır. İlk açılışta dil listesinden Türkçe, العربية veya English seçin. İlk kullanımda Arapça ve açık tema seçilidir.
 
 Girişte ve yan menüde ay düğmesiyle koyu tema daire şeklinde yayılır, güneş düğmesiyle geri çekilir. Seçim kaydedilir. Windows animasyonları kapalıyken tema doğrudan değişir. Giriş animasyonu `Login.html`, masaüstü geçişi `ThemeWave.cs` içindedir.
 
 Animasyonlu mağaza girişi için Microsoft Edge WebView2 Runtime gerekir. Login.html uygulamaya gömülüdür ve ağ bağlantısı gerektirmez. Çalışma zamanı kullanılamazsa klasik Windows Forms giriş ekranı açılır.
+
+Mağazayı sürükleyerek döndürün, çift tıklayarak başlangıç açısına dönün. WebGL kullanılamadığında veya kare hızı sürekli düşük kaldığında klasik animasyon açılır. Doğrudan hafif görünümü başlatmak için `Stokora.exe --lightweight` komutunu kullanın.
 
 **Sınıf sunumu** için Türkçe dilini seçip **Demoyu aç** düğmesine basın. Ürün ekle, Teslim aldım, Satış yaptım ve Alım asistanına sor işlemleri ana ekrandadır. Örnek ürünler ve işlemler sentetiktir. Demo değişiklikleri sonraki açılışta korunur.
 
