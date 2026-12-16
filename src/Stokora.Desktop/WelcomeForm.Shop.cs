@@ -67,11 +67,25 @@ internal sealed partial class WelcomeForm
                     UseNative(new InvalidOperationException());
             };
             browser.WebMessageReceived += Receive;
-            using var document = typeof(WelcomeForm).Assembly.GetManifestResourceStream("Stokora.Login.html");
-            using var reader = new StreamReader(document!);
-            browser.NavigateToString(reader.ReadToEnd().Replace("__BACK__", ColorTranslator.ToHtml(Theme.Canvas)));
+            if (!Environment.GetCommandLineArgs().Contains("--lightweight", StringComparer.Ordinal))
+            {
+                try { await browser.AddScriptToExecuteOnDocumentCreatedAsync(ReadResource("three.min.js")); }
+                catch (Exception ex) { Diagnostics.Write("shop-3d", ex); }
+            }
+            if (IsDisposed || _fallingBack) return;
+            browser.NavigateToString(ReadResource("Login.html")
+                .Replace("/*__CLASSIC_SHOP__*/", ReadResource("ClassicShop.js"))
+                .Replace("/*__THREE_SHOP__*/", ReadResource("ThreeShop.js"))
+                .Replace("__BACK__", ColorTranslator.ToHtml(Theme.Canvas)));
         }
         catch (Exception ex) { UseNative(ex); }
+    }
+
+    private static string ReadResource(string name)
+    {
+        using var stream = typeof(WelcomeForm).Assembly.GetManifestResourceStream("Stokora." + name);
+        using var reader = new StreamReader(stream!);
+        return reader.ReadToEnd();
     }
 
     private async void WatchStartup()
