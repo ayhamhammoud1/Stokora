@@ -322,12 +322,16 @@ internal sealed partial class MainForm : Form
             items.Add((Page.Pos, PageTitle(Page.Pos), "pos"));
         if (permissions.CanManagePurchasesAndSuppliers)
             items.Add((Page.Purchases, PageTitle(Page.Purchases), "truck"));
-        if (permissions.CanViewFinancialReports && permissions.CanViewCostAndProfit)
+        if (CanViewInventoryReports(permissions))
             items.Add((Page.Finance, PageTitle(Page.Finance), "wallet"));
         if (permissions.CanManageEmployees || permissions.CanManageStoreSettings)
             items.Add((Page.Settings, PageTitle(Page.Settings), "settings"));
         return items;
     }
+
+    private static bool CanViewInventoryReports(PermissionSet p) => p.CanManageInventory || p.CanViewFinancialReports;
+
+    private static bool CanViewFinancialReportsSection(PermissionSet p) => p.CanViewFinancialReports && p.CanViewCostAndProfit;
 
     private static bool IsPageAllowed(Page page, PermissionSet p) => page switch
     {
@@ -335,7 +339,7 @@ internal sealed partial class MainForm : Form
         Page.Movements => p.CanManageInventory || p.CanSellPos || p.CanProcessReturns,
         Page.Pos => p.CanSellPos,
         Page.Purchases => p.CanManagePurchasesAndSuppliers,
-        Page.Finance => p.CanViewFinancialReports && p.CanViewCostAndProfit,
+        Page.Finance => CanViewInventoryReports(p),
         Page.Settings => p.CanManageEmployees || p.CanManageStoreSettings,
         _ => false
     };

@@ -85,7 +85,7 @@ internal sealed class InventoryReport : XtraReport
         Text = text, Weight = width, Font = Typeface(heading ? 9 : 10, heading),
         Padding = new PaddingInfo(7, 7, 4, 4, 100), CanGrow = true,
         ForeColor = heading ? Color.White : Navy, BackColor = heading ? Navy : Color.White,
-        TextAlignment = TextAlignment.MiddleLeft, Borders = BorderSide.Bottom,
+        TextAlignment = Appearance.Arabic ? TextAlignment.MiddleRight : TextAlignment.MiddleLeft, Borders = BorderSide.Bottom,
         BorderColor = Color.FromArgb(221, 225, 238)
     };
 
@@ -96,7 +96,8 @@ internal sealed class InventoryReport : XtraReport
         Color color, bool bold = false, bool end = false) => new()
     {
         Text = text, BoundsF = new RectangleF(x, y, width, height), Font = Typeface(size, bold),
-        ForeColor = color, TextAlignment = end ? TextAlignment.MiddleRight : TextAlignment.MiddleLeft,
+        ForeColor = color,
+        TextAlignment = (end != Appearance.Arabic) ? TextAlignment.MiddleRight : TextAlignment.MiddleLeft,
         Padding = new PaddingInfo(6, 6, 0, 0, 100)
     };
 }

@@ -64,13 +64,26 @@ internal sealed partial class MainForm
     private Control ReportsPage()
     {
         var active = _products.Where(p => !p.Archived).ToArray();
-        var root = PageLayout(88, -100);
+        var showFinancialNotice = !CanViewFinancialReportsSection(Permissions);
+        var root = PageLayout(88, showFinancialNotice ? 36 : 0, -100);
         var print = Button(Pick("تقرير المخزون", "Stok raporu", "Stock report"), 160, "file",
             () => Run(() => ShowStockReport(active)), "primary");
         print.Visible = Permissions.CanExportReports;
         print.Enabled = active.Length != 0;
         root.Controls.Add(new WorkspaceBanner(PageTitle(Page.Finance), Pick("المخزون الحالي حسب الفئة",
             "Kategoriye göre mevcut stok", "Current stock by category"), false, print), 0, 0);
+        if (showFinancialNotice)
+        {
+            var notice = new Badge(CostHiddenBadge, Theme.Amber, Theme.AmberTint)
+            {
+                Dock = DockStyle.Left,
+                Width = 340,
+                Height = 28,
+                Margin = new Padding(0, 0, 0, 8),
+                AccessibleName = CostHiddenBadge
+            };
+            root.Controls.Add(notice, 0, 1);
+        }
         var split = Theme.Layout(3, 1);
         Theme.Columns(split, -62, 12, -38);
         var card = new Card();
@@ -102,7 +115,7 @@ internal sealed partial class MainForm
         side.Controls.Add(HealthCard(active.Length, active.Count(p => p.IsLow), active.Count(p => p.Balance == 0)), 0, 0);
         side.Controls.Add(LowCard(active.Where(p => p.IsLow).OrderBy(p => p.Balance).ToArray()), 0, 2);
         split.Controls.Add(side, 2, 0);
-        root.Controls.Add(split, 0, 1);
+        root.Controls.Add(split, 0, 2);
         return root;
     }
 

@@ -65,9 +65,6 @@ internal sealed class EditDialog : XtraForm
     {
         var buttons = Theme.Flow(reverse: true);
         var apply = new StoreCommand(Words.Get("Kaydet"), 120, "check", "primary");
-        apply.Appearance.BackColor = Theme.Primary;
-        apply.Appearance.ForeColor = Color.White;
-        apply.Appearance.Font = Theme.Font(10, true);
         var cancel = new StoreCommand(Words.Get("Vazgeç"), 100) { DialogResult = DialogResult.Cancel };
         buttons.Controls.Add(apply);
         buttons.Controls.Add(cancel);
@@ -121,6 +118,14 @@ internal sealed class EditDialog : XtraForm
         var sku = Editor(product?.Sku ?? "", 48);
         var category = new LookUpEdit();
         category.Properties.AutoHeight = false;
+        category.Properties.Appearance.BackColor = ThemeTokens.SurfaceSubtle;
+        category.Properties.Appearance.ForeColor = Theme.Ink;
+        category.Properties.Appearance.Options.UseBackColor = true;
+        category.Properties.Appearance.Options.UseForeColor = true;
+        category.Properties.AppearanceDropDown.BackColor = Theme.Surface;
+        category.Properties.AppearanceDropDown.ForeColor = Theme.Ink;
+        category.Properties.AppearanceDropDown.Options.UseBackColor = true;
+        category.Properties.AppearanceDropDown.Options.UseForeColor = true;
         category.Properties.DataSource = categories.ToArray();
         category.Properties.DisplayMember = nameof(CategoryView.Name);
         category.Properties.ValueMember = nameof(CategoryView.Id);
@@ -165,6 +170,10 @@ internal sealed class EditDialog : XtraForm
         date.Properties.AutoHeight = false;
         date.Properties.AllowNullInput = DevExpress.Utils.DefaultBoolean.False;
         date.Properties.ShowClear = false;
+        date.Properties.Appearance.BackColor = ThemeTokens.SurfaceSubtle;
+        date.Properties.Appearance.ForeColor = Theme.Ink;
+        date.Properties.Appearance.Options.UseBackColor = true;
+        date.Properties.Appearance.Options.UseForeColor = true;
         var note = Editor("", 240);
         dialog.Add(Words.Get("Ürün"), product);
         dialog.Add(Words.Get("Hareket türü"), kind);
@@ -233,12 +242,6 @@ internal sealed class EditDialog : XtraForm
         return input;
     }
 
-    public static DateTimePicker DayPicker(DateOnly day) => new()
-    {
-        CalendarForeColor = Theme.Ink, CalendarMonthBackground = Theme.Surface, Value = day.ToDateTime(TimeOnly.MinValue), Format = DateTimePickerFormat.Custom,
-        CustomFormat = "dd.MM.yyyy", Font = Theme.Font(10), Margin = new Padding(0, 5, 8, 0)
-    };
-
     private static SpinEdit Number(int value)
     {
         var input = new SpinEdit();
@@ -248,6 +251,10 @@ internal sealed class EditDialog : XtraForm
         input.Properties.MaxValue = InventoryRules.MaxQuantity;
         input.Properties.AllowNullInput = DevExpress.Utils.DefaultBoolean.False;
         input.Properties.Appearance.Font = Theme.Font(10);
+        input.Properties.Appearance.BackColor = ThemeTokens.SurfaceSubtle;
+        input.Properties.Appearance.ForeColor = Theme.Ink;
+        input.Properties.Appearance.Options.UseBackColor = true;
+        input.Properties.Appearance.Options.UseForeColor = true;
         input.Value = value;
         return input;
     }

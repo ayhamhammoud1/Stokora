@@ -29,7 +29,7 @@ internal sealed record Appearance(string Language = "ar", bool Dark = false)
     {
         Current = appearance;
         DevExpress.LookAndFeel.UserLookAndFeel.Default.SetSkinStyle(
-            appearance.Dark ? "Office 2019 Black" : "Office 2019 White");
+            "WXI", appearance.Dark ? "Darkness" : "Clearness");
         var culture = CultureInfo.GetCultureInfo(appearance.Language switch { "en" => "en-US", "tr" => "tr-TR", _ => "ar-EG" });
         CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = culture;

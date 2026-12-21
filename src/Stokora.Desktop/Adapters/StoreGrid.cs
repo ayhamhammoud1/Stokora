@@ -76,6 +76,12 @@ internal sealed class StoreGrid : GridControl
         column.OptionsColumn.AllowFocus = true;
         if (name is "name" or "product")
             column.AppearanceCell.Font = Theme.Font(9.5f, true);
+        if (format is null)
+        {
+            var textAlign = Appearance.Arabic ? HorzAlignment.Far : HorzAlignment.Near;
+            column.AppearanceCell.TextOptions.HAlignment = textAlign;
+            column.AppearanceHeader.TextOptions.HAlignment = textAlign;
+        }
         if (name == "quantity")
         {
             View.RowCellStyle += (_, args) =>
@@ -102,6 +108,7 @@ internal sealed class StoreGrid : GridControl
             var colors = palette(e.DisplayText);
             var font = Theme.Font(9, true);
             var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                (Appearance.Arabic ? TextFormatFlags.RightToLeft : 0) |
                 TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
             var width = Math.Min(e.Bounds.Width - 8, TextRenderer.MeasureText(e.DisplayText, font).Width + 20);
             var height = Math.Min(e.Bounds.Height - 4, font.Height + 9);

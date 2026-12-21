@@ -20,9 +20,9 @@
 | `Charts.cs` | ChartControl | الأعمدة والخطوط في الملخص والتوقع |
 | `EditDialog.cs` | XtraForm وSimpleButton وTextEdit وComboBoxEdit وSpinEdit وLookUpEdit وDateEdit | نماذج الأصناف والفئات والحركات |
 | `InventoryReport.cs` و`Catalog.cs` | XtraReport وReportPrintTool | إنشاء تقرير المخزون ومعاينته |
-| `Appearance.cs` | UserLookAndFeel | توحيد المظهر مع اختيار الليل والنهار |
-| `WorkspacePages.cs` و`Overview.cs` | ChartControl وGridControl | توزيع المخزون وآخر الحركات وسجل مبيعات الأسبوع واستلاماته والمقارنة بين الفئات |
-| `Design/WorkspaceBanner.cs` و`Catalog.cs` | SimpleButton وSearchControl | اختصارات الشاشات والبحث باسم الصنف أو رمزه |
+| `Appearance.cs` | UserLookAndFeel (`WXI` Darkness / Clearness) | توحيد المظهر مع اختيار الليل والنهار |
+| `WorkspacePages.cs` و`Overview.cs` | ChartControl وGridControl | توزيع المخزون وآخر الحركات وسجل مبيعات الأسبوع واستلاماته والمقارنة بين الفئات، مع فصل صلاحية تقارير المخزون عن التقارير المالية والتصدير |
+| `Design/WorkspaceBanner.cs` و`Catalog.cs` | SimpleButton وSearchControl | اختصارات الشاشات المتجاوبة مع DPI/RTL والبحث باسم الصنف أو رمزه |
 
 ## ما الذي يمكنك عرضه؟
 

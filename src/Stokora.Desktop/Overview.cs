@@ -105,7 +105,7 @@ internal sealed partial class MainForm
         var rows = Theme.Layout(1, 2);
         Theme.Rows(rows, 36, -100);
         rows.Controls.Add(SectionTitle(UiCopy.Pick("آخر الحركات", "Son hareketler", "Recent movements"),
-            Button(UiCopy.Pick("عرض الكل","Tümünü gör","View all"), 112, "right", () =>
+            Button(UiCopy.Pick("عرض الكل","Tümünü gör","View all"), 136, "right", () =>
                 { _movementProduct = null; Display(Page.Movements); }, "link")), 0, 0);
         var grid = MovementGrid(compact: true);
         grid.View.OptionsView.ShowColumnHeaders = false;
@@ -182,7 +182,7 @@ internal sealed partial class MainForm
         var card = new Card { Padding = new Padding(16, 12, 16, 9) };
         var rows = Theme.Layout(1, 5);
         Theme.Rows(rows, 38, -25, -25, -25, -25);
-        var view = Button(UiCopy.Pick("عرض الكل", "Tümünü gör", "View all"), 110, "right",
+        var view = Button(UiCopy.Pick("عرض الكل", "Tümünü gör", "View all"), 134, "right",
             () => { _lowOnly = true; _categoriesTab = false; Display(Page.Products); }, "link");
         view.Name = "ViewLow";
         rows.Controls.Add(SectionTitle(Words.Get("Uyarılar"), view), 0, 0);
