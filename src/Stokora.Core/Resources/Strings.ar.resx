@@ -954,4 +954,8 @@
   <data name="Günlük giriş ve satışları kaydedin. Eksilen ürünleri ve haftalık alım önerisini görün." xml:space="preserve">
     <value>سجّل البضاعة اللي وصلتك واللي بعتها. شوف شو قرب يخلص وقدّيش تحتاج تشتري هالأسبوع.</value>
   </data>
+  <data name="Catalog.Invalid" xml:space="preserve"><value>تحقّق من بيانات الصنف والأسعار ومسار الصورة.</value></data>
+  <data name="Catalog.Code" xml:space="preserve"><value>الباركود أو رمز الصنف مستخدم مسبقاً.</value></data>
+  <data name="Catalog.Cost" xml:space="preserve"><value>يمكن تحديد التكلفة الأولية مرة واحدة فقط.</value></data>
+  <data name="Catalog.Request" xml:space="preserve"><value>تحقّق من معرّف الطلب.</value></data>
 </root>

@@ -954,4 +954,8 @@ Forecast: {0:N2}   •   Weekly average: {1:N2}
   <data name="Günlük giriş ve satışları kaydedin. Eksilen ürünleri ve haftalık alım önerisini görün." xml:space="preserve">
     <value>Record deliveries and sales. Check what’s running low and how much to order this week.</value>
   </data>
+  <data name="Catalog.Invalid" xml:space="preserve"><value>Check product details, prices and image path.</value></data>
+  <data name="Catalog.Code" xml:space="preserve"><value>The barcode or SKU is already in use.</value></data>
+  <data name="Catalog.Cost" xml:space="preserve"><value>Initial cost can only be set once.</value></data>
+  <data name="Catalog.Request" xml:space="preserve"><value>Check the request ID.</value></data>
 </root>

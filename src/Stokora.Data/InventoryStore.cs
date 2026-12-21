@@ -131,7 +131,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
         if (id.HasValue) product.Update(input);
         if (!db.Categories.Any(category => category.Id == product.CategoryId))
             throw new RuleException(Words.Get("Seçilen kategori bulunamadı."), "Kategori");
-        if (db.Products.Any(item => item.Id != id && item.Sku == product.Sku))
+        if (db.Products.Any(item => item.Id != id && (item.Sku == product.Sku || item.Barcode == product.Sku)))
             throw new RuleException(Words.Get("Bu SKU başka bir üründe kullanılıyor."), "SKU");
         if (input.Opening is < 0 or > InventoryRules.MaxQuantity || id.HasValue && input.Opening != 0)
             throw new RuleException(Words.Get("Açılış stoku geçersiz."), "Açılış stoku");
@@ -147,17 +147,20 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
         return product.Id;
     });
 
+    private static bool HasHistory(InventoryDb db, int id) =>
+        db.StockMovements.Any(item => item.ProductId == id) || db.ProductPriceHistory.Any(item => item.ProductId == id);
+
     public bool HasMovements(int id)
     {
         using var db = Open();
-        return db.StockMovements.Any(item => item.ProductId == id);
+        return HasHistory(db, id);
     }
 
     public bool RemoveOrArchive(int id) => Write(db =>
     {
         RequireCatalog();
         var product = FindProduct(db, id);
-        var archived = db.StockMovements.Any(item => item.ProductId == id);
+        var archived = HasHistory(db, id);
         if (archived) product.SetArchived(true);
         else db.Remove(product);
         db.SaveChanges();
@@ -251,7 +254,8 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
     private static IReadOnlyList<CatalogImportRow> ValidateImport(InventoryDb db, IReadOnlyList<CatalogCsvRow> source)
     {
         if (source.Count is < 1 or > 5000) throw new RuleException(Words.Get("Bir aktarımda 1–5.000 ürün olmalıdır."));
-        var taken = db.Products.Select(product => product.Sku).ToHashSet(StringComparer.Ordinal);
+        var taken = db.Products.Select(product => product.Sku)
+            .Union(db.Products.Where(p => p.Barcode != null).Select(p => p.Barcode!)).ToHashSet(StringComparer.Ordinal);
         var repeated = new HashSet<string>(StringComparer.Ordinal);
         var validated = new List<CatalogImportRow>(source.Count);
         foreach (var item in source)
@@ -312,7 +316,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
         }
     }
 
-    private InventoryDb Open()
+    internal InventoryDb Open()
     {
         SessionAccess?.Invoke();
         return new(_options);
@@ -320,7 +324,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
     private static Product FindProduct(InventoryDb db, int id) =>
         db.Products.Find(id) ?? throw new RuleException(Words.Get("Ürün bulunamadı."));
 
-    private T Write<T>(Func<InventoryDb, T> operation)
+    internal T Write<T>(Func<InventoryDb, T> operation)
     {
         using var db = Open();
         db.Database.OpenConnection();

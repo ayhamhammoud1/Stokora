@@ -22,6 +22,18 @@ public sealed class AuthSessionService(string directory) : IAuthSessionService
         };
     }
 
+    // Hold the session stable until the SQLite operation has completed, including its commit.
+    internal async Task<T> InSessionAsync<T>(UserSessionDto expected, Func<InventoryStore,T> operation, CancellationToken token)
+    {
+        await gate.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            var store = OpenCurrentStore(expected);
+            return await Task.Run(() => operation(store), token).ConfigureAwait(false);
+        }
+        finally { gate.Release(); }
+    }
+
     public UserSessionDto? CurrentSession => active?.Session;
 
     public Task<UserSessionDto> RegisterAsync(string username, string password, string fullName,

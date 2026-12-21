@@ -954,4 +954,8 @@ SSA: {0:N2}   •   7 günlük ortalama: {1:N2}
   <data name="Günlük giriş ve satışları kaydedin. Eksilen ürünleri ve haftalık alım önerisini görün." xml:space="preserve">
     <value>Günlük giriş ve satışları kaydedin. Eksilen ürünleri ve haftalık alım önerisini görün.</value>
   </data>
+  <data name="Catalog.Invalid" xml:space="preserve"><value>Ürün bilgilerini, fiyatları ve resim yolunu kontrol edin.</value></data>
+  <data name="Catalog.Code" xml:space="preserve"><value>Barkod veya SKU zaten kullanılıyor.</value></data>
+  <data name="Catalog.Cost" xml:space="preserve"><value>İlk maliyet yalnızca bir kez girilebilir.</value></data>
+  <data name="Catalog.Request" xml:space="preserve"><value>İstek kimliğini kontrol edin.</value></data>
 </root>
