@@ -9,21 +9,20 @@ internal sealed partial class MainForm
     {
         var canRecordMoves = Permissions.CanManageInventory || Permissions.CanSellPos || Permissions.CanProcessReturns;
         var canExport = Permissions.CanExportReports;
-        var root = PageLayout(77, -100);
+        var root = PageLayout(87, -100);
         root.Controls.Add(canRecordMoves
             ? Heading(Words.Get("Stok Hareketleri"), Words.Get("Mal kabul, satış, iade ve sayım kayıtlarını inceleyin."),
                 180, Button(Words.Get("Hareket ekle"), 145, "plus", () => NewMovement(_movementProduct), "primary"))
             : Heading(Words.Get("Stok Hareketleri"), Words.Get("Mal kabul, satış, iade ve sayım kayıtlarını inceleyin.")), 0, 0);
         var card = new Card();
         var rows = Theme.Layout(1, 4);
-        Theme.Rows(rows, 34, 56, 32, -100);
+        Theme.Rows(rows, 38, 60, 45, -100);
         var all = new ProductView(0, Words.Get("Tüm ürünler"), "", 0, "", 0, 0, false, 0, _store.Today);
-        var product = EditDialog.Select(new[] { all }.Concat(_products));
-        product.Format += (_, args) =>
+        var product = EditDialog.Choices(new[] { all }.Concat(_products));
+        product.CustomDisplayText += (_, args) =>
         {
-            if (args.ListItem is ProductView item) args.Value = item.Id == 0 ? item.Name : $"{item.Name} · {item.Sku}";
+            if (args.Value is ProductView item) args.DisplayText = item.Id == 0 ? item.Name : item.ToString();
         };
-        product.FormattingEnabled = true;
         product.Dock = DockStyle.Top;
         product.AccessibleName = Words.Get("Hareket ürün filtresi");
         if (_movementProduct.HasValue) product.SelectedItem = _products.FirstOrDefault(item => item.Id == _movementProduct);
@@ -36,6 +35,7 @@ internal sealed partial class MainForm
             picker.Properties.NullText = "—";
             picker.Properties.AllowNullInput = DevExpress.Utils.DefaultBoolean.True;
             picker.Properties.ShowClear = true;
+            picker.EditValue = null;
             return picker;
         }
         var from = DateFilter(Words.Get("Başlangıç tarihi"));
@@ -98,7 +98,11 @@ internal sealed partial class MainForm
                 var events = _store.Movements(_movementProduct, first, last);
                 visible = type.SelectedIndex > 0 ? events.Where(item => (int)item.Kind == type.SelectedIndex - 1).ToArray() : events;
                 var selectedProduct = _products.FirstOrDefault(item => item.Id == _movementProduct);
-                summary.Text = Words.Format("{0:N0} kayıt", visible.Count) + (selectedProduct is null ? "" : Words.Format("   •   Mevcut stok  {0} adet", Qty(selectedProduct.Balance)));
+                var incoming = visible.Where(m => m.Delta > 0).Sum(m => (long)m.Delta);
+                var outgoing = visible.Where(m => m.Delta < 0).Sum(m => -(long)m.Delta);
+                summary.Text = Words.Format("{0:N0} kayıt", visible.Count)
+                    + "     •     " + Words.Get("Stok girişi") + "   " + Qty(incoming)
+                    + "     •     " + Words.Get("Stok çıkışı") + "   " + Qty(outgoing) + (selectedProduct is null ? "" : Words.Format("   •   Mevcut stok  {0} adet", Qty(selectedProduct.Balance)));
                 summary.ForeColor = Theme.Muted;
             }
             FillMovements(grid, visible);

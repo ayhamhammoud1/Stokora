@@ -14,7 +14,7 @@ internal sealed partial class MainForm
         {
             var source = CatalogCsv.Read(file.FileName);
             var preview = _store.PreviewImport(source);
-            using var dialog = new Form
+            using var dialog = new DevExpress.XtraEditors.XtraForm
             {
                 RightToLeft = Appearance.Direction, RightToLeftLayout = Appearance.Arabic,
                 Text = Words.Get("Ürün aktarım önizlemesi | Stokora"),
@@ -23,9 +23,9 @@ internal sealed partial class MainForm
                 StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false, BackColor = Theme.Surface
             };
             var page = Theme.Layout(1, 4);
-            Theme.Rows(page, 37, 30, -100, 50);
+            Theme.Rows(page, 76, 30, -100, 50);
             page.Padding = new Padding(20);
-            page.Controls.Add(Theme.Label(Words.Get("Ürün aktarım önizlemesi"), 17, true), 0, 0);
+            page.Controls.Add(new Design.WorkspaceBanner(Words.Get("Ürün aktarım önizlemesi"), Path.GetFileName(file.FileName)), 0, 0);
             var errors = preview.Count(row => row.Error is not null);
             var summary = Theme.Label(errors == 0 ? Words.Format("{0:N0} yeni ürün aktarılabilir.", preview.Count) :
                 Words.Format("{0:N0} satırda sorun var. CSV’yi düzeltip tekrar açın.", errors), 10, color: errors > 0 ? Theme.Red : Theme.Muted);
@@ -41,8 +41,8 @@ internal sealed partial class MainForm
             page.Controls.Add(grid, 0, 2);
             var actions = Theme.Flow(reverse: true);
             actions.Padding = new Padding(0, 8, 0, 0);
-            var confirm = new ActionButton(Words.Get("Ürünleri aktar"), 144, "check", "primary") { Enabled = errors == 0 };
-            var cancel = new ActionButton(Words.Get("Vazgeç"), 100) { DialogResult = DialogResult.Cancel };
+            var confirm = new Design.StoreCommand(Words.Get("Ürünleri aktar"), 144, "check", "primary") { Enabled = errors == 0 };
+            var cancel = new Design.StoreCommand(Words.Get("Vazgeç"), 100) { DialogResult = DialogResult.Cancel };
             confirm.Click += (_, _) =>
             {
                 Run(() =>

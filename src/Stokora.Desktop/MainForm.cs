@@ -95,8 +95,8 @@ internal sealed partial class MainForm : Form
         var nav = Theme.Layout(1, menu.Count + 6);
         nav.BackColor = ThemeTokens.SidebarBg;
         nav.Padding = new Padding(padH, 10, padH, 12);
-        var rowHeights = new List<int> { 74, collapsed ? 10 : 24 };
-        for (var i = 0; i < menu.Count; i++) rowHeights.Add(43);
+        var rowHeights = new List<int> { 80, collapsed ? 12 : 32 };
+        for (var i = 0; i < menu.Count; i++) rowHeights.Add(46);
         rowHeights.Add(-100); // spacer
         rowHeights.Add(permissions.CanBackupAndRestore ? 42 : 0);
         rowHeights.Add(44); // switch workspace / demo
@@ -179,7 +179,7 @@ internal sealed partial class MainForm : Form
         else
             Theme.Columns(bar, -100, 195, 222, 42);
 
-        _breadcrumb = Theme.Label("", 10.5f, true, ThemeTokens.TextPrimary);
+        _breadcrumb = Theme.Label("", 13f, true, ThemeTokens.TextPrimary);
         _breadcrumb.Anchor = AnchorStyles.Left;
         _breadcrumb.Dock = DockStyle.Fill;
         _breadcrumb.TextAlign = ContentAlignment.MiddleLeft;
@@ -469,7 +469,7 @@ internal sealed partial class MainForm : Form
             item.Invalidate();
         }
 
-        _breadcrumb.Text = Words.Get("Çalışma alanı   /   ") + PageTitle(page);
+        _breadcrumb.Text = PageTitle(page);
         status.Text = UiCopy.StatusBarSession(session);
 
         content.SuspendLayout();
@@ -492,10 +492,10 @@ internal sealed partial class MainForm : Form
                 Page.Products => Catalog(),
                 Page.Movements => Movements(),
                 Page.Forecast => Forecast(generation),
-                Page.Pos => BuildModulePreviewPage(Page.Pos, "pos", "pos"),
-                Page.Purchases => BuildModulePreviewPage(Page.Purchases, "purchases", "truck"),
-                Page.Finance => BuildModulePreviewPage(Page.Finance, "finance", "wallet"),
-                Page.Settings => BuildModulePreviewPage(Page.Settings, "settings", "settings"),
+                Page.Pos => OperationsPage(MovementKind.Sale),
+                Page.Purchases => OperationsPage(MovementKind.Receipt),
+                Page.Finance => ReportsPage(),
+                Page.Settings => WorkspaceSettings(),
                 _ => throw new ArgumentOutOfRangeException(nameof(page))
             });
         }
@@ -516,41 +516,6 @@ internal sealed partial class MainForm : Form
         _currentScreen = nextScreen;
         content.Controls.Add(nextScreen);
         content.ResumeLayout(true);
-    }
-
-    private Control BuildModulePreviewPage(Page page, string sectionKey, string icon)
-    {
-        var root = PageLayout(76, -100);
-        root.Controls.Add(Heading(PageTitle(page), Session.Store.StoreName), 0, 0);
-
-        var card = new Card { AccentBorder = true, Padding = new Padding(28, 28, 28, 24) };
-        var stack = Theme.Layout(1, 4);
-        Theme.Rows(stack, 56, 36, 74, 46);
-
-        var iconBox = new Badge("", ThemeTokens.Accent, ThemeTokens.AccentSoft)
-        {
-            Width = 52,
-            Height = 46,
-            Anchor = AnchorStyles.Left
-        };
-        iconBox.Paint += (_, e) => IconRegistry.Draw(e.Graphics, icon, 14, 11, 24, ThemeTokens.Accent);
-        stack.Controls.Add(iconBox, 0, 0);
-        stack.Controls.Add(Theme.Label(UiCopy.ModulePreparedTitle(PageTitle(page)), 15f, true), 0, 1);
-
-        var body = Theme.Label(UiCopy.ModulePreparedDescription(sectionKey), 10.5f, color: ThemeTokens.TextMuted);
-        body.AutoSize = false;
-        body.Dock = DockStyle.Fill;
-        stack.Controls.Add(body, 0, 2);
-
-        var actions = Theme.Flow();
-        actions.Controls.Add(Button(UiCopy.ReturnToOverview, 195, "home", () => Display(Page.Overview), "primary"));
-        if (IsPageAllowed(Page.Movements, Permissions))
-            actions.Controls.Add(Button(UiCopy.OpenMovementsShortcut, 195, "swap", () => Display(Page.Movements)));
-        stack.Controls.Add(actions, 0, 3);
-
-        card.Controls.Add(stack);
-        root.Controls.Add(card, 0, 1);
-        return root;
     }
 
     private static string PageTitle(Page page) => page switch
@@ -575,25 +540,12 @@ internal sealed partial class MainForm : Form
         return root;
     }
 
-    private static Control Heading(string title, string subtitle, int actionsWidth = 1, params Control[] actions)
-    {
-        var group = Theme.Layout(2, 1);
-        Theme.Columns(group, -100, actionsWidth);
-        var text = Theme.Layout(1, 2);
-        Theme.Rows(text, 48, -100);
-        text.Controls.Add(Theme.Label(title, 22, true), 0, 0);
-        text.Controls.Add(Theme.Label(subtitle, 10, false, Theme.Muted), 0, 1);
-        group.Controls.Add(text, 0, 0);
-        var buttons = Theme.Flow(reverse: true);
-        buttons.Padding = new Padding(0, 10, 0, 0);
-        foreach (var item in actions) buttons.Controls.Add(item);
-        group.Controls.Add(buttons, 1, 0);
-        return group;
-    }
+    private static Control Heading(string title, string subtitle, int actionsWidth = 1, params Control[] actions) =>
+        new WorkspaceBanner(title, subtitle, false, actions);
 
-    private static ActionButton Button(string title, int width, string icon, Action action, string kind = "secondary")
+    private static StoreCommand Button(string title, int width, string icon, Action action, string kind = "secondary")
     {
-        var button = new ActionButton(title, width, icon, kind);
+        var button = new StoreCommand(title, width, icon, kind);
         button.Click += (_, _) => action();
         return button;
     }

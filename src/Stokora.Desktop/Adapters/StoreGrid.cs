@@ -53,6 +53,9 @@ internal sealed class StoreGrid : GridControl
         style.FocusedRow.ForeColor = Theme.Ink;
         style.SelectedRow.BackColor = Theme.VioletTint;
         style.SelectedRow.ForeColor = Theme.Ink;
+        View.OptionsView.EnableAppearanceEvenRow = true;
+        style.EvenRow.BackColor = Design.ThemeTokens.SurfaceSubtle;
+        style.EvenRow.ForeColor = Theme.Ink;
         View.FocusRectStyle = DrawFocusRectStyle.None;
         View.FocusedRowChanged += (_, _) => SelectionChanged?.Invoke(this, EventArgs.Empty);
         View.DoubleClick += (_, _) =>
@@ -71,6 +74,19 @@ internal sealed class StoreGrid : GridControl
         column.MinWidth = minimum;
         column.OptionsColumn.AllowEdit = false;
         column.OptionsColumn.AllowFocus = true;
+        if (name is "name" or "product")
+            column.AppearanceCell.Font = Theme.Font(9.5f, true);
+        if (name == "quantity")
+        {
+            View.RowCellStyle += (_, args) =>
+            {
+                if (args.Column == column && args.CellValue is long delta && delta != 0)
+                {
+                    args.Appearance.ForeColor = delta > 0 ? Theme.Teal : Theme.Red;
+                    args.Appearance.Font = Theme.Font(10, true);
+                }
+            };
+        }
         if (format is null) return;
         column.DisplayFormat.FormatType = type == typeof(DateTime) ? FormatType.DateTime : FormatType.Numeric;
         column.DisplayFormat.FormatString = format;
@@ -93,7 +109,7 @@ internal sealed class StoreGrid : GridControl
             var badge = new Rectangle(e.Bounds.X + (e.Bounds.Width - width) / 2,
                 e.Bounds.Y + (e.Bounds.Height - height) / 2, width, height);
             var g = e.Graphics;
-            using var background = new SolidBrush(View.IsRowSelected(e.RowHandle) ? Theme.VioletTint : Theme.Surface);
+            using var background = new SolidBrush(View.OptionsSelection.EnableAppearanceFocusedRow && View.IsRowSelected(e.RowHandle) ? Theme.VioletTint : e.Appearance.BackColor);
             g.FillRectangle(background, e.Bounds);
             var state = g.Save();
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;

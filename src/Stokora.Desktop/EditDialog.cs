@@ -1,3 +1,4 @@
+using Stokora.Desktop.Design;
 using ComboBox = System.Windows.Forms.ComboBox;
 using DevExpress.XtraEditors;
 using LookUpColumnInfo = DevExpress.XtraEditors.Controls.LookUpColumnInfo;
@@ -28,20 +29,14 @@ internal sealed class EditDialog : XtraForm
         RightToLeftLayout = Stokora.Desktop.Appearance.Arabic;
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Theme.Surface;
-        ClientSize = new Size(470, 184 + fields * 56);
+        ClientSize = new Size(530, 206 + fields * 62);
         _errors = new ErrorProvider(this) { BlinkStyle = ErrorBlinkStyle.NeverBlink };
         _layout = Theme.Layout(1, fields + 3);
         _layout.Padding = new Padding(24, 20, 24, 16);
         Theme.Columns(_layout, -100);
-        Theme.Rows(_layout, [64, .. Enumerable.Repeat(56, fields), -100, 45]);
+        Theme.Rows(_layout, [82, .. Enumerable.Repeat(62, fields), -100, 45]);
 
-        var header = Theme.Layout(1, 2);
-        Theme.Rows(header, 39, -100);
-        header.Controls.Add(Theme.Label(heading, 15, true), 0, 0);
-        var subtitle = Theme.Label(description, 9, color: Theme.Muted);
-        subtitle.AutoSize = false;
-        subtitle.Dock = DockStyle.Fill;
-        header.Controls.Add(subtitle, 0, 1);
+        var header = new WorkspaceBanner(heading, description);
         _layout.Controls.Add(header, 0, 0);
         _warning = Theme.Label("", 9.5f, true, Theme.Red);
         _warning.AutoSize = false;
@@ -69,11 +64,11 @@ internal sealed class EditDialog : XtraForm
     private void Finish(Action save)
     {
         var buttons = Theme.Flow(reverse: true);
-        var apply = new SimpleButton { Text = Words.Get("Kaydet"), Width = 108, Height = 36 };
+        var apply = new StoreCommand(Words.Get("Kaydet"), 120, "check", "primary");
         apply.Appearance.BackColor = Theme.Primary;
         apply.Appearance.ForeColor = Color.White;
         apply.Appearance.Font = Theme.Font(10, true);
-        var cancel = new SimpleButton { Text = Words.Get("Vazgeç"), Width = 96, Height = 36, DialogResult = DialogResult.Cancel };
+        var cancel = new StoreCommand(Words.Get("Vazgeç"), 100) { DialogResult = DialogResult.Cancel };
         buttons.Controls.Add(apply);
         buttons.Controls.Add(cancel);
         _layout.Controls.Add(buttons, 0, _layout.RowCount - 1);
@@ -189,7 +184,7 @@ internal sealed class EditDialog : XtraForm
         input.Height = 34;
         input.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
         input.Properties.Appearance.Font = Theme.Font(9.5f);
-        input.Properties.Appearance.BackColor = Theme.Surface;
+        input.Properties.Appearance.BackColor = ThemeTokens.SurfaceSubtle;
         input.Properties.Appearance.ForeColor = Theme.Ink;
         input.Properties.Items.AddRange(items.Cast<object>().ToArray());
         if (input.Properties.Items.Count > 0) input.SelectedIndex = 0;
@@ -203,7 +198,7 @@ internal sealed class EditDialog : XtraForm
         input.Properties.AutoHeight = false;
         input.Height = 34;
         input.Properties.Appearance.Font = Theme.Font();
-        input.Properties.Appearance.BackColor = Theme.Surface;
+        input.Properties.Appearance.BackColor = ThemeTokens.SurfaceSubtle;
         input.Properties.Appearance.ForeColor = Theme.Ink;
         return input;
     }

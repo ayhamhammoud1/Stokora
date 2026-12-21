@@ -140,7 +140,7 @@ internal sealed record Appearance(string Language = "ar", bool Dark = false)
 
     private static void Update(Control host, string folder, Action redraw, Appearance next, Control? trigger = null)
     {
-        if (next == Current) return;
+        if (host.IsDisposed || host.Disposing || next == Current) return;
         using var wave = trigger is null || !ThemeTokens.AnimationsEnabled ? null : ThemeWave.Capture(trigger);
         try { Save(folder, next); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -149,7 +149,13 @@ internal sealed record Appearance(string Language = "ar", bool Dark = false)
             MessageBox.Show(host, Words.Get("Tercihler kaydedilemedi."), "Stokora");
             return;
         }
-        if (trigger is null) host.BeginInvoke(redraw);
+        // A role or language change can recreate the toolbar before a queued click finishes.
+        // Dispatch through the UI context, which survives that control's handle.
+        if (trigger is null && SynchronizationContext.Current is WindowsFormsSynchronizationContext ui)
+        {
+            var owner = host.FindForm();
+            ui.Post(_ => { if (owner is { IsDisposed: false, Disposing: false }) redraw(); }, null);
+        }
         else
         {
             redraw();

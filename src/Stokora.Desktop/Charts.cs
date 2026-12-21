@@ -26,7 +26,7 @@ internal sealed class StockChart : ChartControl
         Series.Clear();
         foreach (var data in series)
         {
-            var line = new Series(data.Name, bars ? ViewType.Bar : ViewType.Line)
+            var line = new Series(data.Name, bars && Series.Count == 0 ? ViewType.Bar : ViewType.Line)
             {
                 ArgumentScaleType = ScaleType.Qualitative,
                 LabelsVisibility = DefaultBoolean.False,
@@ -38,12 +38,12 @@ internal sealed class StockChart : ChartControl
                 view.LineStyle.Thickness = 3;
                 view.LineStyle.DashStyle = data.Dashed ? DevExpress.XtraCharts.DashStyle.Dash : DevExpress.XtraCharts.DashStyle.Solid;
                 view.MarkerVisibility = DefaultBoolean.True;
-                view.LineMarkerOptions.Size = 5;
+                view.LineMarkerOptions.Size = bars ? 8 : 5;
             }
             if (line.View is SideBySideBarSeriesView bar)
             {
                 bar.Border.Visibility = DefaultBoolean.False;
-                bar.BarWidth = 0.65;
+                bar.BarWidth = 0.48;
                 bar.FillStyle.FillMode = FillMode.Solid;
             }
             for (int i = 0; i < labels.Length; i++)

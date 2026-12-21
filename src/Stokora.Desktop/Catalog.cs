@@ -6,10 +6,19 @@ namespace Stokora.Desktop;
 
 internal sealed partial class MainForm
 {
+    private void ShowStockReport(IReadOnlyList<ProductView> items)
+    {
+        if (!Permissions.CanExportReports) throw new UnauthorizedAccessException();
+        if (items.Count == 0) throw new RuleException(Words.Get("Bu filtrelerle eşleşen ürün yok."));
+        using var document = new InventoryReport(Session.Store.StoreName, items, _store.Today, _isDemo);
+        using var preview = new ReportPrintTool(document);
+        preview.ShowPreviewDialog();
+    }
+
     private Control Catalog()
     {
         var canManage = Permissions.CanManageCatalogAndPrices;
-        var root = PageLayout(77, 46, -100);
+        var root = PageLayout(87, 49, -100);
         var topAction = canManage
             ? (_categoriesTab
                 ? Button(Words.Get("Kategori ekle"), 142, "plus", () => OpenEditor(EditDialog.Category(_store, null), Words.Get("Kategori kaydedildi.")), "primary")
@@ -45,7 +54,12 @@ internal sealed partial class MainForm
         Theme.Rows(rows, 53, -100, 46);
         var filters = Theme.Layout(4, 1);
         Theme.Columns(filters, -100, 170, 165, 106);
-        var query = EditDialog.Editor("", 100);
+        var query = new DevExpress.XtraEditors.SearchControl { Height = 34, Margin = new Padding(0,4,8,0) };
+        query.Properties.AutoHeight = false;
+        query.Height = 34;
+        query.Properties.Appearance.Font = Theme.Font();
+        query.Properties.Appearance.BackColor = ThemeTokens.SurfaceSubtle;
+        query.Properties.Appearance.ForeColor = Theme.Ink;
         query.Properties.NullValuePrompt = Words.Get("Ürün adı veya SKU ara");
         query.AccessibleName = Words.Get("Ürün adı veya SKU ara");
         query.Dock = DockStyle.Top;
@@ -133,12 +147,7 @@ internal sealed partial class MainForm
         {
             var report = Button(UiCopy.Pick("تقرير المخزون", "Stok raporu", "Stock report"), 145, "file", () => Run(() =>
             {
-                if (!Permissions.CanExportReports) throw new UnauthorizedAccessException();
-                var items = grid.VisibleItems<ProductView>();
-                if (items.Length == 0) throw new RuleException(Words.Get("Bu filtrelerle eşleşen ürün yok."));
-                using var document = new InventoryReport(Session.Store.StoreName, items, _store.Today, _isDemo);
-                using var preview = new ReportPrintTool(document);
-                preview.ShowPreviewDialog();
+                ShowStockReport(grid.VisibleItems<ProductView>());
             }));
             report.Name = "InventoryReport";
             actions.Controls.Add(report);

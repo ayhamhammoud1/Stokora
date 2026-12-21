@@ -91,12 +91,25 @@ html[data-wave="out"]::view-transition-old(root){
 html[data-wave="out"]::view-transition-old(root){ animation-name:wave-out }
 @keyframes wave-in {from{--radius:calc(-3 * var(--band))}to{--radius:var(--reach)}}
 @keyframes wave-out {from{--radius:var(--reach)}to{--radius:calc(-3 * var(--band))}}
+#stk-retail .scene{background:radial-gradient(ellipse at 30% 60%,#a897ff66,transparent 65%),linear-gradient(145deg,#8262e6,#413594);border-radius:22px}
+#stk-retail.night .scene{background:radial-gradient(ellipse at 56% 56%,#4c4098,transparent 68%),linear-gradient(145deg,#282454,#12142e)}
+#stk-retail .scene:after{content:"";position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 18% 90%,transparent 0 30px,#ffffff12 31px,transparent 32px);pointer-events:none}
+#stk-retail .brand-head{display:grid;grid-template-columns:auto 1fr;gap:0 12px;text-align:start;align-self:center;margin-top:8px}
+#stk-retail .logo{grid-row:span 2;width:50px;height:50px;padding:9px;border-radius:15px;background:#ffffff1f;border:1px solid #ffffff55}
+#stk-retail .brand-head small{color:#f1edff;font-size:14px}
+#stk-retail .box,#stk-retail .primary,#stk-retail .demo{border-radius:12px}
+#stk-retail .primary{background:linear-gradient(105deg,#7859da,#5443ba)}
+#stk-retail .demo{background:var(--input);color:var(--accent)}
+#stk-retail .bar{padding-bottom:14px;border-bottom:1px solid var(--line)}
+#stk-retail .registering .bar{padding-bottom:5px}
+#stk-retail .box:focus-within{box-shadow:0 0 0 3px #7862f022;border-color:var(--accent)}
+@media(max-height:630px){#stk-retail .bar{padding-bottom:4px}}
 </style>
 <div class="window">
 <div class="scene" aria-label="حركة المحل">
 <div class="brand-head">
 <svg class="logo" viewBox="0 0 32 32"><path d="M16 2 29 9V23L16 30 3 23V9Z M3 9 16 16 29 9 M16 16V30 M9.5 5.5 22.5 12.5V18"/></svg>
-<strong>Stokora</strong>
+<strong>Stokora</strong><small id="retail-title"></small>
 </div>
 <div class="stage" id="stage">
 <canvas id="classic-canvas" width="1100" height="840" role="img"></canvas>
@@ -186,6 +199,8 @@ let register=false, existing=false, busy=false, seconds=5.8, last=performance.no
 function update(){
  const i=options.lang<0?0:options.lang, rtl=i===0, w=labels[i], x=extra[i];
  document.documentElement.lang=root.lang=languages[i];
+ $("#retail-title").textContent=["إدارة المتجر والمخزون","Mağaza ve stok yönetimi","Store & inventory management"][i];
+ $(".brand-head").dir=i===0?"rtl":"ltr";
  root.classList.toggle("night",options.night);
  $(".login").dir=rtl?"rtl":"ltr";
  $(".scene").setAttribute("aria-label",x[5]);

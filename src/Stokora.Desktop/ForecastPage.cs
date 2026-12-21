@@ -1,3 +1,4 @@
+using Stokora.Desktop.Design;
 using Stokora.Core;
 
 namespace Stokora.Desktop;
@@ -6,7 +7,7 @@ internal sealed partial class MainForm
 {
     private Control Forecast(int generation)
     {
-        var root = PageLayout(77, 59, 14, 105, 12, -62, 12, -38);
+        var root = PageLayout(87, 61, 12, 108, 13, -100);
         root.Controls.Add(Heading(Words.Get("Talep Tahmini"), Words.Get("Gelecek hafta kaç adet almalıyım?")), 0, 0);
         var filter = new Card { Padding = new Padding(14, 10, 12, 8) };
         var filterRow = Theme.Layout(4, 1);
@@ -23,8 +24,8 @@ internal sealed partial class MainForm
         if (!_lastForecastProduct.HasValue && _isDemo && activeProducts.FirstOrDefault(item => item.Sku == "KHV-001") is { } sample)
             product.SelectedItem = sample;
         filterRow.Controls.Add(product, 1, 0);
-        var calculate = new ActionButton(Words.Get("Tahmini hesapla"), 171, "spark", "primary");
-        var validate = new ActionButton(Words.Get("Modeli değerlendir"), 162);
+        var calculate = new StoreCommand(Words.Get("Tahmini hesapla"), 171, "spark", "primary");
+        var validate = new StoreCommand(Words.Get("Modeli değerlendir"), 162);
         filterRow.Controls.Add(calculate, 3, 0);
         filterRow.Controls.Add(validate, 2, 0);
         filter.Controls.Add(filterRow);
@@ -35,7 +36,7 @@ internal sealed partial class MainForm
         root.Controls.Add(metric, 0, 3);
         var plot = new Card { Padding = new Padding(18, 10, 18, 8) };
         var plotRows = Theme.Layout(1, 4);
-        Theme.Rows(plotRows, 30, 23, -100, 42);
+        Theme.Rows(plotRows, 34, 25, -100, 59);
         plotRows.Controls.Add(SectionTitle(Words.Get("Satış ve tahmin")), 0, 0);
         var legend = Theme.Flow();
         legend.Controls.Add(Legend(Words.Get("Gerçek satış"), Theme.Teal));
@@ -48,7 +49,10 @@ internal sealed partial class MainForm
         hint.AutoSize = false;
         plotRows.Controls.Add(hint, 0, 3);
         plot.Controls.Add(plotRows);
-        root.Controls.Add(plot, 0, 5);
+        var panels = Theme.Layout(3, 1);
+        Theme.Columns(panels, -65, 13, -35);
+        panels.Controls.Add(plot, 0, 0);
+        root.Controls.Add(panels, 0, 5);
 
         var tableCard = new Card { Padding = new Padding(18, 10, 18, 8) };
         var tableLayout = Theme.Layout(1, 2);
@@ -61,7 +65,7 @@ internal sealed partial class MainForm
         var details = WithEmpty(grid, 0, Words.Get("Bir ürün seçip tahmini hesaplayın."));
         tableLayout.Controls.Add(details, 0, 1);
         tableCard.Controls.Add(tableLayout);
-        root.Controls.Add(tableCard, 0, 7);
+        panels.Controls.Add(tableCard, 2, 0);
 
         IReadOnlyList<DailyDemand>? currentHistory = null;
         var busy = false;
@@ -71,7 +75,7 @@ internal sealed partial class MainForm
         validate.Click += async (_, _) => await Evaluate();
         product.SelectedIndexChanged += (_, _) => Reset();
         Reset();
-        if (_askAssistant)
+        if (_askAssistant || _isDemo && activeProducts.Length > 0)
         {
             _askAssistant = false;
             BeginInvoke(new Action(() => { if (_screenGeneration == generation && !IsDisposed) calculate.PerformClick(); }));

@@ -92,7 +92,7 @@ internal sealed partial class WelcomeForm : Form
         error.Dock = DockStyle.Fill;
         error.AutoSize = false;
         panel.Controls.Add(error, 0, 7);
-        var submit = new ActionButton(Words.Get(_register ? "Hesap aç" : "Giriş yap"), 180, "right", "primary")
+        var submit = new Design.StoreCommand(Words.Get(_register ? "Hesap aç" : "Giriş yap"), 180, "right", "primary")
         { Name = "Submit", Dock = DockStyle.Fill, Margin = new Padding(0, 1, 0, 3) };
         submit.Click += async (_, _) =>
         {
@@ -116,13 +116,13 @@ internal sealed partial class WelcomeForm : Form
             finally { _busy = false; split.Enabled = true; UseWaitCursor = false; }
         };
         panel.Controls.Add(submit, 0, 8);
-        var toggle = new ActionButton(Words.Get(_register ? "Giriş yap" : "Yeni hesap"), 200, kind: "link")
+        var toggle = new Design.StoreCommand(Words.Get(_register ? "Giriş yap" : "Yeni hesap"), 200, kind: "link")
         { Name = "Toggle", Dock = DockStyle.Fill };
         toggle.Click += (_, _) => { _register = !_register; Redraw(); };
         panel.Controls.Add(toggle, 0, 9);
         card.Controls.Add(panel);
         outer.Controls.Add(card, 0, 1);
-        var demo = new ActionButton(Words.Get("Demoyu aç"), 240, "box") { Name = "Demo", Dock = DockStyle.Fill, Margin = Padding.Empty };
+        var demo = new Design.StoreCommand(Words.Get("Demoyu aç"), 240, "box") { Name = "Demo", Dock = DockStyle.Fill, Margin = Padding.Empty };
         demo.Click += async (_, _) =>
         {
             if (_busy) return;

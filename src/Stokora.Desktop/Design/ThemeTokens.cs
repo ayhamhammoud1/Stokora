@@ -41,9 +41,9 @@ internal static class ThemeTokens
     public static Color SurfaceSubtle => Tone(0xF1F5F9, 0x171F3D);
 
     // Sidebar surfaces (dark indigo in night, deep slate-indigo or crisp dark in day — harmonized across modes)
-    public static Color SidebarBg => Tone(0x141B34, 0x0D1227);
+    public static Color SidebarBg => Tone(0x191936, 0x10132B);
     public static Color SidebarHover => Tone(0x232C4E, 0x1B2344);
-    public static Color SidebarActive => Tone(0x2B2559, 0x261F54);
+    public static Color SidebarActive => Tone(0x5846BA, 0x5541B4);
     public static Color SidebarBorder => Tone(0x252E52, 0x1F284A);
     public static Color SidebarText => Color.FromArgb(248, 250, 252);
     public static Color SidebarMuted => Color.FromArgb(170, 182, 214);

@@ -22,7 +22,7 @@
     <AssemblyName>Stokora</AssemblyName>
     <ApplicationIcon>Stokora.ico</ApplicationIcon>
     <Product>Stokora</Product>
-    <Version>2.0.0-preview.2</Version>
+    <Version>2.0.0-preview.3</Version>
   </PropertyGroup>
   <!-- The WebView2 package adds a WPF reference even in WinForms-only projects. -->
   <Target Name="UseWinFormsWebViewOnly" BeforeTargets="ResolveAssemblyReferences">
