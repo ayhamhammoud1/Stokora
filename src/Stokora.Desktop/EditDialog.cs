@@ -1,9 +1,12 @@
+using ComboBox = System.Windows.Forms.ComboBox;
+using DevExpress.XtraEditors;
+using LookUpColumnInfo = DevExpress.XtraEditors.Controls.LookUpColumnInfo;
 using Stokora.Core;
 using Stokora.Data;
 
 namespace Stokora.Desktop;
 
-internal sealed class EditDialog : Form
+internal sealed class EditDialog : XtraForm
 {
     private readonly TableLayoutPanel _layout;
     private readonly Label _warning;
@@ -21,8 +24,8 @@ internal sealed class EditDialog : Form
         MaximizeBox = false;
         MinimizeBox = false;
         ShowInTaskbar = false;
-        RightToLeft = Appearance.Direction;
-        RightToLeftLayout = Appearance.Arabic;
+        RightToLeft = Stokora.Desktop.Appearance.Direction;
+        RightToLeftLayout = Stokora.Desktop.Appearance.Arabic;
         StartPosition = FormStartPosition.CenterParent;
         BackColor = Theme.Surface;
         ClientSize = new Size(470, 184 + fields * 56);
@@ -66,8 +69,11 @@ internal sealed class EditDialog : Form
     private void Finish(Action save)
     {
         var buttons = Theme.Flow(reverse: true);
-        var apply = new ActionButton(Words.Get("Kaydet"), 105, "check", "primary");
-        var cancel = new ActionButton(Words.Get("Vazgeç"), 96) { DialogResult = DialogResult.Cancel };
+        var apply = new SimpleButton { Text = Words.Get("Kaydet"), Width = 108, Height = 36 };
+        apply.Appearance.BackColor = Theme.Primary;
+        apply.Appearance.ForeColor = Color.White;
+        apply.Appearance.Font = Theme.Font(10, true);
+        var cancel = new SimpleButton { Text = Words.Get("Vazgeç"), Width = 96, Height = 36, DialogResult = DialogResult.Cancel };
         buttons.Controls.Add(apply);
         buttons.Controls.Add(cancel);
         _layout.Controls.Add(buttons, 0, _layout.RowCount - 1);
@@ -106,7 +112,7 @@ internal sealed class EditDialog : Form
     {
         var dialog = new EditDialog(category is null ? Words.Get("Yeni kategori") : Words.Get("Kategoriyi düzenle"),
             Words.Get("Ürünleri aynı stok grubu altında toplayın."), 1);
-        var name = TextInput(category?.Name ?? "", 60);
+        var name = Editor(category?.Name ?? "", 60);
         dialog.Add(Words.Get("Kategori adı"), name);
         dialog.Finish(() => store.SaveCategory(category?.Id, name.Text == category?.Name ? original ?? name.Text : name.Text));
         return dialog;
@@ -116,11 +122,18 @@ internal sealed class EditDialog : Form
     {
         var dialog = new EditDialog(product is null ? Words.Get("Yeni ürün") : Words.Get("Ürünü düzenle"),
             Words.Get("Ürün kimliği, kategori ve stok eşikleri."), product is null ? 6 : 5);
-        var name = TextInput(product?.Name ?? "", 100);
-        var sku = TextInput(product?.Sku ?? "", 48);
-        var category = Select(categories);
-        if (product is not null)
-            category.SelectedItem = categories.FirstOrDefault(item => item.Id == product.CategoryId);
+        var name = Editor(product?.Name ?? "", 100);
+        var sku = Editor(product?.Sku ?? "", 48);
+        var category = new LookUpEdit();
+        category.Properties.AutoHeight = false;
+        category.Properties.DataSource = categories.ToArray();
+        category.Properties.DisplayMember = nameof(CategoryView.Name);
+        category.Properties.ValueMember = nameof(CategoryView.Id);
+        category.Properties.Columns.Add(new LookUpColumnInfo(nameof(CategoryView.Name), Words.Get("Kategori")));
+        category.Properties.ShowHeader = false;
+        category.Properties.ShowFooter = false;
+        category.Properties.NullText = Words.Get("Kategori");
+        category.EditValue = product?.CategoryId ?? categories.FirstOrDefault()?.Id;
         var limit = Number(product?.LowLimit ?? 5);
         var safety = Number(product?.SafetyStock ?? 0);
         dialog.Add(Words.Get("Ürün adı"), name);
@@ -128,14 +141,14 @@ internal sealed class EditDialog : Form
         dialog.Add(Words.Get("Kategori"), category);
         dialog.Add(Words.Get("Alt sınır"), limit);
         dialog.Add(Words.Get("Güvenlik stoku"), safety);
-        NumericUpDown? opening = null;
+        SpinEdit? opening = null;
         if (product is null)
         {
             opening = Number(0);
             dialog.Add(Words.Get("Açılış stoku"), opening);
         }
         dialog.Finish(() => store.SaveProduct(product?.Id, new ProductInput(name.Text == product?.Name ? original ?? name.Text : name.Text, sku.Text,
-            (category.SelectedItem as CategoryView)?.Id ?? 0, (int)limit.Value, (int)safety.Value, (int)(opening?.Value ?? 0))));
+            category.EditValue as int? ?? 0, (int)limit.Value, (int)safety.Value, (int)(opening?.Value ?? 0))));
         return dialog;
     }
 
@@ -143,18 +156,21 @@ internal sealed class EditDialog : Form
     {
         var request = Guid.NewGuid();
         var dialog = new EditDialog(Words.Get("Yeni stok hareketi"), Words.Get("Mal kabul, satış, iade veya sayım düzeltmesi kaydedin."), 5);
-        var product = Select(products.Where(item => !item.Archived).ToArray());
+        var product = Choices(products.Where(item => !item.Archived).ToArray());
         if (initial.HasValue && products.FirstOrDefault(item => item.Id == initial && !item.Archived) is { } selected)
             product.SelectedItem = selected;
         var kinds = Enum.GetValues<MovementKind>().Where(store.Allows).ToArray();
         if (kinds.Length == 0 || (preferred.HasValue && !kinds.Contains(preferred.Value)))
             throw new UnauthorizedAccessException();
-        var kind = Select(kinds.Select(item => InventoryRules.MovementLabel(item)).ToArray());
+        var kind = Choices(kinds.Select(item => InventoryRules.MovementLabel(item)).ToArray());
         if (preferred.HasValue) kind.SelectedIndex = Array.IndexOf(kinds, preferred.Value);
         var quantity = Number(1);
-        var date = DayPicker(store.Today);
-        date.MaxDate = date.Value;
-        var note = TextInput("", 240);
+        var date = new DateEdit { DateTime = store.Today.ToDateTime(TimeOnly.MinValue) };
+        date.Properties.MaxValue = date.DateTime;
+        date.Properties.AutoHeight = false;
+        date.Properties.AllowNullInput = DevExpress.Utils.DefaultBoolean.False;
+        date.Properties.ShowClear = false;
+        var note = Editor("", 240);
         dialog.Add(Words.Get("Ürün"), product);
         dialog.Add(Words.Get("Hareket türü"), kind);
         dialog.Add(Words.Get("Adet"), quantity);
@@ -162,8 +178,34 @@ internal sealed class EditDialog : Form
         dialog.Add(Words.Get("İşlem notu"), note);
         dialog.Finish(() => store.Record(new MovementInput(
             (product.SelectedItem as ProductView)?.Id ?? throw new RuleException(Words.Get("Bir ürün seçin."), Words.Get("Ürün")),
-            kinds[kind.SelectedIndex], (int)quantity.Value, DateOnly.FromDateTime(date.Value), note.Text, request)));
+            kinds[kind.SelectedIndex], (int)quantity.Value, DateOnly.FromDateTime(date.DateTime), note.Text, request)));
         return dialog;
+    }
+
+    internal static ComboBoxEdit Choices<T>(IEnumerable<T> items) where T : notnull
+    {
+        var input = new ComboBoxEdit { Margin = new Padding(0, 4, 8, 0) };
+        input.Properties.AutoHeight = false;
+        input.Height = 34;
+        input.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
+        input.Properties.Appearance.Font = Theme.Font(9.5f);
+        input.Properties.Appearance.BackColor = Theme.Surface;
+        input.Properties.Appearance.ForeColor = Theme.Ink;
+        input.Properties.Items.AddRange(items.Cast<object>().ToArray());
+        if (input.Properties.Items.Count > 0) input.SelectedIndex = 0;
+        return input;
+    }
+
+    internal static TextEdit Editor(string text, int length)
+    {
+        var input = new TextEdit { Text = text, Margin = new Padding(0, 4, 8, 0), Height = 32 };
+        input.Properties.MaxLength = length;
+        input.Properties.AutoHeight = false;
+        input.Height = 34;
+        input.Properties.Appearance.Font = Theme.Font();
+        input.Properties.Appearance.BackColor = Theme.Surface;
+        input.Properties.Appearance.ForeColor = Theme.Ink;
+        return input;
     }
 
     public static TextBox TextInput(string value, int length) => new()
@@ -179,7 +221,7 @@ internal sealed class EditDialog : Form
             ForeColor = Theme.Ink, BackColor = Theme.Surface, FlatStyle = FlatStyle.Flat, DropDownStyle = ComboBoxStyle.DropDownList, Font = Theme.Font(10),
             Margin = new Padding(0, 5, 8, 0), IntegralHeight = false, MaxDropDownItems = 12
         };
-        input.DrawMode = DrawMode.OwnerDrawFixed;
+        input.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
         input.ItemHeight = input.Font.Height + 4;
         input.DrawItem += (_, args) =>
         {
@@ -189,7 +231,7 @@ internal sealed class EditDialog : Form
             args.Graphics.FillRectangle(fill, args.Bounds);
             var bounds = Rectangle.Inflate(args.Bounds, -3, 0);
             Theme.Text(args.Graphics, input.GetItemText(input.Items[args.Index]) ?? "", input.Font, bounds, Theme.Ink,
-                Appearance.Arabic ? TextFormatFlags.Right : TextFormatFlags.Left);
+                Stokora.Desktop.Appearance.Arabic ? TextFormatFlags.Right : TextFormatFlags.Left);
         };
         input.Items.AddRange(items.Cast<object>().ToArray());
         if (input.Items.Count > 0) input.SelectedIndex = 0;
@@ -202,11 +244,18 @@ internal sealed class EditDialog : Form
         CustomFormat = "dd.MM.yyyy", Font = Theme.Font(10), Margin = new Padding(0, 5, 8, 0)
     };
 
-    private static NumericUpDown Number(int value) => new()
+    private static SpinEdit Number(int value)
     {
-        ForeColor = Theme.Ink, BackColor = Theme.Surface, Font = Theme.Font(10.5f), Minimum = 0, Maximum = InventoryRules.MaxQuantity,
-        Value = value, ThousandsSeparator = true, TextAlign = HorizontalAlignment.Left
-    };
+        var input = new SpinEdit();
+        input.Properties.AutoHeight = false;
+        input.Properties.IsFloatValue = false;
+        input.Properties.MinValue = 0;
+        input.Properties.MaxValue = InventoryRules.MaxQuantity;
+        input.Properties.AllowNullInput = DevExpress.Utils.DefaultBoolean.False;
+        input.Properties.Appearance.Font = Theme.Font(10);
+        input.Value = value;
+        return input;
+    }
 
     protected override void Dispose(bool disposing) { if (disposing) _errors.Dispose(); base.Dispose(disposing); }
 }

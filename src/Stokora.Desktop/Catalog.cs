@@ -1,4 +1,6 @@
 using Stokora.Core;
+using DevExpress.XtraReports.UI;
+using Stokora.Desktop.Design;
 
 namespace Stokora.Desktop;
 
@@ -43,15 +45,15 @@ internal sealed partial class MainForm
         Theme.Rows(rows, 53, -100, 46);
         var filters = Theme.Layout(4, 1);
         Theme.Columns(filters, -100, 170, 165, 106);
-        var query = EditDialog.TextInput("", 100);
-        query.PlaceholderText = Words.Get("Ürün adı veya SKU ara");
+        var query = EditDialog.Editor("", 100);
+        query.Properties.NullValuePrompt = Words.Get("Ürün adı veya SKU ara");
         query.AccessibleName = Words.Get("Ürün adı veya SKU ara");
         query.Dock = DockStyle.Top;
         var all = new CategoryView(0, Words.Get("Tüm kategoriler"), 0);
-        var category = EditDialog.Select(new[] { all }.Concat(_categories));
+        var category = EditDialog.Choices(new[] { all }.Concat(_categories));
         category.AccessibleName = Words.Get("Kategori filtresi");
         category.Dock = DockStyle.Top;
-        var stock = EditDialog.Select(new[] { Words.Get("Aktif ürünler"), Words.Get("Düşük stok"), Words.Get("Arşiv"), Words.Get("Tüm durumlar") });
+        var stock = EditDialog.Choices(new[] { Words.Get("Aktif ürünler"), Words.Get("Düşük stok"), Words.Get("Arşiv"), Words.Get("Tüm durumlar") });
         stock.AccessibleName = Words.Get("Stok durumu filtresi");
         stock.Dock = DockStyle.Top;
         stock.SelectedIndex = _lowOnly ? 1 : 0;
@@ -73,7 +75,7 @@ internal sealed partial class MainForm
         Column(grid, "limit", Words.Get("ALT SINIR"), 10, 70, number: true);
         Column(grid, "safety", Words.Get("GÜVENLİK"), 10, 75, number: true);
         Column(grid, "status", Words.Get("DURUM"), 14, 86);
-        Pill(grid, "status", value => value switch
+        grid.Tint("status", value => value switch
         {
             var status when status == Words.Get("Tükendi") => (Theme.Red, Theme.RedTint),
             var status when status == Words.Get("Düşük stok") => (Theme.Amber, Theme.AmberTint),
@@ -85,7 +87,7 @@ internal sealed partial class MainForm
 
         var actions = Theme.Flow();
         actions.Padding = new Padding(0, 8, 0, 0);
-        ProductView? Selected() => grid.SelectedRows.Count > 0 ? grid.SelectedRows[0].Tag as ProductView : null;
+        ProductView? Selected() => grid.Selected<ProductView>();
         var canManageCatalog = Permissions.CanManageCatalogAndPrices;
         var canRecordMoves = Permissions.CanManageInventory || Permissions.CanSellPos || Permissions.CanProcessReturns;
         var canViewMoves = IsPageAllowed(Page.Movements, Permissions);
@@ -127,9 +129,24 @@ internal sealed partial class MainForm
         if (canRecordMoves) actions.Controls.Add(movement);
         if (canViewMoves) actions.Controls.Add(history);
         if (canManageCatalog) actions.Controls.Add(archive);
+        if (Permissions.CanExportReports)
+        {
+            var report = Button(UiCopy.Pick("تقرير المخزون", "Stok raporu", "Stock report"), 145, "file", () => Run(() =>
+            {
+                if (!Permissions.CanExportReports) throw new UnauthorizedAccessException();
+                var items = grid.VisibleItems<ProductView>();
+                if (items.Length == 0) throw new RuleException(Words.Get("Bu filtrelerle eşleşen ürün yok."));
+                using var document = new InventoryReport(Session.Store.StoreName, items, _store.Today, _isDemo);
+                using var preview = new ReportPrintTool(document);
+                preview.ShowPreviewDialog();
+            }));
+            report.Name = "InventoryReport";
+            actions.Controls.Add(report);
+        }
         rows.Controls.Add(actions, 0, 2);
-        grid.CellDoubleClick += (_, args) => { if (args.RowIndex >= 0 && canManageCatalog) Edit(); };
+        grid.RowActivated += (_, _) => { if (canManageCatalog) Edit(); };
         grid.SelectionChanged += (_, _) => SetActions();
+        grid.View.ColumnFilterChanged += (_, _) => count.Text = Words.Format("{0:N0} ürün", grid.View.DataRowCount);
         query.TextChanged += (_, _) => Filter();
         category.SelectedIndexChanged += (_, _) => Filter();
         stock.SelectedIndexChanged += (_, _) => { _lowOnly = stock.SelectedIndex == 1; Filter(); };
@@ -148,13 +165,10 @@ internal sealed partial class MainForm
                 {
                     0 => !item.Archived, 1 => !item.Archived && item.IsLow, 2 => item.Archived, _ => true
                 })).ToArray();
-            grid.Rows.Clear();
-            foreach (var item in visible)
-                grid.Rows[grid.Rows.Add(item.Name, item.Sku, item.Category, item.Balance, (long)item.LowLimit,
-                    (long)item.SafetyStock, item.Archived ? Words.Get("Arşiv") : item.Balance == 0 ? Words.Get("Tükendi") : item.IsLow ? Words.Get("Düşük stok") : Words.Get("Yeterli"))].Tag = item;
-            count.Text = Words.Format("{0:N0} ürün", visible.Length);
+            grid.LoadRows(visible, item => [item.Name, item.Sku, item.Category, item.Balance, (long)item.LowLimit,
+                    (long)item.SafetyStock, item.Archived ? Words.Get("Arşiv") : item.Balance == 0 ? Words.Get("Tükendi") : item.IsLow ? Words.Get("Düşük stok") : Words.Get("Yeterli")]);
+            count.Text = Words.Format("{0:N0} ürün", string.IsNullOrEmpty(grid.View.ActiveFilterString) ? visible.Length : grid.View.DataRowCount);
             UpdateEmpty(table, grid);
-            if (grid.Rows.Count > 0) grid.Rows[0].Selected = true;
             SetActions();
         }
 
@@ -180,10 +194,9 @@ internal sealed partial class MainForm
         grid.AccessibleName = Words.Get("Kategoriler tablosu");
         Column(grid, "name", Words.Get("KATEGORİ ADI"), 65);
         Column(grid, "products", Words.Get("BAĞLI ÜRÜNLER"), 35, number: true);
-        foreach (var category in _categories)
-            grid.Rows[grid.Rows.Add(category.Name, (long)category.ProductCount)].Tag = category;
+        grid.LoadRows(_categories, category => [category.Name, (long)category.ProductCount]);
         rows.Controls.Add(WithEmpty(grid, _categories.Count, Words.Get("Henüz kategori oluşturulmadı.")), 0, 1);
-        CategoryView? Selected() => grid.SelectedRows.Count > 0 ? grid.SelectedRows[0].Tag as CategoryView : null;
+        CategoryView? Selected() => grid.Selected<CategoryView>();
         var canManage = Permissions.CanManageCatalogAndPrices;
         void Edit()
         {
@@ -204,9 +217,8 @@ internal sealed partial class MainForm
         }));
         if (canManage) actions.Controls.AddRange([edit, delete]);
         rows.Controls.Add(actions, 0, 2);
-        grid.CellDoubleClick += (_, args) => { if (args.RowIndex >= 0 && canManage) Edit(); };
+        grid.RowActivated += (_, _) => { if (canManage) Edit(); };
         grid.SelectionChanged += (_, _) => edit.Enabled = delete.Enabled = canManage && Selected() is not null;
-        if (grid.Rows.Count > 0) grid.Rows[0].Selected = true;
         edit.Enabled = delete.Enabled = canManage && Selected() is not null;
         card.Controls.Add(rows);
         return card;

@@ -1,3 +1,4 @@
+global using System.IO;
 using Stokora.Core;
 using Stokora.Data;
 using Stokora.Desktop.Design;
@@ -21,7 +22,7 @@ internal static class Program
 
             var folder = dataOption >= 0
                 ? Path.GetFullPath(args[dataOption + 1])
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora-V2-Preview");
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora-DX-Evaluation");
 
             Diagnostics.Folder = folder;
             ThemeTokens.Configure(lightweight);

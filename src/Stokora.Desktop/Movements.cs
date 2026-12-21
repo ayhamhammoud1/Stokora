@@ -16,7 +16,7 @@ internal sealed partial class MainForm
             : Heading(Words.Get("Stok Hareketleri"), Words.Get("Mal kabul, satış, iade ve sayım kayıtlarını inceleyin.")), 0, 0);
         var card = new Card();
         var rows = Theme.Layout(1, 4);
-        Theme.Rows(rows, 34, 48, 32, -100);
+        Theme.Rows(rows, 34, 56, 32, -100);
         var all = new ProductView(0, Words.Get("Tüm ürünler"), "", 0, "", 0, 0, false, 0, _store.Today);
         var product = EditDialog.Select(new[] { all }.Concat(_products));
         product.Format += (_, args) =>
@@ -28,23 +28,26 @@ internal sealed partial class MainForm
         product.AccessibleName = Words.Get("Hareket ürün filtresi");
         if (_movementProduct.HasValue) product.SelectedItem = _products.FirstOrDefault(item => item.Id == _movementProduct);
 
-        var from = EditDialog.DayPicker(_store.Today.AddDays(-30));
-        from.Dock = DockStyle.Top;
-        from.ShowCheckBox = true;
-        from.Checked = false;
-        from.AccessibleName = Words.Get("Başlangıç tarihi");
-        var through = EditDialog.DayPicker(_store.Today);
-        through.Dock = DockStyle.Top;
-        through.ShowCheckBox = true;
-        through.Checked = false;
-        through.AccessibleName = Words.Get("Bitiş tarihi");
+        static DevExpress.XtraEditors.DateEdit DateFilter(string caption)
+        {
+            var picker = new DevExpress.XtraEditors.DateEdit { AccessibleName = caption, Dock = DockStyle.Top };
+            picker.Properties.AutoHeight = false;
+            picker.Height = 34;
+            picker.Properties.NullText = "—";
+            picker.Properties.AllowNullInput = DevExpress.Utils.DefaultBoolean.True;
+            picker.Properties.ShowClear = true;
+            return picker;
+        }
+        var from = DateFilter(Words.Get("Başlangıç tarihi"));
+        var through = DateFilter(Words.Get("Bitiş tarihi"));
         var movementTypes = new[] { Words.Get("Tüm hareketler") }.Concat(Enum.GetValues<MovementKind>()
             .Select(InventoryRules.MovementLabel)).ToArray();
-        var type = EditDialog.Select(movementTypes);
+        var type = EditDialog.Choices(movementTypes);
         type.Dock = DockStyle.Top;
         type.AccessibleName = Words.Get("Hareket türü filtresi");
         IReadOnlyList<MovementView> visible = [];
-        var export = Button(Words.Get("CSV aktar"), 106, "file", () => Run(() => Export(visible)));
+        var grid = MovementGrid();
+        var export = Button(Words.Get("CSV aktar"), 106, "file", () => Run(() => Export(grid.VisibleItems<MovementView>())));
         export.Visible = canExport;
         rows.Controls.Add(SectionTitle(Words.Get("Hareket kayıtları"), canExport ? export : null), 0, 0);
         var filters = Theme.Layout(4, 2);
@@ -59,13 +62,12 @@ internal sealed partial class MainForm
         summary.Dock = DockStyle.Fill;
         summary.TextAlign = ContentAlignment.MiddleLeft;
         rows.Controls.Add(summary, 0, 2);
-        var grid = MovementGrid();
         var table = WithEmpty(grid, 0, Words.Get("Seçilen filtrelerde stok hareketi bulunamadı."));
         rows.Controls.Add(table, 0, 3);
 
         product.SelectedIndexChanged += (_, _) => Run(Filter);
-        from.ValueChanged += (_, _) => Run(Filter);
-        through.ValueChanged += (_, _) => Run(Filter);
+        from.EditValueChanged += (_, _) => Run(Filter);
+        through.EditValueChanged += (_, _) => Run(Filter);
         type.SelectedIndexChanged += (_, _) => Run(Filter);
         Filter();
         card.Controls.Add(rows);
@@ -83,8 +85,8 @@ internal sealed partial class MainForm
         {
             var selected = (product.SelectedItem as ProductView)?.Id;
             _movementProduct = selected > 0 ? selected : null;
-            DateOnly? first = from.Checked ? DateOnly.FromDateTime(from.Value) : null;
-            DateOnly? last = through.Checked ? DateOnly.FromDateTime(through.Value) : null;
+            DateOnly? first = from.EditValue is DateTime start ? DateOnly.FromDateTime(start) : null;
+            DateOnly? last = through.EditValue is DateTime end ? DateOnly.FromDateTime(end) : null;
             if (first.HasValue && last.HasValue && first.Value > last.Value)
             {
                 visible = [];

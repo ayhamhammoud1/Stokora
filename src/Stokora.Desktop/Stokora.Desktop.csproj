@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="DevExpress.Win.Grid" Version="26.1.7" />
+    <PackageReference Include="DevExpress.Win.Charts" Version="26.1.7" />
+    <PackageReference Include="DevExpress.Win.Reporting" Version="26.1.7" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <EmbeddedResource Include="Login.html" LogicalName="Stokora.Login.html" />
     <EmbeddedResource Include="ClassicShop.js" LogicalName="Stokora.ClassicShop.js" />
@@ -19,7 +22,7 @@
     <AssemblyName>Stokora</AssemblyName>
     <ApplicationIcon>Stokora.ico</ApplicationIcon>
     <Product>Stokora</Product>
-    <Version>2.0.0-preview.1</Version>
+    <Version>2.0.0-preview.2</Version>
   </PropertyGroup>
   <!-- The WebView2 package adds a WPF reference even in WinForms-only projects. -->
   <Target Name="UseWinFormsWebViewOnly" BeforeTargets="ResolveAssemblyReferences">

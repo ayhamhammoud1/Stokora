@@ -1,9 +1,7 @@
 namespace Stokora.Desktop.Adapters;
 
 /// <summary>
-/// UI toolkit abstraction layer isolating desktop screens from WinForms concrete controls
-/// so DevExpress controls (GridControl, ChartControl, TextEdit, LookUpEdit, DateEdit, SimpleButton,
-/// AccordionControl, XtraForm, XtraReports) can replace them cleanly later.
+/// Shared desktop contracts. StoreGrid, StockChart and InventoryReport use DevExpress locally.
 /// </summary>
 internal interface IStokoraFormHost
 {

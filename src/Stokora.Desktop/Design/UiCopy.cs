@@ -89,6 +89,7 @@ internal static class UiCopy
     public static string ReturnToOverview => Pick("العودة إلى لوحة التحكم", "Genel Bakışa Dön", "Back to Overview");
     public static string OpenMovementsShortcut => Pick("فتح حركات المخزون", "Stok Hareketlerini Aç", "Open Stock Movements");
     public static string StatusBarSession(UserSessionDto session) =>
-        $"{session.Store.StoreName}  •  {session.FullName} ({RoleLabel(session.Role)})  •  " +
-        (session.IsDemo ? Words.Get("Sentetik demo verisi   •   Yerel veritabanı") : Words.Get("Mağaza çalışma alanı   •   Yerel veritabanı"));
+        session.IsDemo
+            ? $"{RoleLabel(session.Role)}  •  {Words.Get("Sentetik demo verisi   •   Yerel veritabanı")}"
+            : $"{session.Store.StoreName}  •  {session.FullName} ({RoleLabel(session.Role)})  •  {Words.Get("Mağaza çalışma alanı   •   Yerel veritabanı")}";
 }

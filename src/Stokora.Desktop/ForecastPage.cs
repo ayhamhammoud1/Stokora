@@ -15,7 +15,7 @@ internal sealed partial class MainForm
         prompt.Anchor = AnchorStyles.Left;
         filterRow.Controls.Add(prompt, 0, 0);
         var activeProducts = _products.Where(item => !item.Archived).OrderBy(item => item.Sku).ToArray();
-        var product = EditDialog.Select(activeProducts);
+        var product = EditDialog.Choices(activeProducts);
         product.AccessibleName = Words.Get("Tahmin ürünü");
         product.Dock = DockStyle.Top;
         if (_lastForecastProduct.HasValue && activeProducts.FirstOrDefault(item => item.Id == _lastForecastProduct) is { } last)
@@ -58,10 +58,6 @@ internal sealed partial class MainForm
         grid.AccessibleName = Words.Get("Günlük talep tahminleri tablosu");
         Column(grid, "day", Words.Get("TAHMİN TARİHİ"), 55);
         Column(grid, "units", Words.Get("BEKLENEN ADET"), 45);
-        grid.Columns["day"]!.ValueType = typeof(DateOnly);
-        grid.Columns["day"]!.DefaultCellStyle.Format = "dd MMMM, dddd";
-        grid.Columns["units"]!.ValueType = typeof(double);
-        grid.Columns["units"]!.DefaultCellStyle.Format = "N1";
         var details = WithEmpty(grid, 0, Words.Get("Bir ürün seçip tahmini hesaplayın."));
         tableLayout.Controls.Add(details, 0, 1);
         tableCard.Controls.Add(tableLayout);
@@ -70,6 +66,7 @@ internal sealed partial class MainForm
         IReadOnlyList<DailyDemand>? currentHistory = null;
         var busy = false;
         var store = _store;
+        calculate.Name = "CalculateForecast";
         calculate.Click += async (_, _) => await Estimate();
         validate.Click += async (_, _) => await Evaluate();
         product.SelectedIndexChanged += (_, _) => Reset();
@@ -101,7 +98,7 @@ internal sealed partial class MainForm
             _lastForecastProduct = selected?.Id;
             currentHistory = null;
             DrawMetrics(selected, null);
-            grid.Rows.Clear();
+            grid.ClearRows();
             chart.Set([], []);
             hint.Text = Words.Get("Satışta geçen son 42 kesintisiz gün gerekir. Boşluklar satış sıfırı olarak sayılmaz.");
             Empty(selected is null ? Words.Get("Tahmin için önce aktif bir ürün oluşturun.") : Words.Get("Bir ürün seçip tahmini hesaplayın."));
@@ -121,7 +118,7 @@ internal sealed partial class MainForm
             busy = true;
             product.Enabled = calculate.Enabled = validate.Enabled = false;
             hint.Text = Words.Get("Satış geçmişi okunuyor ve yerel model hesaplanıyor…");
-            grid.Rows.Clear();
+            grid.ClearRows();
             Empty(Words.Get("Tahmin hesaplanıyor…"));
             try
             {
@@ -145,8 +142,7 @@ internal sealed partial class MainForm
                     new PlotSeries(Words.Get("Gerçek satış"), Theme.Teal, historyValues),
                     new PlotSeries(Words.Get("Tahmin"), Theme.Primary, futureValues, Dashed: true)
                 ], separateAt: result.Available ? past.Length : -1);
-                foreach (var day in result.Future) grid.Rows.Add(day.Day, (double)day.Units!.Value);
-                grid.ClearSelection();
+                grid.LoadRows(result.Future, day => [day.Day.ToDateTime(TimeOnly.MinValue), (double)day.Units!.Value]);
                 hint.Text = result.Available
                     ? Words.Format("{0} için tahmini talep {1:N1} adet. Stok {2:N0}, güvenlik stoku {3:N0}. Önerilen alım {4:N0} adet.", selected.Name, result.Demand, selected.Balance, selected.SafetyStock, result.Suggested)
                     : Words.Format("{0} güvenilir gün var. En az {1} kesintisiz gün gerekir.", result.TrainingDays, ForecastService.MinimumDays);

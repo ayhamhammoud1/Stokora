@@ -37,8 +37,7 @@ internal sealed partial class MainForm
             Column(grid, "name", Words.Get("Header.ÜRÜN"), 23, 104);
             Column(grid, "category", Words.Get("KATEGORİ"), 19, 86);
             Column(grid, "state", Words.Get("SONUÇ"), 33, 115);
-            foreach (var row in preview)
-                grid.Rows.Add(row.Line, row.Product?.Sku ?? "", row.Product?.Name ?? "", row.Category, row.Error ?? Words.Get("Hazır"));
+            grid.LoadRows(preview, row => [row.Line, row.Product?.Sku ?? "", row.Product?.Name ?? "", row.Category, row.Error ?? Words.Get("Hazır")]);
             page.Controls.Add(grid, 0, 2);
             var actions = Theme.Flow(reverse: true);
             actions.Padding = new Padding(0, 8, 0, 0);
