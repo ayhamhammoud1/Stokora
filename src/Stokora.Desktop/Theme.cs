@@ -142,7 +142,13 @@ internal sealed class ActionButton : Button
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var scale = DeviceDpi / 96f;
         var bounds = new RectangleF(.5f, .5f, Width - 1, Height - 1);
-        var (background, foreground) = _kind switch
+        var kind = Name switch
+        {
+            "Day" => Appearance.Current.Dark ? "secondary" : "primary",
+            "Night" => Appearance.Current.Dark ? "primary" : "secondary",
+            _ => _kind
+        };
+        var (background, foreground) = kind switch
         {
             "nav" => (Selected ? ThemeTokens.SidebarActive : _hover ? ThemeTokens.SidebarHover : ThemeTokens.SidebarBg,
                 Selected ? Color.White : _hover ? ThemeTokens.SidebarText : ThemeTokens.SidebarMuted),
@@ -156,7 +162,7 @@ internal sealed class ActionButton : Button
         if (!Enabled) (background, foreground) = (ThemeTokens.SurfaceSubtle, ThemeTokens.TextSoft);
         Theme.Fill(g, bounds, 9 * scale, background);
 
-        if (_kind == "secondary" || (_kind == "nav" && Selected) || (Focused && ShowFocusCues))
+        if (kind == "secondary" || (_kind == "nav" && Selected) || (Focused && ShowFocusCues))
         {
             using var shape = Theme.Rounded(bounds, 9 * scale);
             var borderColor = Focused ? ThemeTokens.Accent : (_kind == "nav" && Selected) ? ThemeTokens.BorderAccent : ThemeTokens.Border;
@@ -305,8 +311,8 @@ internal sealed class MetricCard : Control
         var spacious = Width >= 185 * s;
         if (spacious)
         {
-            Theme.Fill(g, new RectangleF(Appearance.Arabic ? 18 * s : Width - 54 * s, 16 * s, 36 * s, 36 * s), 9 * s, _tint);
-            Theme.Glyph(g, _icon, Appearance.Arabic ? 27 * s : Width - 45 * s, 25 * s, 18 * s, _tone);
+            Theme.Fill(g, new RectangleF(Appearance.Arabic ? 18 * s : Width - 54 * s, 16 * s, 36 * s, 36 * s), 9 * s, ThemeTokens.Resolve(_tint));
+            Theme.Glyph(g, _icon, Appearance.Arabic ? 27 * s : Width - 45 * s, 25 * s, 18 * s, ThemeTokens.Resolve(_tone));
         }
         Write(_label, spacious ? 10 : 9.25f, true, ThemeTokens.TextMuted, 19, 20, spacious ? 59 : 9);
         Write(_shownValue, 22, true, ThemeTokens.TextPrimary, 36, 37, 19);
@@ -335,7 +341,7 @@ internal sealed class Badge(string text, Color ink, Color tint) : Control
         var g = e.Graphics;
         g.Clear(Parent?.BackColor ?? ThemeTokens.Canvas);
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        Theme.Fill(g, ClientRectangle, 8 * DeviceDpi / 96f, tint);
-        Theme.Text(g, text, Theme.Font(9, true), ClientRectangle, ink, TextFormatFlags.HorizontalCenter);
+        Theme.Fill(g, ClientRectangle, 8 * DeviceDpi / 96f, ThemeTokens.Resolve(tint));
+        Theme.Text(g, text, Theme.Font(9, true), ClientRectangle, ThemeTokens.Resolve(ink), TextFormatFlags.HorizontalCenter);
     }
 }

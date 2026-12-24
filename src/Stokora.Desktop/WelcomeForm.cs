@@ -32,6 +32,7 @@ internal sealed partial class WelcomeForm : Form
     {
         SuspendLayout();
         foreach (var old in Controls.Cast<Control>().ToArray()) old.Dispose();
+        Appearance.EnsureSkin();
         Text = Words.Get("Stokora | Envanter Yönetimi");
         BackColor = Theme.Canvas;
         var split = Theme.Layout(2, 1);

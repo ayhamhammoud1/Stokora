@@ -495,8 +495,19 @@ internal sealed partial class MainForm : Form
         ResumeLayout(true);
     }
 
+    private bool _displayedDark = Appearance.Current.Dark;
+
     private void RefreshAppearance()
     {
+        if (_displayedDark != Appearance.Current.Dark)
+        {
+            // Keep controls, input, selection, scroll position and data bindings alive.
+            Appearance.EnsureSkin();
+            ThemePalette.Apply(this);
+            _displayedDark = Appearance.Current.Dark;
+            return;
+        }
+
         SuspendLayout();
         _shellRoot.SuspendLayout();
         try
@@ -504,15 +515,12 @@ internal sealed partial class MainForm : Form
             ClearControls(sidebar);
             ClearControls(toolbar);
             _navigation.Clear();
-            if (_shellRoot.RightToLeft != Appearance.Direction)
-            {
-                // Don't propagate a direction change through a page we're about to replace.
-                ++_screenGeneration;
-                _focusBarcodeAction = null;
-                _currentScreen?.Dispose();
-                _currentScreen = null;
-                _shellRoot.RightToLeft = Appearance.Direction;
-            }
+            // Retire the previous page before changing its reading direction.
+            ++_screenGeneration;
+            _focusBarcodeAction = null;
+            _currentScreen?.Dispose();
+            _currentScreen = null;
+            _shellRoot.RightToLeft = Appearance.Direction;
             Text = Words.Get("Stokora | Envanter Yönetimi");
             BackColor = content.BackColor = ThemeTokens.Canvas;
             toolbar.BackColor = ThemeTokens.Surface;

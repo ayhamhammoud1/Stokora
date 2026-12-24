@@ -208,6 +208,13 @@ internal sealed class StoreCommand : SimpleButton
         ApplyKind(kind);
     }
 
+    internal void RefreshPalette()
+    {
+        if (_kind is "secondary" or "link") ApplyKind(_kind);
+        AppearanceDisabled.BackColor = ThemeTokens.SurfaceSubtle;
+        AppearanceDisabled.ForeColor = ThemeTokens.TextSoft;
+    }
+
     private void ApplyKind(string kind)
     {
         ButtonStyle = kind is "secondary" or "link" ? BorderStyles.Simple : BorderStyles.NoBorder;

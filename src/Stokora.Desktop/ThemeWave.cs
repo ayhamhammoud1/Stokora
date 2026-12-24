@@ -48,89 +48,99 @@ internal sealed class ThemeWave(Form owner, Point center, Bitmap before) : IDisp
 
     public void Reveal(bool night)
     {
-        if (_before is null || owner.IsDisposed || owner.Controls.Count != 1 || _before.Size != owner.Controls[0].Size ||
-            Snapshot(owner) is not { } after) return;
-        var layer = new Overlay(_before, after, center, night, owner.Controls[0]);
-        _before = null; // The overlay now owns both images.
-        owner.Controls.Add(layer);
-        layer.BringToFront();
+        if (_before is null || owner.IsDisposed || owner.Controls.Count != 1 ||
+            _before.Size != owner.Controls[0].Size) return;
+        var layer = new Overlay(_before, center, night, owner.Controls[0]);
+        _before = null;
+        // The overlay is manually sized. Adding it must not reflow the entire page.
+        owner.SuspendLayout();
+        try
+        {
+            owner.Controls.Add(layer);
+            layer.BringToFront();
+        }
+        finally { owner.ResumeLayout(false); }
         layer.Play();
     }
 
     public void Dispose() => _before?.Dispose();
 
+    // The old page stays on this layer. Shrinking its visible region uncovers the
+    // live page, including any charts or rows that finish loading during the wave.
     private sealed class Overlay : Control
     {
+        private const int DurationMs = 380;
         private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
         private readonly Stopwatch _clock = new();
-        private readonly Bitmap _day, _night;
-        private readonly TextureBrush _nightBrush;
+        private double _progressMs;
+        private readonly Bitmap _before;
+        private readonly Control _content;
         private readonly Point _origin;
         private readonly bool _expanding;
-        private readonly float _reach, _band;
+        private readonly float _reach;
 
-        public Overlay(Bitmap before, Bitmap after, Point origin, bool night, Control content)
+        public Overlay(Bitmap before, Point origin, bool night, Control content)
         {
-            _day = night ? before : after;
-            _night = night ? after : before;
-            _nightBrush = new TextureBrush(_night, WrapMode.Clamp);
+            _before = before;
+            _content = content;
             _origin = origin;
             _expanding = night;
             Bounds = content.Bounds;
             Name = "ThemeWave";
             TabStop = false;
             SetStyle(ControlStyles.Selectable, false);
-            SetStyle(ControlStyles.Opaque | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint, true);
+            SetStyle(ControlStyles.Opaque | ControlStyles.AllPaintingInWmPaint, true);
             var dx = Math.Max(origin.X, Width - origin.X);
             var dy = Math.Max(origin.Y, Height - origin.Y);
             _reach = MathF.Sqrt(dx * dx + dy * dy) + 2;
-            _band = Math.Min(64 * before.Width / 1000f, _reach * .065f);
-            _timer.Tick += (_, _) =>
-            {
-                if (_clock.ElapsedMilliseconds >= 380 || content.IsDisposed || content.Bounds != Bounds || !Visible) Dispose();
-                else Invalidate();
-            };
+            _timer.Tick += Advance;
         }
 
         public void Play()
         {
-            _clock.Start();
+            // Start counting on the first UI tick, after pending layout and data binding.
+            // Starting before the window has painted can skip half the wave on slower PCs.
             _timer.Start();
-            Refresh();
         }
 
-        protected override void OnPaint(PaintEventArgs e)
+        private void Advance(object? sender, EventArgs e)
         {
-            var g = e.Graphics;
-            var t = Math.Clamp((float)_clock.Elapsed.TotalMilliseconds / 380, 0, 1);
-            var eased = 1 - MathF.Pow(1 - t, 3);
-            var r = (_expanding ? eased : 1 - eased) * (_reach + 3 * _band) - 3 * _band;
-            g.DrawImageUnscaled(_day, 0, 0);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            // Successively darker translucent bands lead the solid night image.
-            FillBand(3, 44);
-            FillBand(2, 68);
-            FillBand(1, 103);
-            if (r <= 0) return;
-            g.FillEllipse(_nightBrush, _origin.X - r, _origin.Y - r, 2 * r, 2 * r);
-
-            void FillBand(int index, int alpha)
+            if (_content.IsDisposed ||
+                _content.Bounds != Bounds || !Visible)
             {
-                float radius = r + index * _band;
-                if (radius <= 0) return;
-                using var tint = new SolidBrush(Color.FromArgb(alpha, 17, 27, 41));
-                g.FillEllipse(tint, _origin.X - radius, _origin.Y - radius, 2 * radius, 2 * radius);
+                Dispose();
+                return;
             }
+
+            // Limit jumps when a chart or grid is still binding on the UI thread.
+            _progressMs += _clock.IsRunning ? Math.Min(32, _clock.Elapsed.TotalMilliseconds) : 12;
+            _clock.Restart();
+            if (_progressMs >= DurationMs)
+            {
+                Dispose();
+                return;
+            }
+            float t = (float)_progressMs / DurationMs;
+            float eased = t * (2 - t);
+            float radius = Math.Max(1, _reach * (_expanding ? eased : 1 - eased));
+            using var circle = new GraphicsPath();
+            circle.AddEllipse(_origin.X - radius, _origin.Y - radius, 2 * radius, 2 * radius);
+            // Control.Region takes ownership and releases the previous region.
+            var visible = new Region(ClientRectangle);
+            if (_expanding) visible.Exclude(circle);
+            else visible.Intersect(circle);
+            Region = visible;
         }
+
+        protected override void OnPaint(PaintEventArgs e) =>
+            e.Graphics.DrawImageUnscaled(_before, 0, 0);
 
         protected override void Dispose(bool disposing)
         {
             if (disposing && !IsDisposed)
             {
                 _timer.Dispose();
-                _nightBrush.Dispose();
-                _day.Dispose();
-                _night.Dispose();
+                _before.Dispose();
             }
             base.Dispose(disposing);
         }

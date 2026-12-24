@@ -11,6 +11,7 @@ internal sealed record Appearance(string Language = "ar", bool Dark = false)
     public static bool Arabic => Current.Language == "ar";
     public static readonly string[] Languages = ["ar", "en", "tr"];
     public static RightToLeft Direction => Arabic ? RightToLeft.Yes : RightToLeft.No;
+    private static bool? _skinIsDark;
 
     public static void Load(string folder)
     {
@@ -23,13 +24,21 @@ internal sealed record Appearance(string Language = "ar", bool Dark = false)
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         { Diagnostics.Write("preferences-read", ex); }
         Apply(saved is not null && Languages.Contains(saved.Language) ? saved : new());
+        EnsureSkin();
+    }
+
+    // Language changes do not require a global DevExpress skin update.
+    internal static void EnsureSkin()
+    {
+        if (_skinIsDark == Current.Dark) return;
+        DevExpress.LookAndFeel.UserLookAndFeel.Default.SetSkinStyle(
+            "WXI", Current.Dark ? "Darkness" : "Clearness");
+        _skinIsDark = Current.Dark;
     }
 
     private static void Apply(Appearance appearance)
     {
         Current = appearance;
-        DevExpress.LookAndFeel.UserLookAndFeel.Default.SetSkinStyle(
-            "WXI", appearance.Dark ? "Darkness" : "Clearness");
         var culture = CultureInfo.GetCultureInfo(appearance.Language switch { "en" => "en-US", "tr" => "tr-TR", _ => "ar-EG" });
         CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.CurrentUICulture = CultureInfo.DefaultThreadCurrentUICulture = culture;

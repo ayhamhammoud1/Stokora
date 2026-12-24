@@ -17,6 +17,23 @@ internal sealed class StoreGrid : GridControl
     public int RowCount => rows.Rows.Count;
     public bool HasColumn(string name) => rows.Columns.Contains(name);
 
+    internal void ApplyPalette()
+    {
+        var style = View.Appearance;
+        style.Empty.BackColor = Theme.Surface;
+        style.Row.BackColor = Theme.Surface;
+        style.Row.ForeColor = Theme.Ink;
+        style.HorzLine.BackColor = Theme.Line;
+        style.HeaderPanel.ForeColor = Theme.Muted;
+        style.HeaderPanel.BackColor = Theme.Canvas;
+        style.FocusedRow.BackColor = Theme.VioletTint;
+        style.FocusedRow.ForeColor = Theme.Ink;
+        style.SelectedRow.BackColor = Theme.VioletTint;
+        style.SelectedRow.ForeColor = Theme.Ink;
+        style.EvenRow.BackColor = Design.ThemeTokens.SurfaceSubtle;
+        style.EvenRow.ForeColor = Theme.Ink;
+    }
+
     public StoreGrid(bool compact)
     {
         Dock = DockStyle.Fill;
@@ -40,22 +57,10 @@ internal sealed class StoreGrid : GridControl
         View.OptionsClipboard.AllowCopy = DefaultBoolean.False;
         View.RowHeight = compact ? 33 : 44;
         View.ColumnPanelRowHeight = 39;
-        var style = View.Appearance;
-        style.Empty.BackColor = Theme.Surface;
-        style.Row.BackColor = Theme.Surface;
-        style.Row.ForeColor = Theme.Ink;
-        style.Row.Font = Theme.Font(compact ? 9 : 10);
-        style.HorzLine.BackColor = Theme.Line;
-        style.HeaderPanel.Font = Theme.Font(9, true);
-        style.HeaderPanel.ForeColor = Theme.Muted;
-        style.HeaderPanel.BackColor = Theme.Canvas;
-        style.FocusedRow.BackColor = Theme.VioletTint;
-        style.FocusedRow.ForeColor = Theme.Ink;
-        style.SelectedRow.BackColor = Theme.VioletTint;
-        style.SelectedRow.ForeColor = Theme.Ink;
+        View.Appearance.Row.Font = Theme.Font(compact ? 9 : 10);
+        View.Appearance.HeaderPanel.Font = Theme.Font(9, true);
         View.OptionsView.EnableAppearanceEvenRow = true;
-        style.EvenRow.BackColor = Design.ThemeTokens.SurfaceSubtle;
-        style.EvenRow.ForeColor = Theme.Ink;
+        ApplyPalette();
         View.FocusRectStyle = DrawFocusRectStyle.None;
         View.FocusedRowChanged += (_, _) => SelectionChanged?.Invoke(this, EventArgs.Empty);
         View.DoubleClick += (_, _) =>

@@ -31,48 +31,90 @@ internal static class ThemeTokens
         }
     }
 
-    private static Color Tone(int light, int dark) =>
-        Color.FromArgb(unchecked((int)0xFF000000) | (Appearance.Current.Dark ? dark : light));
+    // Named colors such as Color.White are not palette values. Each surface
+    // uses a distinct pair so repeated day/night changes are reversible.
+    private static readonly Dictionary<Color, Color> ToDark = new();
+    private static readonly Dictionary<Color, Color> ToLight = new();
+
+    private readonly record struct Tone(Color Light, Color Dark)
+    {
+        public Color Value => Appearance.Current.Dark ? Dark : Light;
+    }
+
+    private static Tone Pair(int light, int dark)
+    {
+        var day = Color.FromArgb(unchecked((int)0xff000000) | light);
+        var night = Color.FromArgb(unchecked((int)0xff000000) | dark);
+        ToDark.Add(day, night);
+        ToLight.Add(night, day);
+        return new(day, night);
+    }
+
+    internal static Color Resolve(Color color) =>
+        (Appearance.Current.Dark ? ToDark : ToLight).GetValueOrDefault(color, color);
 
     // App surfaces (Design A light + Design B deep indigo)
-    public static Color Canvas => Tone(0xF4F6FB, 0x090D1E);
-    public static Color Surface => Tone(0xFFFFFF, 0x121933);
-    public static Color SurfaceElevated => Tone(0xFFFFFF, 0x192244);
-    public static Color SurfaceSubtle => Tone(0xF1F5F9, 0x171F3D);
+    private static readonly Tone CanvasTone = Pair(0xF4F6FB, 0x090D1E);
+    public static Color Canvas => CanvasTone.Value;
+    private static readonly Tone SurfaceTone = Pair(0xFFFFFF, 0x121933);
+    public static Color Surface => SurfaceTone.Value;
+    private static readonly Tone SurfaceElevatedTone = Pair(0xFEFEFF, 0x192244);
+    public static Color SurfaceElevated => SurfaceElevatedTone.Value;
+    private static readonly Tone SurfaceSubtleTone = Pair(0xF1F5F9, 0x171F3D);
+    public static Color SurfaceSubtle => SurfaceSubtleTone.Value;
 
     // Sidebar surfaces (dark indigo in night, deep slate-indigo or crisp dark in day — harmonized across modes)
-    public static Color SidebarBg => Tone(0x191936, 0x10132B);
-    public static Color SidebarHover => Tone(0x232C4E, 0x1B2344);
-    public static Color SidebarActive => Tone(0x5846BA, 0x5541B4);
-    public static Color SidebarBorder => Tone(0x252E52, 0x1F284A);
+    private static readonly Tone SidebarBgTone = Pair(0x191936, 0x10132B);
+    public static Color SidebarBg => SidebarBgTone.Value;
+    private static readonly Tone SidebarHoverTone = Pair(0x232C4E, 0x1B2344);
+    public static Color SidebarHover => SidebarHoverTone.Value;
+    private static readonly Tone SidebarActiveTone = Pair(0x5846BA, 0x5541B4);
+    public static Color SidebarActive => SidebarActiveTone.Value;
+    private static readonly Tone SidebarBorderTone = Pair(0x252E52, 0x1F284A);
+    public static Color SidebarBorder => SidebarBorderTone.Value;
     public static Color SidebarText => Color.FromArgb(248, 250, 252);
     public static Color SidebarMuted => Color.FromArgb(170, 182, 214);
 
     // Borders
-    public static Color Border => Tone(0xE2E8F0, 0x283359);
-    public static Color BorderAccent => Tone(0xC4B5FD, 0x6E56CF);
+    private static readonly Tone BorderTone = Pair(0xE2E8F0, 0x283359);
+    public static Color Border => BorderTone.Value;
+    private static readonly Tone BorderAccentTone = Pair(0xC4B5FD, 0x6E56CF);
+    public static Color BorderAccent => BorderAccentTone.Value;
 
     // Typography inks
-    public static Color TextPrimary => Tone(0x0F172A, 0xF8FAFC);
-    public static Color TextMuted => Tone(0x475569, 0x94A3B8);
-    public static Color TextSoft => Tone(0x64748B, 0x7384A3);
+    private static readonly Tone TextPrimaryTone = Pair(0x0F172A, 0xF8FAFC);
+    public static Color TextPrimary => TextPrimaryTone.Value;
+    private static readonly Tone TextMutedTone = Pair(0x475569, 0x94A3B8);
+    public static Color TextMuted => TextMutedTone.Value;
+    private static readonly Tone TextSoftTone = Pair(0x64748B, 0x7384A3);
+    public static Color TextSoft => TextSoftTone.Value;
 
     // Brand & semantic colors
-    public static Color Accent => Tone(0x5B43C2, 0x9F8DFB);
+    private static readonly Tone AccentTone = Pair(0x5B43C2, 0x9F8DFB);
+    public static Color Accent => AccentTone.Value;
     public static Color AccentSolid => Color.FromArgb(110, 86, 207);
     public static Color AccentHover => Color.FromArgb(91, 67, 194);
-    public static Color AccentSoft => Tone(0xEDE9FE, 0x251F4D);
+    private static readonly Tone AccentSoftTone = Pair(0xEDE9FE, 0x251F4D);
+    public static Color AccentSoft => AccentSoftTone.Value;
 
-    public static Color Emerald => Tone(0x059669, 0x34D399);
+    private static readonly Tone EmeraldTone = Pair(0x059669, 0x34D399);
+    public static Color Emerald => EmeraldTone.Value;
     public static Color EmeraldSolid => Color.FromArgb(16, 185, 129);
-    public static Color EmeraldSoft => Tone(0xD1FAE5, 0x11362E);
+    private static readonly Tone EmeraldSoftTone = Pair(0xD1FAE5, 0x11362E);
+    public static Color EmeraldSoft => EmeraldSoftTone.Value;
 
-    public static Color Amber => Tone(0xB45309, 0xFBBF24);
-    public static Color AmberSoft => Tone(0xFEF3C7, 0x3B2B14);
+    private static readonly Tone AmberTone = Pair(0xB45309, 0xFBBF24);
+    public static Color Amber => AmberTone.Value;
+    private static readonly Tone AmberSoftTone = Pair(0xFEF3C7, 0x3B2B14);
+    public static Color AmberSoft => AmberSoftTone.Value;
 
-    public static Color Rose => Tone(0xBE123C, 0xFB7185);
-    public static Color RoseSoft => Tone(0xFFE4E6, 0x3D1A2B);
+    private static readonly Tone RoseTone = Pair(0xBE123C, 0xFB7185);
+    public static Color Rose => RoseTone.Value;
+    private static readonly Tone RoseSoftTone = Pair(0xFFE4E6, 0x3D1A2B);
+    public static Color RoseSoft => RoseSoftTone.Value;
 
-    public static Color Cyan => Tone(0x0284C7, 0x22D3EE);
-    public static Color CyanSoft => Tone(0xE0F2FE, 0x132E47);
+    private static readonly Tone CyanTone = Pair(0x0284C7, 0x22D3EE);
+    public static Color Cyan => CyanTone.Value;
+    private static readonly Tone CyanSoftTone = Pair(0xE0F2FE, 0x132E47);
+    public static Color CyanSoft => CyanSoftTone.Value;
 }
