@@ -128,7 +128,7 @@ internal sealed partial class MainForm
                 var lines = await _services.Purchases.GetOrderLinesAsync(order.Id);
                 if (_screenGeneration != generation || IsDisposed || linesGrid.IsDisposed) return;
                 linesGrid.LoadRows(lines, l => [
-                    l.Name,
+                    SampleName(l.Name),
                     l.Sku,
                     (long)l.OrderedQuantity,
                     (long)l.ReceivedQuantity,

@@ -50,6 +50,8 @@ internal sealed partial class MainForm
             var abs = await _services.Images.ResolveAbsolutePathAsync(rel);
             logo = StoreServices.LoadBitmapNoLock(abs);
         }
+        if (_isDemo)
+            receipt = receipt with { Lines = receipt.Lines.Select(l => l with { ProductNameSnapshot = SampleName(l.ProductNameSnapshot) }).ToArray() };
         using var report = new InvoiceReport(receipt, CurrentStore, logo);
         using var tool = new ReportPrintTool(report);
         tool.ShowPreviewDialog();
@@ -417,7 +419,7 @@ internal sealed partial class MainForm
                     MessageBox.Show(this, Pick("هذا الصنف غير جاهز للبيع (تحقق من السعر والرصيد).", "Bu ürün satışa hazır değil (fiyat ve stoğu kontrol edin).", "This product is not ready for sale (check price and stock)."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
-                productCache[found.Id] = found;
+                productCache[found.Id] = found with { Name = SampleName(found.Name) };
                 AddItemToPosCart(found.Id, 1);
                 barcodeBox.Text = "";
                 RenderCart();
@@ -466,15 +468,10 @@ internal sealed partial class MainForm
                     var p = _isDemo ? raw with { Name = SampleName(raw.Name) } : raw;
                     productCache[p.Id] = p;
                     var ready = p.SalePrice > 0 && p.Balance > 0;
-                    var tile = new Card { Width = 178, Height = 128, Dock = DockStyle.None, Margin = new Padding(5), Padding = new Padding(9), Cursor = ready ? Cursors.Hand : Cursors.Default };
+                    var tile = new Card { Width = 178, Height = 162, Dock = DockStyle.None, Margin = new Padding(5), Padding = new Padding(9), Cursor = ready ? Cursors.Hand : Cursors.Default };
                     var tl = Theme.Layout(1, 3);
-                    Theme.Rows(tl, 46, 36, -100);
-                    var pic = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = ThemeTokens.SurfaceSubtle };
-                    pic.Paint += (_, e) =>
-                    {
-                        if (pic.Image is not null) return;
-                        Theme.Glyph(e.Graphics, "box", (pic.Width - 20) / 2f, (pic.Height - 20) / 2f, 20, ready ? ThemeTokens.Accent : ThemeTokens.TextSoft);
-                    };
+                    Theme.Rows(tl, 77, 37, -100);
+                    var pic = new ProductPhoto();
                     var nameLbl = Theme.Label(p.Name, 8.6f, true, ready ? Theme.Ink : ThemeTokens.TextSoft);
                     nameLbl.AutoSize = false; nameLbl.Dock = DockStyle.Fill; nameLbl.AutoEllipsis = true;
                     var foot = Theme.Layout(2, 1);

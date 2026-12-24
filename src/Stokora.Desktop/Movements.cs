@@ -175,12 +175,21 @@ internal sealed partial class MainForm
                 grid.LoadRows(loadedRows, m =>
                 {
                     var note = m.Note ?? "";
-                    if (!string.IsNullOrWhiteSpace(m.SourceDocumentType))
-                        note = string.IsNullOrWhiteSpace(note) ? m.SourceDocumentType : $"{m.SourceDocumentType} • {note}";
+                    if (_isDemo && note is "Sentetik demo açılışı" or "Demo tedarik girişi" or "Demo günlük satışı" or "Demo mağaza satışı")
+                        note = Words.Get(note);
+                    var source = m.SourceDocumentType switch
+                    {
+                        nameof(SalesInvoice) => Pick("فاتورة بيع", "Satış faturası", "Invoice"),
+                        nameof(PurchaseOrder) => Pick("طلب شراء", "Satın alma", "Purchase"),
+                        nameof(SalesReturn) => Pick("مرتجع", "İade", "Return"),
+                        _ => m.SourceDocumentType
+                    };
+                    if (!string.IsNullOrWhiteSpace(source))
+                        note = string.IsNullOrWhiteSpace(note) ? source : $"{source} • {note}";
                     return showCost
-                        ? [m.Day.ToDateTime(TimeOnly.MinValue), m.ProductName, m.ProductSku, MovementKindLabel(m.Kind), (long)m.Delta,
+                        ? [m.Day.ToDateTime(TimeOnly.MinValue), SampleName(m.ProductName), m.ProductSku, MovementKindLabel(m.Kind), (long)m.Delta,
                            m.UnitCostSnapshot.HasValue ? StoreServices.Money(m.UnitCostSnapshot.Value, symbol) : "—", note]
-                        : [m.Day.ToDateTime(TimeOnly.MinValue), m.ProductName, m.ProductSku, MovementKindLabel(m.Kind), (long)m.Delta, note];
+                        : [m.Day.ToDateTime(TimeOnly.MinValue), SampleName(m.ProductName), m.ProductSku, MovementKindLabel(m.Kind), (long)m.Delta, note];
                 });
                 UpdateEmpty(table, grid);
 

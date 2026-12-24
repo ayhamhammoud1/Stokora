@@ -102,7 +102,7 @@ internal sealed partial class MainForm
         delBtn = Button(Pick("حذف المصروف", "Gideri sil", "Delete expense"), 142, "", async () =>
         {
             if (!canExpenses || expGrid.Selected<ExpenseDto>() is not { } exp) return;
-            if (!Confirm(this, Pick("حذف المصروف", "Gideri sil", "Delete expense"), $"{exp.Title} ({StoreServices.Money(exp.Amount, symbol)})")) return;
+            if (!Confirm(this, Pick("حذف المصروف", "Gideri sil", "Delete expense"), $"{SampleName(exp.Title)} ({StoreServices.Money(exp.Amount, symbol)})")) return;
             try
             {
                 await _services.Finance.DeleteExpenseAsync(exp.Id);
@@ -154,7 +154,7 @@ internal sealed partial class MainForm
                     bars: true);
 
                 expGrid.LoadRows(pnl.Expenses, e => [
-                    e.Day.ToString("dd.MM.yyyy"), e.Title, e.Category,
+                    e.Day.ToString("dd.MM.yyyy"), SampleName(e.Title), SampleName(e.Category),
                     StoreServices.Money(e.Amount, symbol), e.Note ?? "—"
                 ]);
                 UpdateEmpty(expWrap, expGrid);

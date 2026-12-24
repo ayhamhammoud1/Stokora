@@ -79,7 +79,7 @@ internal sealed partial class MainForm
         Theme.Rows(rows, 52, -100, 46);
 
         var filters = Theme.Layout(5, 1);
-        Theme.Columns(filters, -100, 158, 156, 134, 96);
+        Theme.Columns(filters, -100, 158, 181, 134, 96);
         var query = new DevExpress.XtraEditors.SearchControl { Height = 34, Margin = new Padding(0, 4, 8, 0) };
         query.Properties.AutoHeight = false;
         query.Properties.Appearance.Font = Theme.Font();
@@ -345,22 +345,19 @@ internal sealed partial class MainForm
 
             foreach (var p in list)
             {
-                var tile = new Card { Width = 282, Height = canViewCost ? 168 : 146, Dock = DockStyle.None, Margin = new Padding(6), Padding = new Padding(12), AccentBorder = p == selectedCard, Cursor = Cursors.Hand };
+                var tile = new Card { Width = 296, Height = canViewCost ? 194 : 172, Dock = DockStyle.None, Margin = new Padding(6), Padding = new Padding(12), AccentBorder = p == selectedCard, Cursor = Cursors.Hand };
                 var layout = Theme.Layout(1, 3);
-                Theme.Rows(layout, 62, canViewCost ? 44 : 26, -100);
+                Theme.Rows(layout, 82, canViewCost ? 49 : 27, -100);
 
                 var top = Theme.Layout(2, 1);
-                Theme.Columns(top, 58, -100);
-                var pic = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = ThemeTokens.SurfaceSubtle, Margin = new Padding(0, 0, 8, 0) };
-                pic.Paint += (_, e) =>
-                {
-                    if (pic.Image is not null) return;
-                    Theme.Glyph(e.Graphics, "box", (pic.Width - 22) / 2f, (pic.Height - 22) / 2f, 22, ThemeTokens.Accent);
-                };
+                Theme.Columns(top, 76, -100);
+                top.Margin = new Padding(0, 0, 0, 6);
+                var pic = new ProductPhoto();
                 top.Controls.Add(pic, 0, 0);
 
                 var info = Theme.Layout(1, 2);
-                Theme.Rows(info, 28, -100);
+                Theme.Rows(info, 36, -100);
+                info.Margin = new Padding(6, 0, 6, 0);
                 var nm = Theme.Label(p.Name, 9.8f, true);
                 nm.AutoSize = false; nm.Dock = DockStyle.Fill; nm.AutoEllipsis = true;
                 var code = Theme.Label($"{p.Sku}" + (p.Barcode is not null ? $" • {p.Barcode}" : ""), 8f, color: ThemeTokens.TextSoft);
@@ -371,11 +368,12 @@ internal sealed partial class MainForm
                 layout.Controls.Add(top, 0, 0);
 
                 var priceRow = Theme.Layout(2, canViewCost ? 2 : 1);
-                Theme.Columns(priceRow, -54, -46);
-                if (canViewCost) Theme.Rows(priceRow, 22, 20);
+                Theme.Columns(priceRow, -48, -52);
+                if (canViewCost) Theme.Rows(priceRow, 25, 22);
                 var priceTxt = p.SalePrice > 0 ? StoreServices.Money(p.SalePrice, symbol) : Pick("بلا سعر", "Fiyatsız", "No price");
                 priceRow.Controls.Add(Theme.Label(priceTxt, 10.5f, true, p.SalePrice > 0 ? Theme.Teal : Theme.Amber), 0, 0);
-                var stText = StatusText(p);
+                var stText = p.IsLow && p.Balance > 0 && !p.Archived
+                    ? Pick("منخفض", "Az stok", "Low stock") : StatusText(p);
                 var stTone = p.Balance == 0 ? (Theme.Red, Theme.RedTint)
                     : p.IsLow ? (Theme.Amber, Theme.AmberTint)
                     : p.IsDeadStock ? (Theme.Primary, Theme.VioletTint)
@@ -395,7 +393,7 @@ internal sealed partial class MainForm
                 var footer = Theme.Flow(reverse: true);
                 if (canSell && !p.Archived && p.SalePrice > 0 && p.Balance > 0)
                 {
-                    var addPos = Button("+ POS", 68, "", () =>
+                    var addPos = Button(Pick("أضف للسلة", "Sepete ekle", "Add to cart"), 120, "plus", () =>
                     {
                         AddItemToPosCart(p.Id, 1);
                         Display(Page.Pos);
@@ -495,9 +493,9 @@ internal sealed partial class MainForm
                 var list = await _services.Categories.GetAllAsync();
                 if (_screenGeneration != generation || IsDisposed || grid.IsDisposed) return;
                 headingLbl.Text = Words.Format("Kategoriler ({0})", list.Count);
-                grid.LoadRows(list, c => [c.Name, (long)c.ProductCount]);
+                grid.LoadRows(list, c => [SampleName(c.Name), (long)c.ProductCount]);
                 UpdateEmpty(wrap, grid);
-                _categories = list.Select(c => new CategoryView(c.Id, c.Name, c.ProductCount)).ToArray();
+                _categories = list.Select(c => new CategoryView(c.Id, SampleName(c.Name), c.ProductCount)).ToArray();
             }
             catch (Exception ex) { Diagnostics.Write("categories-load", ex); }
         }

@@ -187,7 +187,7 @@ internal sealed partial class MainForm
                 var item = items[i];
                 var line = Theme.Layout(3, 1);
                 Theme.Columns(line, -58, -42, 102);
-                var name = Theme.Label(item.Name, 9.75f, true);
+                var name = Theme.Label(SampleName(item.Name), 9.75f, true);
                 name.AutoSize = false;
                 name.Dock = DockStyle.Fill;
                 name.TextAlign = ContentAlignment.MiddleLeft;
@@ -209,7 +209,7 @@ internal sealed partial class MainForm
                 foreach (Control child in line.Controls)
                 {
                     child.Cursor = Cursors.Hand;
-                    _sidebarTips.SetToolTip(child, item.Name + " · " + PageAdvisor);
+                    _sidebarTips.SetToolTip(child, SampleName(item.Name) + " · " + PageAdvisor);
                     child.Click += (_, _) => { _lastForecastProduct = item.ProductId; _askAssistant = true; Display(Page.Forecast); };
                 }
                 hRows.Controls.Add(line, 0, i + 1);

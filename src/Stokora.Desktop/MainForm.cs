@@ -535,13 +535,7 @@ internal sealed partial class MainForm : Form
         }
     }
 
-    private string SampleName(string raw)
-    {
-        if (!_isDemo) return raw;
-        var key = "Sample." + raw;
-        var translated = Words.Get(key);
-        return translated == key ? raw : translated;
-    }
+    private string SampleName(string raw) => _isDemo ? Words.Sample(raw) : raw;
 
     private string DisplayNote(MovementView entry) =>
         (_isDemo && entry.Note is "Sentetik demo açılışı" or "Demo tedarik girişi" or "Demo günlük satışı" or "Demo mağaza satışı") ||

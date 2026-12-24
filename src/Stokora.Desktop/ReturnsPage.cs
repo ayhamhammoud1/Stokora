@@ -190,7 +190,7 @@ internal sealed partial class MainForm
                 totalValue.Text = StoreServices.Money(preview.RefundTotal, symbol);
                 breakdownLbl.ForeColor = ThemeTokens.TextPrimary;
                 breakdownLbl.Text = string.Join("\n\n", preview.Lines.Select(l =>
-                    $"{l.ProductNameSnapshot} ({l.ProductSkuSnapshot}) × {l.Quantity}\n" +
+                    $"{SampleName(l.ProductNameSnapshot)} ({l.ProductSkuSnapshot}) × {l.Quantity}\n" +
                     Pick($"   خصم مسترد: {StoreServices.Money(l.DiscountShareRefund, symbol)}  •  ضريبة: {StoreServices.Money(l.TaxShareRefund, symbol)}  •  الصافي: {StoreServices.Money(l.LineRefundTotal, symbol)}",
                          $"   İndirim: {StoreServices.Money(l.DiscountShareRefund, symbol)}  •  KDV: {StoreServices.Money(l.TaxShareRefund, symbol)}  •  Tutar: {StoreServices.Money(l.LineRefundTotal, symbol)}",
                          $"   Discount: {StoreServices.Money(l.DiscountShareRefund, symbol)}  •  Tax: {StoreServices.Money(l.TaxShareRefund, symbol)}  •  Net: {StoreServices.Money(l.LineRefundTotal, symbol)}")));
@@ -262,7 +262,7 @@ internal sealed partial class MainForm
 
                 var info = Theme.Layout(1, 2);
                 Theme.Rows(info, 28, -100);
-                info.Controls.Add(Theme.Label($"{line.ProductNameSnapshot}   ({line.ProductSkuSnapshot})", 10f, true, ThemeTokens.TextPrimary), 0, 0);
+                info.Controls.Add(Theme.Label($"{SampleName(line.ProductNameSnapshot)}   ({line.ProductSkuSnapshot})", 10f, true, ThemeTokens.TextPrimary), 0, 0);
                 info.Controls.Add(Theme.Label(Pick(
                     $"مباع: {line.SoldQuantity}  •  مرتجع سابقاً: {line.AlreadyReturnedQuantity}  •  متبقي للإرجاع: {line.RemainingReturnableQuantity}",
                     $"Satılan: {line.SoldQuantity}  •  İade edilen: {line.AlreadyReturnedQuantity}  •  Kalan: {line.RemainingReturnableQuantity}",
