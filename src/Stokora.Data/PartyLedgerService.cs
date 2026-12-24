@@ -56,9 +56,13 @@ public sealed class PartyLedgerService(AuthSessionService auth) : IPartyLedgerSe
             return db.SalesInvoices.Where(i => i.CustomerId == id).OrderBy(i => i.CreatedAt).ThenBy(i => i.Id)
                 .Select(i => new Document(i.Id, i.CreatedAt, i.InvoiceNumber, i.NetTotal)).ToArray();
         if (type == PartyType.Supplier && db.Suppliers.Any(s => s.Id == id))
-            return db.PurchaseOrders.Where(o => o.SupplierId == id && o.Status == PurchaseOrderStatus.Received)
-                .OrderBy(o => o.OrderedAt).ThenBy(o => o.Id)
-                .Select(o => new Document(o.Id, o.ReceivedAt ?? o.OrderedAt, o.OrderNumber, o.TotalCost)).ToArray();
+        {
+            var orders = db.PurchaseOrders.AsNoTracking().Where(o => o.SupplierId == id &&
+                (o.Status == PurchaseOrderStatus.Received || o.Status == PurchaseOrderStatus.PartiallyReceived))
+                .OrderBy(o => o.OrderedAt).ThenBy(o => o.Id).ToArray();
+            var posted = PurchaseOrderService.Posted(db, orders);
+            return orders.Select(o => new Document(o.Id, o.ReceivedAt ?? o.OrderedAt, o.OrderNumber, posted[o.Id])).ToArray();
+        }
         throw Error("Party");
     }
 

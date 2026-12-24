@@ -970,4 +970,6 @@ Forecast: {0:N2}   •   Weekly average: {1:N2}
   <data name="Commerce.Dates" xml:space="preserve"><value>Check the date range.</value></data>
   <data name="Commerce.Fields" xml:space="preserve"><value>Check the entered details.</value></data>
   <data name="Commerce.Image" xml:space="preserve"><value>Select a valid PNG or JPEG image.</value></data>
+  <data name="Commerce.Order" xml:space="preserve"><value>Check the order, product and remaining quantity.</value></data>
+  <data name="Commerce.Return" xml:space="preserve"><value>Check the original invoice and remaining returnable quantity.</value></data>
 </root>

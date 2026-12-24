@@ -970,4 +970,6 @@ SSA: {0:N2}   •   7 günlük ortalama: {1:N2}
   <data name="Commerce.Dates" xml:space="preserve"><value>Tarih aralığını kontrol edin.</value></data>
   <data name="Commerce.Fields" xml:space="preserve"><value>Girdiğiniz bilgileri kontrol edin.</value></data>
   <data name="Commerce.Image" xml:space="preserve"><value>Geçerli bir PNG veya JPEG seçin.</value></data>
+  <data name="Commerce.Order" xml:space="preserve"><value>Siparişi, ürünü ve kalan miktarı kontrol edin.</value></data>
+  <data name="Commerce.Return" xml:space="preserve"><value>Faturayı ve iade edilebilir miktarı kontrol edin.</value></data>
 </root>

@@ -970,4 +970,6 @@
   <data name="Commerce.Dates" xml:space="preserve"><value>تحقّق من التاريخ المحدد.</value></data>
   <data name="Commerce.Fields" xml:space="preserve"><value>تحقّق من البيانات المدخلة.</value></data>
   <data name="Commerce.Image" xml:space="preserve"><value>اختر صورة صالحة بصيغة PNG أو JPEG.</value></data>
+  <data name="Commerce.Order" xml:space="preserve"><value>تحقّق من الطلب والصنف والكمية المتبقية.</value></data>
+  <data name="Commerce.Return" xml:space="preserve"><value>تحقّق من الفاتورة والكمية المتاحة للإرجاع.</value></data>
 </root>
