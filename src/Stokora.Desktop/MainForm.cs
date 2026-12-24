@@ -8,14 +8,15 @@ namespace Stokora.Desktop;
 
 internal sealed partial class MainForm : Form
 {
-    private enum Page { Overview, Products, Movements, Forecast, Pos, Purchases, Finance, Settings }
+    private enum Page { Overview, Products, Pos, Customers, Movements, Forecast, Purchases, Reports, Finance, Settings }
 
     private readonly string _folder;
-    private readonly IAuthSessionService _authSession;
+    private readonly AuthSessionService _authSession;
     private readonly Func<UserSessionDto, InventoryStore> _openStore;
     private readonly Dictionary<Page, ActionButton> _navigation = [];
     private readonly ToolTip _sidebarTips = new();
     private InventoryStore _store = null!;
+    private StoreServices _services = null!;
     private Page _page;
     private Label _breadcrumb = null!;
     private bool _sidebarCollapsed;
@@ -26,10 +27,13 @@ internal sealed partial class MainForm : Form
     private int? _lastForecastProduct;
     private bool _askAssistant;
     private bool _categoriesTab;
+    private bool _catalogCardsView = true;
+    private bool _posHistoryTab;
     private int _activityDays = 7;
     private IReadOnlyList<ProductView> _products = [];
     private IReadOnlyList<CategoryView> _categories = [];
     private UserControl? _currentScreen;
+    private Action? _focusBarcodeAction;
 
     private static CultureInfo Locale => CultureInfo.CurrentCulture;
     private UserSessionDto Session => _authSession.CurrentSession ?? throw new InvalidOperationException("Session is not initialized.");
@@ -47,7 +51,7 @@ internal sealed partial class MainForm : Form
 
     internal MainForm(
         string folder,
-        IAuthSessionService authSession,
+        AuthSessionService authSession,
         Func<UserSessionDto, InventoryStore> openStore,
         bool initializeStore = true)
     {
@@ -57,10 +61,19 @@ internal sealed partial class MainForm : Form
         RightToLeft = Appearance.Direction;
         RightToLeftLayout = Appearance.Arabic;
         InitializeComponent();
+        KeyDown += (_, e) =>
+        {
+            if (e.KeyCode == Keys.F2 && _page == Page.Pos && _focusBarcodeAction is not null)
+            {
+                e.Handled = true;
+                _focusBarcodeAction();
+            }
+        };
         if (initializeStore)
         {
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             _store = _openStore(Session);
+            _services = StoreServices.Create(_authSession);
             var area = Screen.FromControl(this).WorkingArea;
             if (Height > area.Height || Width > area.Width) WindowState = FormWindowState.Maximized;
             BuildShell();
@@ -95,12 +108,12 @@ internal sealed partial class MainForm : Form
         var nav = Theme.Layout(1, menu.Count + 6);
         nav.BackColor = ThemeTokens.SidebarBg;
         nav.Padding = new Padding(padH, 10, padH, 12);
-        var rowHeights = new List<int> { 80, collapsed ? 12 : 32 };
-        for (var i = 0; i < menu.Count; i++) rowHeights.Add(46);
+        var rowHeights = new List<int> { 80, collapsed ? 10 : 28 };
+        for (var i = 0; i < menu.Count; i++) rowHeights.Add(menu.Count > 8 ? 41 : 44);
         rowHeights.Add(-100); // spacer
-        rowHeights.Add(permissions.CanBackupAndRestore ? 42 : 0);
-        rowHeights.Add(44); // switch workspace / demo
-        rowHeights.Add(42); // sign out
+        rowHeights.Add(permissions.CanBackupAndRestore ? 40 : 0);
+        rowHeights.Add(42); // switch workspace / demo
+        rowHeights.Add(40); // sign out
         Theme.Rows(nav, [.. rowHeights]);
 
         nav.Controls.Add(BuildBrand(collapsed), 0, 0);
@@ -315,14 +328,18 @@ internal sealed partial class MainForm : Form
             (Page.Overview, PageTitle(Page.Overview), "home"),
             (Page.Products, UiCopy.Pick("الأصناف والفئات", "Ürünler", "Products"), "box")
         };
+        if (permissions.CanSellPos)
+            items.Add((Page.Pos, PageTitle(Page.Pos), "pos"));
+        if (permissions.CanManagePayments || permissions.CanViewFinancialReports || permissions.CanSellPos)
+            items.Add((Page.Customers, PageTitle(Page.Customers), "users"));
         if (permissions.CanManageInventory || permissions.CanSellPos || permissions.CanProcessReturns)
             items.Add((Page.Movements, PageTitle(Page.Movements), "swap"));
         items.Add((Page.Forecast, PageTitle(Page.Forecast), "spark"));
-        if (permissions.CanSellPos)
-            items.Add((Page.Pos, PageTitle(Page.Pos), "pos"));
         if (permissions.CanManagePurchasesAndSuppliers)
             items.Add((Page.Purchases, PageTitle(Page.Purchases), "truck"));
         if (CanViewInventoryReports(permissions))
+            items.Add((Page.Reports, PageTitle(Page.Reports), "file"));
+        if (CanViewFinancialReportsSection(permissions))
             items.Add((Page.Finance, PageTitle(Page.Finance), "wallet"));
         if (permissions.CanManageEmployees || permissions.CanManageStoreSettings)
             items.Add((Page.Settings, PageTitle(Page.Settings), "settings"));
@@ -336,10 +353,12 @@ internal sealed partial class MainForm : Form
     private static bool IsPageAllowed(Page page, PermissionSet p) => page switch
     {
         Page.Overview or Page.Products or Page.Forecast => true,
-        Page.Movements => p.CanManageInventory || p.CanSellPos || p.CanProcessReturns,
         Page.Pos => p.CanSellPos,
+        Page.Customers => p.CanManagePayments || p.CanViewFinancialReports || p.CanSellPos,
+        Page.Movements => p.CanManageInventory || p.CanSellPos || p.CanProcessReturns,
         Page.Purchases => p.CanManagePurchasesAndSuppliers,
-        Page.Finance => CanViewInventoryReports(p),
+        Page.Reports => CanViewInventoryReports(p),
+        Page.Finance => CanViewFinancialReportsSection(p),
         Page.Settings => p.CanManageEmployees || p.CanManageStoreSettings,
         _ => false
     };
@@ -414,8 +433,15 @@ internal sealed partial class MainForm : Form
         _lowOnly = false;
         _movementProduct = null;
         _categoriesTab = false;
+        _posHistoryTab = false;
         _lastForecastProduct = null;
+        _focusBarcodeAction = null;
+        _posCart.Clear();
+        _posPayments.Clear();
+        _posRequestId = Guid.NewGuid();
         _store = _openStore(next);
+        // Recreate every session-bound commerce service whenever the session or demo role changes.
+        _services = StoreServices.Create(_authSession);
         if (!IsPageAllowed(_page, next.Permissions)) _page = Page.Overview;
         RebuildShell();
         Display(_page);
@@ -475,6 +501,7 @@ internal sealed partial class MainForm : Form
 
         _breadcrumb.Text = PageTitle(page);
         status.Text = UiCopy.StatusBarSession(session);
+        _focusBarcodeAction = null;
 
         content.SuspendLayout();
         var nextScreen = new UserControl
@@ -493,13 +520,15 @@ internal sealed partial class MainForm : Form
             nextScreen.Controls.Add(page switch
             {
                 Page.Overview => Overview(),
-                Page.Products => Catalog(),
+                Page.Products => Catalog(generation),
+                Page.Pos => PosPage(generation),
+                Page.Customers => CustomersPage(generation),
                 Page.Movements => Movements(),
                 Page.Forecast => Forecast(generation),
-                Page.Pos => OperationsPage(MovementKind.Sale),
                 Page.Purchases => OperationsPage(MovementKind.Receipt),
-                Page.Finance => ReportsPage(),
-                Page.Settings => WorkspaceSettings(),
+                Page.Reports => ReportsPage(),
+                Page.Finance => FinancePage(generation),
+                Page.Settings => WorkspaceSettings(generation),
                 _ => throw new ArgumentOutOfRangeException(nameof(page))
             });
         }
@@ -526,10 +555,12 @@ internal sealed partial class MainForm : Form
     {
         Page.Overview => Words.Get("Genel Bakış"),
         Page.Products => Words.Get("Ürünler ve Kategoriler"),
+        Page.Pos => UiCopy.PagePos,
+        Page.Customers => UiCopy.PageCustomers,
         Page.Movements => Words.Get("Stok Hareketleri"),
         Page.Forecast => Words.Get("Talep Tahmini"),
-        Page.Pos => UiCopy.PagePos,
         Page.Purchases => UiCopy.PagePurchases,
+        Page.Reports => UiCopy.PageReports,
         Page.Finance => UiCopy.PageFinance,
         Page.Settings => UiCopy.PageSettings,
         _ => throw new ArgumentOutOfRangeException(nameof(page))
@@ -588,17 +619,37 @@ internal sealed partial class MainForm : Form
         status.Text = message;
     }
 
-    private void NewProduct() => Run(() =>
+    private async void NewProduct()
     {
-        if (!Permissions.CanManageCatalogAndPrices) throw new UnauthorizedAccessException();
-        if (_categories.Count == 0)
+        if (!Permissions.CanManageCatalogAndPrices)
         {
-            using var category = EditDialog.Category(_store, null);
-            if (category.ShowDialog(this) != DialogResult.OK) return;
-            _categories = _store.Categories().Select(item => _isDemo ? item with { Name = SampleName(item.Name) } : item).ToArray();
+            MessageBox.Show(this, UiCopy.RestrictedSectionNotice, UiCopy.UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
         }
-        OpenEditor(EditDialog.Product(_store, _categories, null), Words.Get("Yeni ürün kaydedildi."));
-    });
+        try
+        {
+            if (_categories.Count == 0)
+            {
+                using var category = EditDialog.Category(_store, null);
+                if (category.ShowDialog(this) != DialogResult.OK) return;
+                _categories = _store.Categories().Select(item => _isDemo ? item with { Name = SampleName(item.Name) } : item).ToArray();
+            }
+            using var dialog = new ProductDialog(_services, _categories, null, Permissions.CanViewCostAndProfit, Session.Store.CurrencySymbol);
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            await Task.Yield();
+            Display(_page);
+            status.Text = Words.Get("Yeni ürün kaydedildi.");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, UiCopy.RestrictedSectionNotice, UiCopy.UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        catch (Exception exception)
+        {
+            Diagnostics.Write("new-product", exception);
+            MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
 
     private void NewMovement(int? product = null, MovementKind? preferred = null) => Run(() =>
     {

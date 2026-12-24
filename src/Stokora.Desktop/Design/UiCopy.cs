@@ -4,7 +4,7 @@ using Stokora.Core.Contracts;
 namespace Stokora.Desktop.Design;
 
 /// <summary>
-/// Clean, merchant-facing trilingual UI copy for v2 Desktop navigation, roles, and permissions.
+/// Clean, merchant-facing trilingual UI copy for v2 Desktop navigation, roles, permissions, and commerce screens.
 /// Never exposes developer terminology; delegates legacy keys to Words.Get.
 /// </summary>
 internal static class UiCopy
@@ -44,9 +44,11 @@ internal static class UiCopy
     public static string NavGroupOperations => Pick("العمليات اليومية", "GÜNLÜK İŞLEMLER", "OPERATIONS");
     public static string NavGroupCommerce => Pick("إدارة المتجر", "MAĞAZA YÖNETİMİ", "STORE MANAGEMENT");
 
-    public static string PagePos => Pick("المبيعات", "Satışlar", "Sales");
+    public static string PagePos => Pick("نقطة البيع", "Hızlı Kasa", "Point of Sale");
+    public static string PageCustomers => Pick("العملاء والديون", "Müşteriler", "Customers");
     public static string PagePurchases => Pick("الاستلام", "Mal kabul", "Receipts");
-    public static string PageFinance => Pick("التقارير", "Raporlar", "Reports");
+    public static string PageReports => Pick("تقارير المخزون", "Stok raporları", "Stock reports");
+    public static string PageFinance => Pick("الأرباح والمصاريف", "Kâr ve giderler", "Profit & expenses");
     public static string PageSettings => Pick("إعدادات المتجر", "Mağaza ayarları", "Store settings");
 
     public static string UnauthorizedTitle => Pick("صلاحية غير متاحة", "Erişim Kısıtlı", "Restricted Access");
@@ -64,6 +66,23 @@ internal static class UiCopy
         "إخفاء التكلفة والأرباح مفعّل لهذا الدور",
         "Maliyet ve kâr bilgileri bu rol için gizlendi",
         "Cost & profit visibility restricted for this role");
+
+    public static string PaymentMethodLabel(PaymentMethod method) => method switch
+    {
+        PaymentMethod.Cash => Pick("نقدي", "Nakit", "Cash"),
+        PaymentMethod.Card => Pick("بطاقة", "Kart", "Card"),
+        PaymentMethod.BankTransfer => Pick("تحويل بنكي", "Havale / EFT", "Bank transfer"),
+        _ => method.ToString()
+    };
+
+    public static string LedgerTypeLabel(string type) => type switch
+    {
+        "SalesInvoice" => Pick("فاتورة بيع", "Satış faturası", "Sales invoice"),
+        "SalesReturn" => Pick("مرتجع مبيعات", "Satış iadesi", "Sales return"),
+        "PurchaseOrder" => Pick("أمر شراء", "Satın alma", "Purchase order"),
+        "Payment" => Pick("دفعة", "Ödeme", "Payment"),
+        _ => type
+    };
 
     public static string StatusBarSession(UserSessionDto session) =>
         session.IsDemo

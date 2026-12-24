@@ -70,7 +70,7 @@ internal sealed partial class MainForm
             () => Run(() => ShowStockReport(active)), "primary");
         print.Visible = Permissions.CanExportReports;
         print.Enabled = active.Length != 0;
-        root.Controls.Add(new WorkspaceBanner(PageTitle(Page.Finance), Pick("المخزون الحالي حسب الفئة",
+        root.Controls.Add(new WorkspaceBanner(PageTitle(Page.Reports), Pick("المخزون الحالي حسب الفئة",
             "Kategoriye göre mevcut stok", "Current stock by category"), false, print), 0, 0);
         if (showFinancialNotice)
         {
@@ -119,7 +119,7 @@ internal sealed partial class MainForm
         return root;
     }
 
-    private Control WorkspaceSettings()
+    private Control WorkspaceSettings(int generation)
     {
         var root = PageLayout(88, 142, 14, 142, 14, 142, -100);
         root.Controls.Add(new WorkspaceBanner(PageTitle(Page.Settings), _isDemo
@@ -154,6 +154,7 @@ internal sealed partial class MainForm
             Setting(5, Words.Get("Verileri yedekle"),
                 Pick("احفظ نسخة من بيانات المتجر في مكان تختاره.", "Mağaza verilerinizin bir kopyasını kaydedin.", "Save a copy of this store’s data to a folder of your choice."),
                 Button(Words.Get("Verileri yedekle"), 175, "disk", Backup, "primary"));
+        _ = generation;
         return root;
     }
 }

@@ -1,6 +1,8 @@
-using Stokora.Core;
 using DevExpress.XtraReports.UI;
+using Stokora.Core;
+using Stokora.Core.Contracts;
 using Stokora.Desktop.Design;
+using static Stokora.Desktop.Design.UiCopy;
 
 namespace Stokora.Desktop;
 
@@ -15,7 +17,7 @@ internal sealed partial class MainForm
         preview.ShowPreviewDialog();
     }
 
-    private Control Catalog()
+    private Control Catalog(int generation)
     {
         var canManage = Permissions.CanManageCatalogAndPrices;
         var root = PageLayout(87, 49, -100);
@@ -25,172 +27,441 @@ internal sealed partial class MainForm
                 : Button(Words.Get("Yeni ürün"), 135, "plus", NewProduct, "primary"))
             : null;
         root.Controls.Add(topAction is null
-            ? Heading(Words.Get("Ürünler ve Kategoriler"), Words.Get("Kataloğu, stok eşiklerini ve ürün durumlarını yönetin."))
-            : Heading(Words.Get("Ürünler ve Kategoriler"), Words.Get("Kataloğu, stok eşiklerini ve ürün durumlarını yönetin."), 270, topAction), 0, 0);
+            ? Heading(Words.Get("Ürünler ve Kategoriler"), Pick("إدارة المنتجات، الصور، الباركود، والأسعار", "Ürünler, görseller, barkodlar ve fiyatlar", "Manage products, photos, barcodes, and pricing"))
+            : Heading(Words.Get("Ürünler ve Kategoriler"), Pick("إدارة المنتجات، الصور، الباركود، والأسعار", "Ürünler, görseller, barkodlar ve fiyatlar", "Manage products, photos, barcodes, and pricing"), 270, topAction), 0, 0);
+
         var tabs = Theme.Flow();
-        tabs.Controls.Add(Button(Words.Get("Ürünler"), 109, "box", () => { _categoriesTab = false; Display(Page.Products); },
+        tabs.Controls.Add(Button(Words.Get("Ürünler"), 112, "box", () => { _categoriesTab = false; Display(Page.Products); },
             _categoriesTab ? "secondary" : "primary"));
-        tabs.Controls.Add(Button(Words.Get("Kategoriler"), 125, "stack", () => { _categoriesTab = true; Display(Page.Products); },
+        tabs.Controls.Add(Button(Words.Get("Kategoriler"), 128, "stack", () => { _categoriesTab = true; Display(Page.Products); },
             _categoriesTab ? "primary" : "secondary"));
-        var tabRow = Theme.Layout(2, 1);
-        Theme.Columns(tabRow, -100, 242);
-        tabRow.Controls.Add(tabs, 0, 0);
-        if (!_categoriesTab && canManage)
+
+        var rightBar = Theme.Flow(reverse: true);
+        if (!_categoriesTab)
         {
-            var imports = Theme.Flow(reverse: true);
-            imports.Controls.Add(Button(Words.Get("CSV içe aktar"), 134, "file", ImportProducts));
-            imports.Controls.Add(Button(Words.Get("Şablon"), 82, "", SaveCatalogTemplate));
-            tabRow.Controls.Add(imports, 1, 0);
+            if (canManage)
+            {
+                rightBar.Controls.Add(Button(Words.Get("CSV içe aktar"), 132, "file", ImportProducts));
+                rightBar.Controls.Add(Button(Words.Get("Şablon"), 84, "", SaveCatalogTemplate));
+            }
+            rightBar.Controls.Add(Button(Pick("جدول", "Tablo", "Table"), 86, "stack",
+                () => { _catalogCardsView = false; Display(Page.Products); }, _catalogCardsView ? "secondary" : "primary"));
+            rightBar.Controls.Add(Button(Pick("بطاقات", "Kartlar", "Cards"), 92, "home",
+                () => { _catalogCardsView = true; Display(Page.Products); }, _catalogCardsView ? "primary" : "secondary"));
         }
+
+        var tabRow = Theme.Layout(2, 1);
+        Theme.Columns(tabRow, 260, -100);
+        tabRow.Controls.Add(tabs, 0, 0);
+        tabRow.Controls.Add(rightBar, 1, 0);
         root.Controls.Add(tabRow, 0, 1);
-        root.Controls.Add(_categoriesTab ? CategoryList() : ProductList(), 0, 2);
+        root.Controls.Add(_categoriesTab ? CategoryList() : ProductCatalogView(generation), 0, 2);
         return root;
     }
 
-    private Control ProductList()
+    private Control ProductCatalogView(int generation)
     {
+        var symbol = Session.Store.CurrencySymbol;
+        var canManageCatalog = Permissions.CanManageCatalogAndPrices;
+        var canViewCost = Permissions.CanViewCostAndProfit;
+        var canSell = Permissions.CanSellPos;
+        var canRecordMoves = Permissions.CanManageInventory || canSell || Permissions.CanProcessReturns;
+        var canViewMoves = IsPageAllowed(Page.Movements, Permissions);
+
         var card = new Card();
         var rows = Theme.Layout(1, 3);
-        Theme.Rows(rows, 53, -100, 46);
-        var filters = Theme.Layout(4, 1);
-        Theme.Columns(filters, -100, 170, 165, 106);
-        var query = new DevExpress.XtraEditors.SearchControl { Height = 34, Margin = new Padding(0,4,8,0) };
+        Theme.Rows(rows, 52, -100, 46);
+
+        var filters = Theme.Layout(5, 1);
+        Theme.Columns(filters, -100, 158, 156, 134, 96);
+        var query = new DevExpress.XtraEditors.SearchControl { Height = 34, Margin = new Padding(0, 4, 8, 0) };
         query.Properties.AutoHeight = false;
-        query.Height = 34;
         query.Properties.Appearance.Font = Theme.Font();
         query.Properties.Appearance.BackColor = ThemeTokens.SurfaceSubtle;
         query.Properties.Appearance.ForeColor = Theme.Ink;
-        query.Properties.NullValuePrompt = Words.Get("Ürün adı veya SKU ara");
-        query.AccessibleName = Words.Get("Ürün adı veya SKU ara");
+        query.Properties.NullValuePrompt = Pick("ابحث بالاسم أو SKU أو الباركود", "İsim, SKU veya barkod ara", "Search name, SKU, or barcode");
+        query.AccessibleName = query.Properties.NullValuePrompt;
         query.Dock = DockStyle.Top;
+
         var all = new CategoryView(0, Words.Get("Tüm kategoriler"), 0);
         var category = EditDialog.Choices(new[] { all }.Concat(_categories));
-        category.AccessibleName = Words.Get("Kategori filtresi");
         category.Dock = DockStyle.Top;
-        var stock = EditDialog.Choices(new[] { Words.Get("Aktif ürünler"), Words.Get("Düşük stok"), Words.Get("Arşiv"), Words.Get("Tüm durumlar") });
-        stock.AccessibleName = Words.Get("Stok durumu filtresi");
+
+        var stock = EditDialog.Choices(new[]
+        {
+            Words.Get("Aktif ürünler"),
+            Words.Get("Düşük stok"),
+            Pick("راكد (30+ يوم)", "Durgun (30+ gün)", "Dead stock (30+d)"),
+            Words.Get("Arşiv"),
+            Words.Get("Tüm durumlar")
+        });
         stock.Dock = DockStyle.Top;
         stock.SelectedIndex = _lowOnly ? 1 : 0;
+
+        var sort = EditDialog.Choices(new[]
+        {
+            Pick("الاسم", "İsim", "Name"),
+            Pick("السعر (الأعلى)", "Fiyat (yüksek)", "Price (high)"),
+            Pick("المخزون (الأقل)", "Stok (düşük)", "Stock (low)"),
+            "SKU"
+        });
+        sort.Dock = DockStyle.Top;
+
         var count = Theme.Label("", 9, true, Theme.Muted);
         count.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        count.Margin = new Padding(0, 8, 0, 0);
+        count.Margin = new Padding(0, 9, 0, 0);
+
         filters.Controls.Add(query, 0, 0);
         filters.Controls.Add(category, 1, 0);
         filters.Controls.Add(stock, 2, 0);
-        filters.Controls.Add(count, 3, 0);
+        filters.Controls.Add(sort, 3, 0);
+        filters.Controls.Add(count, 4, 0);
         rows.Controls.Add(filters, 0, 0);
+
+        // Dual view container (Cards Flow vs DevExpress StoreGrid)
+        var loadedThumbs = new List<Bitmap>();
+        var currentCards = Array.Empty<ProductCardDto>();
+        ProductCardDto? selectedCard = null;
+        var loadSeq = 0;
+
+        var cardsHost = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+            WrapContents = true,
+            BackColor = Theme.Surface,
+            Padding = new Padding(4),
+            Visible = _catalogCardsView
+        };
 
         var grid = Table();
         grid.AccessibleName = Words.Get("Ürünler tablosu");
-        Column(grid, "name", Words.Get("ÜRÜN ADI"), 27, 115);
-        Column(grid, "sku", Words.Get("SKU"), 13, 70);
-        Column(grid, "category", Words.Get("KATEGORİ"), 17, 94);
-        Column(grid, "balance", Words.Get("STOK"), 10, 58, number: true);
-        Column(grid, "limit", Words.Get("ALT SINIR"), 10, 70, number: true);
-        Column(grid, "safety", Words.Get("GÜVENLİK"), 10, 75, number: true);
-        Column(grid, "status", Words.Get("DURUM"), 14, 86);
+        Column(grid, "name", Words.Get("ÜRÜN ADI"), 24, 115);
+        Column(grid, "sku", Words.Get("SKU"), 11, 70);
+        Column(grid, "barcode", Pick("الباركود", "BARKOD", "BARCODE"), 12, 74);
+        Column(grid, "category", Words.Get("KATEGORİ"), 13, 82);
+        Column(grid, "price", Pick("سعر البيع", "SATIŞ", "PRICE"), 11, 78);
+        if (canViewCost)
+        {
+            Column(grid, "cost", Pick("التكلفة", "MALİYET", "COST"), 11, 76);
+            Column(grid, "margin", Pick("الهامش", "MARJ", "MARGIN"), 9, 62);
+        }
+        Column(grid, "balance", Words.Get("STOK"), 9, 56, number: true);
+        Column(grid, "status", Words.Get("DURUM"), 12, 84);
         grid.Tint("status", value => value switch
         {
-            var status when status == Words.Get("Tükendi") => (Theme.Red, Theme.RedTint),
-            var status when status == Words.Get("Düşük stok") => (Theme.Amber, Theme.AmberTint),
-            var status when status == Words.Get("Arşiv") => (Theme.Muted, Theme.Canvas),
+            var s when s == Words.Get("Tükendi") => (Theme.Red, Theme.RedTint),
+            var s when s == Words.Get("Düşük stok") => (Theme.Amber, Theme.AmberTint),
+            var s when s == Pick("راكد", "Durgun", "Dead stock") => (Theme.Primary, Theme.VioletTint),
+            var s when s == Words.Get("Arşiv") => (Theme.Muted, Theme.Canvas),
             _ => (Theme.Teal, Theme.TealTint)
         });
-        var table = WithEmpty(grid, 0, Words.Get("Bu filtrelerle eşleşen ürün yok."));
-        rows.Controls.Add(table, 0, 1);
+        var tableWrap = WithEmpty(grid, 0, Words.Get("Bu filtrelerle eşleşen ürün yok."));
+        tableWrap.Visible = !_catalogCardsView;
+
+        var contentHost = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
+        contentHost.Controls.Add(cardsHost);
+        contentHost.Controls.Add(tableWrap);
+        rows.Controls.Add(contentHost, 0, 1);
 
         var actions = Theme.Flow();
         actions.Padding = new Padding(0, 8, 0, 0);
-        ProductView? Selected() => grid.Selected<ProductView>();
-        var canManageCatalog = Permissions.CanManageCatalogAndPrices;
-        var canRecordMoves = Permissions.CanManageInventory || Permissions.CanSellPos || Permissions.CanProcessReturns;
-        var canViewMoves = IsPageAllowed(Page.Movements, Permissions);
 
-        void Edit()
+        ProductCardDto? CurrentSelection() => _catalogCardsView ? selectedCard : grid.Selected<ProductCardDto>();
+
+        StoreCommand editBtn = null!, priceHistoryBtn = null!, moveBtn = null!, histBtn = null!, archiveBtn = null!;
+
+        async void EditSelected()
         {
-            if (canManageCatalog && Selected() is { } item) OpenEditor(EditDialog.Product(_store, _categories, item, _isDemo ? _store.Products().Single(row => row.Id == item.Id).Name : item.Name), Words.Get("Ürün güncellendi."));
+            if (!canManageCatalog || CurrentSelection() is not { } item) return;
+            try
+            {
+                var orig = _isDemo ? _store.Products().Single(r => r.Id == item.Id).Name : item.Name;
+                using var dlg = new ProductDialog(_services, _categories, item, canViewCost, symbol, orig);
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                await ReloadAsync();
+                status.Text = Words.Get("Ürün güncellendi.");
+            }
+            catch (Exception ex) { Diagnostics.Write("edit-product", ex); }
         }
 
-        var edit = Button(Words.Get("Düzenle"), 97, "edit", Edit);
-        var movement = Button(Words.Get("Hareket ekle"), 129, "plus", () => { if (canRecordMoves && Selected() is { } item) NewMovement(item.Id); });
-        var history = Button(Words.Get("Hareketleri gör"), 161, "swap", () =>
+        editBtn = Button(Words.Get("Düzenle"), 97, "edit", EditSelected);
+        priceHistoryBtn = Button(Pick("سجل الأسعار", "Fiyat geçmişi", "Price history"), 126, "calendar", () =>
         {
-            if (!canViewMoves || Selected() is not { } item) return;
+            if (!canViewCost || CurrentSelection() is not { } item) return;
+            using var hist = new PriceHistoryDialog(_services, item, symbol);
+            hist.ShowDialog(this);
+        });
+        moveBtn = Button(Words.Get("Hareket ekle"), 126, "plus", () => { if (canRecordMoves && CurrentSelection() is { } item) NewMovement(item.Id); });
+        histBtn = Button(Words.Get("Hareketleri gör"), 148, "swap", () =>
+        {
+            if (!canViewMoves || CurrentSelection() is not { } item) return;
             _movementProduct = item.Id;
             Display(Page.Movements);
         });
-        var archive = Button(Words.Get("Arşivle / sil"), 136, "", () => Run(() =>
+        archiveBtn = Button(Words.Get("Arşivle / sil"), 128, "", async () =>
         {
-            if (!canManageCatalog || Selected() is not { } item) return;
-            if (item.Archived)
+            if (!canManageCatalog || CurrentSelection() is not { } item) return;
+            try
             {
-                _store.Reactivate(item.Id);
-                stock.SelectedIndex = 0;
-                _lowOnly = false;
-                Display(Page.Products);
-                status.Text = Words.Get("Ürün yeniden etkinleştirildi.");
-                return;
+                if (item.Archived)
+                {
+                    await _services.Catalog.ArchiveAsync(item.Id, archived: false);
+                    stock.SelectedIndex = 0;
+                    _lowOnly = false;
+                    await ReloadAsync();
+                    status.Text = Words.Get("Ürün yeniden etkinleştirildi.");
+                    return;
+                }
+                if (!Confirm(this, Words.Get("Ürünü arşivle"), Words.Format("{0} arşivlensin mi? Hareket geçmişi korunur.", item.Name))) return;
+                await _services.Catalog.ArchiveAsync(item.Id, archived: true);
+                await ReloadAsync();
+                status.Text = Words.Get("Ürün arşivlendi.");
             }
-            var hasMoves = _store.HasMovements(item.Id);
-            if (!Confirm(this, hasMoves ? Words.Get("Ürünü arşivle") : Words.Get("Ürünü sil"), hasMoves
-                ? Words.Format("{0} arşivlensin mi? Hareket geçmişi korunur.", item.Name)
-                : Words.Format("{0} kalıcı olarak silinsin mi?", item.Name))) return;
-            var archived = _store.RemoveOrArchive(item.Id);
-            Display(Page.Products);
-            status.Text = archived ? Words.Get("Ürün arşivlendi.") : Words.Get("Ürün silindi.");
-        }));
-        if (canManageCatalog) actions.Controls.Add(edit);
-        if (canRecordMoves) actions.Controls.Add(movement);
-        if (canViewMoves) actions.Controls.Add(history);
-        if (canManageCatalog) actions.Controls.Add(archive);
+            catch (RuleException ex) { MessageBox.Show(this, ex.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+            catch (UnauthorizedAccessException) { MessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception ex) { Diagnostics.Write("archive-product", ex); }
+        });
+
+        if (canManageCatalog) actions.Controls.Add(editBtn);
+        if (canViewCost) actions.Controls.Add(priceHistoryBtn);
+        if (canRecordMoves) actions.Controls.Add(moveBtn);
+        if (canViewMoves) actions.Controls.Add(histBtn);
+        if (canManageCatalog) actions.Controls.Add(archiveBtn);
         if (Permissions.CanExportReports)
         {
-            var report = Button(UiCopy.Pick("تقرير المخزون", "Stok raporu", "Stock report"), 145, "file", () => Run(() =>
+            var reportBtn = Button(Pick("تقرير المخزون", "Stok raporu", "Stock report"), 138, "file", () => Run(() =>
             {
-                ShowStockReport(grid.VisibleItems<ProductView>());
+                var ids = currentCards.Select(c => c.Id).ToHashSet();
+                ShowStockReport(_products.Where(p => ids.Contains(p.Id)).ToArray());
             }));
-            report.Name = "InventoryReport";
-            actions.Controls.Add(report);
+            reportBtn.Name = "InventoryReport";
+            actions.Controls.Add(reportBtn);
         }
         rows.Controls.Add(actions, 0, 2);
-        grid.RowActivated += (_, _) => { if (canManageCatalog) Edit(); };
-        grid.SelectionChanged += (_, _) => SetActions();
-        grid.View.ColumnFilterChanged += (_, _) => count.Text = Words.Format("{0:N0} ürün", grid.View.DataRowCount);
-        query.TextChanged += (_, _) => Filter();
-        category.SelectedIndexChanged += (_, _) => Filter();
-        stock.SelectedIndexChanged += (_, _) => { _lowOnly = stock.SelectedIndex == 1; Filter(); };
-        Filter();
-        card.Controls.Add(rows);
-        return card;
 
-        void Filter()
+        void SyncButtons()
         {
-            var text = query.Text.Trim();
-            var categoryId = (category.SelectedItem as CategoryView)?.Id ?? 0;
-            var visible = _products.Where(item =>
-                (categoryId == 0 || item.CategoryId == categoryId) &&
-                (text.Length == 0 || Match(item.Name, text) || Match(item.Sku, text)) &&
-                (stock.SelectedIndex switch
+            var cur = CurrentSelection();
+            editBtn.Enabled = archiveBtn.Enabled = canManageCatalog && cur is not null;
+            priceHistoryBtn.Enabled = canViewCost && cur is not null;
+            histBtn.Enabled = canViewMoves && cur is not null;
+            moveBtn.Enabled = canRecordMoves && cur is { Archived: false };
+            archiveBtn.Text = cur is { Archived: true } ? Words.Get("Etkinleştir") : Words.Get("Arşivle / sil");
+        }
+
+        string StatusText(ProductCardDto p) =>
+            p.Archived ? Words.Get("Arşiv")
+            : p.Balance == 0 ? Words.Get("Tükendi")
+            : p.IsLow ? Words.Get("Düşük stok")
+            : p.IsDeadStock ? Pick("راكد", "Durgun", "Dead stock")
+            : Words.Get("Yeterli");
+
+        void DisposeThumbs()
+        {
+            foreach (var bmp in loadedThumbs) bmp.Dispose();
+            loadedThumbs.Clear();
+        }
+
+        async Task ReloadAsync()
+        {
+            var seq = ++loadSeq;
+            var catId = (category.SelectedItem as CategoryView)?.Id;
+            var (sortBy, desc) = sort.SelectedIndex switch
+            {
+                1 => ("SalePrice", true),
+                2 => ("Balance", false),
+                3 => ("Sku", false),
+                _ => ("Name", false)
+            };
+            var productQuery = new ProductQuery(
+                Search: string.IsNullOrWhiteSpace(query.Text) ? null : query.Text.Trim(),
+                CategoryId: catId is > 0 ? catId : null,
+                LowOnly: stock.SelectedIndex == 1 ? true : null,
+                DeadStockOnly: stock.SelectedIndex == 2 ? true : null,
+                IncludeArchived: stock.SelectedIndex is 3 or 4,
+                SortBy: sortBy,
+                Descending: desc,
+                PageNumber: 1,
+                PageSize: 120);
+
+            try
+            {
+                var result = await _services.Catalog.QueryAsync(productQuery);
+                if (seq != loadSeq || _screenGeneration != generation || IsDisposed || cardsHost.IsDisposed) return;
+
+                var list = result.Items.Where(p => stock.SelectedIndex != 3 || p.Archived)
+                    .Select(p => _isDemo ? p with { Name = SampleName(p.Name), CategoryName = SampleName(p.CategoryName) } : p)
+                    .ToArray();
+                currentCards = list;
+                count.Text = Words.Format("{0:N0} ürün", list.Length);
+
+                if (_catalogCardsView)
                 {
-                    0 => !item.Archived, 1 => !item.Archived && item.IsLow, 2 => item.Archived, _ => true
-                })).ToArray();
-            grid.LoadRows(visible, item => [item.Name, item.Sku, item.Category, item.Balance, (long)item.LowLimit,
-                    (long)item.SafetyStock, item.Archived ? Words.Get("Arşiv") : item.Balance == 0 ? Words.Get("Tükendi") : item.IsLow ? Words.Get("Düşük stok") : Words.Get("Yeterli")]);
-            count.Text = Words.Format("{0:N0} ürün", string.IsNullOrEmpty(grid.View.ActiveFilterString) ? visible.Length : grid.View.DataRowCount);
-            UpdateEmpty(table, grid);
-            SetActions();
+                    await RenderCardsAsync(list, seq);
+                }
+                else
+                {
+                    grid.LoadRows(list, p => canViewCost
+                        ? [p.Name, p.Sku, p.Barcode ?? "—", p.CategoryName,
+                           p.SalePrice > 0 ? StoreServices.Money(p.SalePrice, symbol) : "—",
+                           p.WeightedCost is decimal c ? StoreServices.Money(c, symbol) : "—",
+                           p.MarginPercent is decimal m ? $"{m:N1}%" : "—",
+                           (long)p.Balance, StatusText(p)]
+                        : [p.Name, p.Sku, p.Barcode ?? "—", p.CategoryName,
+                           p.SalePrice > 0 ? StoreServices.Money(p.SalePrice, symbol) : "—",
+                           (long)p.Balance, StatusText(p)]);
+                    UpdateEmpty(tableWrap, grid);
+                }
+                SyncButtons();
+            }
+            catch (Exception ex)
+            {
+                Diagnostics.Write("catalog-query", ex);
+            }
         }
 
-        void SetActions()
+        async Task RenderCardsAsync(ProductCardDto[] list, int seq)
         {
-            var current = Selected();
-            edit.Enabled = archive.Enabled = canManageCatalog && current is not null;
-            history.Enabled = canViewMoves && current is not null;
-            movement.Enabled = canRecordMoves && current is { Archived: false };
-            archive.Text = current is { Archived: true } ? Words.Get("Etkinleştir") : Words.Get("Arşivle / sil");
-            archive.AccessibleName = archive.Text;
-            archive.Invalidate();
+            cardsHost.SuspendLayout();
+            DisposeThumbs();
+            ClearControls(cardsHost);
+            selectedCard = list.FirstOrDefault();
+
+            if (list.Length == 0)
+            {
+                var empty = Theme.Label(Words.Get("Bu filtrelerle eşleşen ürün yok."), 11, color: Theme.Muted);
+                empty.Padding = new Padding(24);
+                cardsHost.Controls.Add(empty);
+                cardsHost.ResumeLayout(true);
+                return;
+            }
+
+            foreach (var p in list)
+            {
+                var tile = new Card { Width = 282, Height = canViewCost ? 168 : 146, Dock = DockStyle.None, Margin = new Padding(6), Padding = new Padding(12), AccentBorder = p == selectedCard, Cursor = Cursors.Hand };
+                var layout = Theme.Layout(1, 3);
+                Theme.Rows(layout, 62, canViewCost ? 44 : 26, -100);
+
+                var top = Theme.Layout(2, 1);
+                Theme.Columns(top, 58, -100);
+                var pic = new PictureBox { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = ThemeTokens.SurfaceSubtle, Margin = new Padding(0, 0, 8, 0) };
+                pic.Paint += (_, e) =>
+                {
+                    if (pic.Image is not null) return;
+                    Theme.Glyph(e.Graphics, "box", (pic.Width - 22) / 2f, (pic.Height - 22) / 2f, 22, ThemeTokens.Accent);
+                };
+                top.Controls.Add(pic, 0, 0);
+
+                var info = Theme.Layout(1, 2);
+                Theme.Rows(info, 28, -100);
+                var nm = Theme.Label(p.Name, 9.8f, true);
+                nm.AutoSize = false; nm.Dock = DockStyle.Fill; nm.AutoEllipsis = true;
+                var code = Theme.Label($"{p.Sku}" + (p.Barcode is not null ? $" • {p.Barcode}" : ""), 8f, color: ThemeTokens.TextSoft);
+                code.AutoSize = false; code.Dock = DockStyle.Fill; code.AutoEllipsis = true;
+                info.Controls.Add(nm, 0, 0);
+                info.Controls.Add(code, 0, 1);
+                top.Controls.Add(info, 1, 0);
+                layout.Controls.Add(top, 0, 0);
+
+                var priceRow = Theme.Layout(2, canViewCost ? 2 : 1);
+                Theme.Columns(priceRow, -54, -46);
+                if (canViewCost) Theme.Rows(priceRow, 22, 20);
+                var priceTxt = p.SalePrice > 0 ? StoreServices.Money(p.SalePrice, symbol) : Pick("بلا سعر", "Fiyatsız", "No price");
+                priceRow.Controls.Add(Theme.Label(priceTxt, 10.5f, true, p.SalePrice > 0 ? Theme.Teal : Theme.Amber), 0, 0);
+                var stText = StatusText(p);
+                var stTone = p.Balance == 0 ? (Theme.Red, Theme.RedTint)
+                    : p.IsLow ? (Theme.Amber, Theme.AmberTint)
+                    : p.IsDeadStock ? (Theme.Primary, Theme.VioletTint)
+                    : p.Archived ? (Theme.Muted, Theme.Canvas)
+                    : (Theme.Teal, Theme.TealTint);
+                var stBadge = new Badge($"{p.Balance} • {stText}", stTone.Item1, stTone.Item2) { Dock = DockStyle.Fill, Margin = new Padding(2, 1, 0, 1) };
+                priceRow.Controls.Add(stBadge, 1, 0);
+                if (canViewCost)
+                {
+                    var costTxt = p.WeightedCost is decimal c ? $"{Pick("تكلفة", "Maliyet", "Cost")}: {StoreServices.Money(c, symbol)}" : "";
+                    priceRow.Controls.Add(Theme.Label(costTxt, 8f, color: ThemeTokens.TextMuted), 0, 1);
+                    var marginTxt = p.MarginPercent is decimal m ? $"{Pick("هامش", "Marj", "Margin")}: {m:N1}%" : "";
+                    priceRow.Controls.Add(Theme.Label(marginTxt, 8f, true, Theme.Primary), 1, 1);
+                }
+                layout.Controls.Add(priceRow, 0, 1);
+
+                var footer = Theme.Flow(reverse: true);
+                if (canSell && !p.Archived && p.SalePrice > 0 && p.Balance > 0)
+                {
+                    var addPos = Button("+ POS", 68, "", () =>
+                    {
+                        AddItemToPosCart(p.Id, 1);
+                        Display(Page.Pos);
+                    }, "primary");
+                    addPos.Height = 28;
+                    footer.Controls.Add(addPos);
+                }
+                if (canManageCatalog)
+                {
+                    var quickEdit = Button(Words.Get("Düzenle"), 76, "", () => { selectedCard = p; EditSelected(); });
+                    quickEdit.Height = 28;
+                    footer.Controls.Add(quickEdit);
+                }
+                layout.Controls.Add(footer, 0, 2);
+                tile.Controls.Add(layout);
+
+                void SelectThis()
+                {
+                    selectedCard = p;
+                    foreach (var other in cardsHost.Controls.OfType<Card>())
+                    {
+                        other.AccentBorder = other == tile;
+                        other.Invalidate();
+                    }
+                    SyncButtons();
+                }
+
+                tile.Click += (_, _) => SelectThis();
+                foreach (Control child in new Control[] { layout, top, pic, info, nm, code, priceRow })
+                {
+                    child.Click += (_, _) => SelectThis();
+                    child.DoubleClick += (_, _) => { SelectThis(); if (canManageCatalog) EditSelected(); };
+                }
+
+                cardsHost.Controls.Add(tile);
+
+                if (p.ThumbnailRelativePath is { Length: > 0 } thumb)
+                {
+                    _ = LoadCardImageAsync(pic, thumb, seq);
+                }
+            }
+
+            cardsHost.ResumeLayout(true);
+            await Task.CompletedTask;
         }
+
+        async Task LoadCardImageAsync(PictureBox pic, string relativePath, int seq)
+        {
+            try
+            {
+                var abs = await _services.Images.ResolveAbsolutePathAsync(relativePath);
+                if (seq != loadSeq || _screenGeneration != generation || IsDisposed || pic.IsDisposed || abs is null) return;
+                var bmp = StoreServices.LoadBitmapNoLock(abs);
+                if (bmp is null) return;
+                loadedThumbs.Add(bmp);
+                pic.Image = bmp;
+                pic.Invalidate();
+            }
+            catch (Exception ex) { Diagnostics.Write("card-thumb", ex); }
+        }
+
+        cardsHost.Disposed += (_, _) => DisposeThumbs();
+        grid.RowActivated += (_, _) => { if (canManageCatalog) EditSelected(); };
+        grid.SelectionChanged += (_, _) => SyncButtons();
+        query.TextChanged += async (_, _) => await ReloadAsync();
+        category.SelectedIndexChanged += async (_, _) => await ReloadAsync();
+        stock.SelectedIndexChanged += async (_, _) => { _lowOnly = stock.SelectedIndex == 1; await ReloadAsync(); };
+        sort.SelectedIndexChanged += async (_, _) => await ReloadAsync();
+
+        card.Controls.Add(rows);
+        BeginInvoke(new Action(async () => { if (_screenGeneration == generation && !IsDisposed) await ReloadAsync(); }));
+        return card;
     }
 
     private Control CategoryList()

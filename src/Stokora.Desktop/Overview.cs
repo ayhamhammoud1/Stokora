@@ -20,7 +20,7 @@ internal sealed partial class MainForm
         var canCatalog = Permissions.CanManageCatalogAndPrices;
 
         var shortcuts = new List<Control>();
-        if (canSell) shortcuts.Add(Button(UiCopy.Pick("تسجيل بيع","Satış kaydet","Record sale"), 138, "pos", () => NewMovement(preferred: MovementKind.Sale), "hero"));
+        if (canSell) shortcuts.Add(Button(UiCopy.Pick("نقطة البيع", "Hızlı Kasa", "Open POS"), 142, "pos", () => Display(Page.Pos), "hero"));
         if (canInventory) shortcuts.Add(Button(UiCopy.Pick("استلام بضاعة","Mal kabul","Receive stock"), 146, "truck", () => NewMovement(preferred: MovementKind.Receipt), "glass"));
         if (canCatalog) shortcuts.Add(Button(Words.Get("Ürün ekle"), 136, "plus", NewProduct, "glass"));
         shortcuts.Add(Button(UiCopy.Pick("مساعد الشراء", "Alım asistanı", "Buying assistant"), 162, "spark", () => { _askAssistant = true; Display(Page.Forecast); }, "glass"));
