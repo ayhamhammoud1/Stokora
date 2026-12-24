@@ -10,7 +10,7 @@ internal sealed partial class MainForm
 {
     private Control FinancePage(int generation)
     {
-        var symbol = Session.Store.CurrencySymbol;
+        var symbol = CurrentStore.CurrencySymbol;
         var canExpenses = Permissions.CanManageExpenses;
         var today = _store.Today;
 

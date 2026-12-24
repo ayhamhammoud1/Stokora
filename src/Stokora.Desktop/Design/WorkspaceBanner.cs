@@ -177,11 +177,23 @@ internal sealed class StoreCommand : SimpleButton
     private Color _foreground;
     private Bitmap? _glyph;
 
-    internal string Kind { get; }
+    private string _kind = "secondary";
+
+    [System.ComponentModel.DefaultValue("secondary")]
+    internal string Kind
+    {
+        get => _kind;
+        set
+        {
+            if (_kind == value) return;
+            _kind = value;
+            ApplyKind(value);
+        }
+    }
 
     public StoreCommand(string title, int width, string icon = "", string kind = "secondary")
     {
-        Kind = kind;
+        _kind = kind;
         _icon = icon;
         Text = AccessibleName = title;
         Width = width;
@@ -193,12 +205,18 @@ internal sealed class StoreCommand : SimpleButton
         // Keep brand colors crisp and unaffected by WXI skin surface overrides.
         LookAndFeel.UseDefaultLookAndFeel = false;
         LookAndFeel.Style = DevExpress.LookAndFeel.LookAndFeelStyle.Flat;
+        ApplyKind(kind);
+    }
+
+    private void ApplyKind(string kind)
+    {
         ButtonStyle = kind is "secondary" or "link" ? BorderStyles.Simple : BorderStyles.NoBorder;
 
         var (bg, fg, hover, pressed, border) = kind switch
         {
             "primary" => (ThemeTokens.AccentSolid, Color.White, ThemeTokens.AccentHover, Color.FromArgb(76, 56, 168), ThemeTokens.AccentSolid),
             "receive" => (Color.FromArgb(6, 123, 102), Color.White, Color.FromArgb(5, 102, 85), Color.FromArgb(4, 84, 70), Color.FromArgb(6, 123, 102)),
+            "danger" => (Color.FromArgb(190, 18, 60), Color.White, Color.FromArgb(159, 18, 57), Color.FromArgb(136, 19, 55), Color.FromArgb(190, 18, 60)),
             "hero" => (Color.White, Color.FromArgb(65, 48, 157), Color.FromArgb(241, 239, 255), Color.FromArgb(227, 223, 255), Color.White),
             "glass" => (Color.FromArgb(88, 71, 176), Color.White, Color.FromArgb(105, 87, 198), Color.FromArgb(75, 59, 156), Color.FromArgb(124, 108, 214)),
             "link" => (ThemeTokens.Surface, ThemeTokens.Accent, ThemeTokens.AccentSoft, ThemeTokens.AccentSoft, ThemeTokens.Border),
@@ -206,7 +224,6 @@ internal sealed class StoreCommand : SimpleButton
         };
 
         ApplyPalette(bg, fg, hover, pressed, border);
-        RebuildIcon();
     }
 
     internal void ApplyPalette(Color bg, Color fg, Color? hover = null, Color? pressed = null, Color? border = null)

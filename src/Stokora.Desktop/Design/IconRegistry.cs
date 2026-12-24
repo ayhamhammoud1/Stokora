@@ -147,6 +147,14 @@ internal static class IconRegistry
                 Rect(5, 11, 14, 10);
                 graphics.DrawArc(pen, 8, 4, 8, 12, 180, 180);
                 break;
+            case "search":
+                Circle(4, 4, 12);
+                Line(new(14.5f, 14.5f), new(20.5f, 20.5f));
+                break;
+            case "close":
+                Line(new(6, 6), new(18, 18));
+                Line(new(18, 6), new(6, 18));
+                break;
             case "logout":
                 Line(new(15, 4), new(20, 4), new(20, 20), new(15, 20));
                 Line(new(16, 12), new(4, 12), new(8, 8));

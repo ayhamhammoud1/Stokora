@@ -45,19 +45,19 @@ internal sealed partial class MainForm
     private async Task PrintInvoiceAsync(InvoiceReceiptDto receipt)
     {
         Bitmap? logo = null;
-        if (Session.Store.LogoRelativePath is { Length: > 0 } rel)
+        if (CurrentStore.LogoRelativePath is { Length: > 0 } rel)
         {
             var abs = await _services.Images.ResolveAbsolutePathAsync(rel);
             logo = StoreServices.LoadBitmapNoLock(abs);
         }
-        using var report = new InvoiceReport(receipt, Session.Store, logo);
+        using var report = new InvoiceReport(receipt, CurrentStore, logo);
         using var tool = new ReportPrintTool(report);
         tool.ShowPreviewDialog();
     }
 
     private Control PosCheckoutView(int generation)
     {
-        var symbol = Session.Store.CurrencySymbol;
+        var symbol = CurrentStore.CurrencySymbol;
         var canDiscount = Permissions.CanApplyDiscounts;
         var previewSeq = 0;
         CheckoutPreviewDto? latestPreview = null;
@@ -548,7 +548,7 @@ internal sealed partial class MainForm
 
     private Control InvoicesHistoryView(int generation)
     {
-        var symbol = Session.Store.CurrencySymbol;
+        var symbol = CurrentStore.CurrencySymbol;
         var showProfit = Permissions.CanViewCostAndProfit;
         var card = new Card();
         var rows = Theme.Layout(1, 3);

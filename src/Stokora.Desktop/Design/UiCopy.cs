@@ -45,11 +45,35 @@ internal static class UiCopy
     public static string NavGroupCommerce => Pick("إدارة المتجر", "MAĞAZA YÖNETİMİ", "STORE MANAGEMENT");
 
     public static string PagePos => Pick("نقطة البيع", "Hızlı Kasa", "Point of Sale");
+    public static string PageReturns => Pick("المرتجعات", "İadeler", "Returns");
     public static string PageCustomers => Pick("العملاء والديون", "Müşteriler", "Customers");
-    public static string PagePurchases => Pick("الاستلام", "Mal kabul", "Receipts");
+    public static string PagePurchases => Pick("المشتريات والموردون", "Satın Alma", "Purchases");
+    public static string PageAdvisor => Pick("المساعد الذكي", "Akıllı Asistan", "AI Advisor");
     public static string PageReports => Pick("تقارير المخزون", "Stok raporları", "Stock reports");
     public static string PageFinance => Pick("الأرباح والمصاريف", "Kâr ve giderler", "Profit & expenses");
     public static string PageSettings => Pick("إعدادات المتجر", "Mağaza ayarları", "Store settings");
+
+    public static string PurchaseOrderStatusLabel(PurchaseOrderStatus status) => status switch
+    {
+        PurchaseOrderStatus.Draft => Pick("مسودة", "Taslak", "Draft"),
+        PurchaseOrderStatus.Ordered => Pick("قيد الانتظار", "Sipariş verildi", "Ordered"),
+        PurchaseOrderStatus.PartiallyReceived => Pick("استلام جزئي", "Kısmi teslim", "Partially received"),
+        PurchaseOrderStatus.Received => Pick("مكتمل الاستلام", "Teslim alındı", "Received"),
+        PurchaseOrderStatus.Cancelled => Pick("ملغى", "İptal edildi", "Cancelled"),
+        _ => status.ToString()
+    };
+
+    public static string AdvisorQuestionLabel(string key) => key switch
+    {
+        "low_stock" => Pick("ما المنتجات الناقصة؟", "Hangi ürünler azaldı?", "Which products are low?"),
+        "dead_stock" => Pick("ما المنتجات الراكدة؟", "Hangi ürünler durgun?", "Which products are dead stock?"),
+        "top_sellers" => Pick("ما الأكثر مبيعاً؟", "En çok satanlar hangileri?", "What are the top sellers?"),
+        "stock_value" => Pick("كم قيمة المخزون؟", "Stok değeri ne kadar?", "What is the stock value?"),
+        "profit" => Pick("كم أرباح الأسبوع؟", "Bu haftanın kârı ne kadar?", "What is this week's profit?"),
+        _ when key.StartsWith("restock:", StringComparison.OrdinalIgnoreCase) =>
+            Pick("كم أشتري من هذا الصنف؟", "Bu üründen kaç adet almalıyım?", "How many should I restock?"),
+        _ => key
+    };
 
     public static string UnauthorizedTitle => Pick("صلاحية غير متاحة", "Erişim Kısıtlı", "Restricted Access");
     public static string UnauthorizedLogin => Pick(
@@ -84,8 +108,8 @@ internal static class UiCopy
         _ => type
     };
 
-    public static string StatusBarSession(UserSessionDto session) =>
+    public static string StatusBarSession(UserSessionDto session, StoreSettingsDto? storeOverride = null) =>
         session.IsDemo
             ? $"{RoleLabel(session.Role)}  •  {Words.Get("Sentetik demo verisi   •   Yerel veritabanı")}"
-            : $"{session.Store.StoreName}  •  {session.FullName} ({RoleLabel(session.Role)})  •  {Words.Get("Mağaza çalışma alanı   •   Yerel veritabanı")}";
+            : $"{(storeOverride ?? session.Store).StoreName}  •  {session.FullName} ({RoleLabel(session.Role)})  •  {Words.Get("Mağaza çalışma alanı   •   Yerel veritabanı")}";
 }

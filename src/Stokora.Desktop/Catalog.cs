@@ -12,7 +12,7 @@ internal sealed partial class MainForm
     {
         if (!Permissions.CanExportReports) throw new UnauthorizedAccessException();
         if (items.Count == 0) throw new RuleException(Words.Get("Bu filtrelerle eşleşen ürün yok."));
-        using var document = new InventoryReport(Session.Store.StoreName, items, _store.Today, _isDemo);
+        using var document = new InventoryReport(CurrentStore.StoreName, items, _store.Today, _isDemo);
         using var preview = new ReportPrintTool(document);
         preview.ShowPreviewDialog();
     }
@@ -61,7 +61,7 @@ internal sealed partial class MainForm
 
     private Control ProductCatalogView(int generation)
     {
-        var symbol = Session.Store.CurrencySymbol;
+        var symbol = CurrentStore.CurrencySymbol;
         var canManageCatalog = Permissions.CanManageCatalogAndPrices;
         var canViewCost = Permissions.CanViewCostAndProfit;
         var canSell = Permissions.CanSellPos;

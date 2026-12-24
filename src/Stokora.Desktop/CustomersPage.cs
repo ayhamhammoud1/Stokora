@@ -10,7 +10,7 @@ internal sealed partial class MainForm
 {
     private Control CustomersPage(int generation)
     {
-        var symbol = Session.Store.CurrencySymbol;
+        var symbol = CurrentStore.CurrencySymbol;
         var canPay = Permissions.CanManagePayments;
         var canLedger = canPay || Permissions.CanViewFinancialReports;
         var canAdd = canPay || Permissions.CanSellPos;

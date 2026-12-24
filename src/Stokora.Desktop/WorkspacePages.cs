@@ -6,61 +6,6 @@ namespace Stokora.Desktop;
 
 internal sealed partial class MainForm
 {
-    // These pages use recorded units only. Money and supplier workflows require separate services.
-    private Control OperationsPage(MovementKind kind)
-    {
-        var sales = kind == MovementKind.Sale;
-        var today = _store.Today;
-        var start = today.AddDays(-6);
-        var records = _store.Movements(from: start, through: today).Where(item => item.Kind == kind).ToArray();
-        var heading = PageTitle(sales ? Page.Pos : Page.Purchases);
-        var action = Button(sales ? Pick("تسجيل بيع", "Satış kaydet", "Record sale")
-            : Pick("استلام بضاعة", "Mal kabul", "Receive stock"),
-            165, sales ? "pos" : "truck", () => NewMovement(preferred: kind), "primary");
-        action.Enabled = _store.Allows(kind);
-        var root = PageLayout(88, -46, 12, -54);
-        root.Controls.Add(new WorkspaceBanner(heading, Pick("الكميات المسجّلة خلال آخر سبعة أيام",
-            "Son yedi günde kaydedilen adetler", "Units recorded over the last seven days"), false, action), 0, 0);
-
-        var summary = Theme.Layout(3, 1);
-        Theme.Columns(summary, -65, 12, -35);
-        var card = new Card();
-        var plotRows = Theme.Layout(1, 2);
-        Theme.Rows(plotRows, 32, -100);
-        var units = sales ? Pick("الوحدات المباعة", "Satılan adet", "Units sold") : Pick("الوحدات المستلمة", "Teslim alınan adet", "Units received");
-        plotRows.Controls.Add(SectionTitle(units), 0, 0);
-        var days = Enumerable.Range(0, 7).Select(i => start.AddDays(i)).ToArray();
-        var byDay = records.GroupBy(m => m.Day).ToDictionary(g => g.Key, g => g.Sum(m => (long)m.Quantity));
-        var plot = new StockChart { AccessibleName = units };
-        plot.Set(days.Select(day => day.ToString("dd/MM", Locale)).ToArray(),
-            [new PlotSeries(units, sales ? Theme.Primary : Theme.Teal, days.Select(day => (float?)byDay.GetValueOrDefault(day)).ToArray())], bars: true);
-        plotRows.Controls.Add(plot, 0, 1);
-        card.Controls.Add(plotRows);
-        summary.Controls.Add(card, 0, 0);
-        var totals = Theme.Layout(1, 3);
-        Theme.Rows(totals, -50, 10, -50);
-        totals.Controls.Add(new MetricCard(units, Qty(byDay.Values.Sum()), Words.Get("Son 7 gün"),
-            sales ? "pos" : "truck", Theme.Primary, Theme.VioletTint) { Dock = DockStyle.Fill, Margin = Padding.Empty }, 0, 0);
-        totals.Controls.Add(new MetricCard(Pick("وحدات اليوم","Bugünkü adet","Units today"), Qty(byDay.GetValueOrDefault(today)),
-            today.ToString("dd MMMM yyyy", Locale), "calendar", Theme.Teal, Theme.TealTint) { Dock = DockStyle.Fill, Margin = Padding.Empty }, 0, 2);
-        summary.Controls.Add(totals, 2, 0);
-        root.Controls.Add(summary, 0, 1);
-
-        var table = new Card();
-        var rows = Theme.Layout(1, 2);
-        Theme.Rows(rows, 38, -100);
-        var history = Button(Words.Get("Hareketleri gör"), 168, "swap", () =>
-            { _movementProduct = null; Display(Page.Movements); }, "link");
-        history.Visible = IsPageAllowed(Page.Movements, Permissions);
-        rows.Controls.Add(SectionTitle(Words.Get("Hareket kayıtları"), history), 0, 0);
-        var grid = MovementGrid();
-        FillMovements(grid, records);
-        rows.Controls.Add(WithEmpty(grid, records.Length, Words.Get("Seçilen filtrelerde stok hareketi bulunamadı.")), 0, 1);
-        table.Controls.Add(rows);
-        root.Controls.Add(table, 0, 3);
-        return root;
-    }
-
     private Control ReportsPage()
     {
         var active = _products.Where(p => !p.Archived).ToArray();
@@ -116,45 +61,6 @@ internal sealed partial class MainForm
         side.Controls.Add(LowCard(active.Where(p => p.IsLow).OrderBy(p => p.Balance).ToArray()), 0, 2);
         split.Controls.Add(side, 2, 0);
         root.Controls.Add(split, 0, 2);
-        return root;
-    }
-
-    private Control WorkspaceSettings(int generation)
-    {
-        var root = PageLayout(88, 142, 14, 142, 14, 142, -100);
-        root.Controls.Add(new WorkspaceBanner(PageTitle(Page.Settings), _isDemo
-            ? Pick("المتجر التجريبي", "Demo mağaza", "Demo store") : Session.Store.StoreName), 0, 0);
-        void Setting(int at, string title, string note, Control control)
-        {
-            var card = new Card { Padding = new Padding(22, 16, 22, 16) };
-            var row = Theme.Layout(2, 1);
-            Theme.Columns(row, -100, 230);
-            var info = Theme.Layout(1, 2);
-            Theme.Rows(info, 40, -100);
-            info.Controls.Add(SectionTitle(title), 0, 0);
-            var label = Theme.Label(note, 10, color: Theme.Muted);
-            label.AutoSize = false;
-            label.Dock = DockStyle.Fill;
-            info.Controls.Add(label, 0, 1);
-            row.Controls.Add(info, 0, 0);
-            control.Dock = DockStyle.None;
-            control.Size = new Size(220, 46);
-            control.Anchor = AnchorStyles.None;
-            row.Controls.Add(control, 1, 0);
-            card.Controls.Add(row);
-            root.Controls.Add(card, 0, at);
-        }
-        Setting(1, Pick("اللغة والمظهر", "Dil ve görünüm", "Language and appearance"),
-            Pick("تُحفظ اختياراتك على هذا الجهاز.", "Seçimleriniz bu bilgisayara kaydedilir.", "Your preferences are saved on this computer."),
-            Appearance.Picker(_folder, RefreshAppearance));
-        Setting(3, Pick("الحساب الحالي", "Geçerli hesap", "Current account"),
-            (_isDemo ? Pick("جلسة تجريبية", "Demo oturumu", "Demo session") : Session.FullName) + "   •   " + RoleLabel(Session.Role),
-            Button(Words.Get(_isDemo ? "Giriş yap" : "Oturumu kapat"), 170, "logout", async () => await SignOutAndReturnAsync()));
-        if (Permissions.CanBackupAndRestore)
-            Setting(5, Words.Get("Verileri yedekle"),
-                Pick("احفظ نسخة من بيانات المتجر في مكان تختاره.", "Mağaza verilerinizin bir kopyasını kaydedin.", "Save a copy of this store’s data to a folder of your choice."),
-                Button(Words.Get("Verileri yedekle"), 175, "disk", Backup, "primary"));
-        _ = generation;
         return root;
     }
 }

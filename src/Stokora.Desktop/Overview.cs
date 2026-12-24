@@ -25,7 +25,7 @@ internal sealed partial class MainForm
         if (canCatalog) shortcuts.Add(Button(Words.Get("Ürün ekle"), 136, "plus", NewProduct, "glass"));
         shortcuts.Add(Button(UiCopy.Pick("مساعد الشراء", "Alım asistanı", "Buying assistant"), 162, "spark", () => { _askAssistant = true; Display(Page.Forecast); }, "glass"));
         var root = PageLayout(153, 108, 13, -100);
-        var store = _isDemo ? UiCopy.Pick("المتجر التجريبي","Demo mağaza","Demo store") : Session.Store.StoreName;
+        var store = _isDemo ? UiCopy.Pick("المتجر التجريبي","Demo mağaza","Demo store") : CurrentStore.StoreName;
         root.Controls.Add(new WorkspaceBanner(Words.Get("Mağaza özeti"),
             store + "   •   " + today.ToString(Appearance.Arabic ? "dddd، d MMMM yyyy" : "dddd, d MMMM yyyy", Locale),
             true, [.. shortcuts]), 0, 0);
