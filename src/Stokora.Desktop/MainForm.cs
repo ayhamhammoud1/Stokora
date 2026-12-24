@@ -63,9 +63,10 @@ internal sealed partial class MainForm : Form
         _folder = folder;
         _authSession = authSession;
         _openStore = openStore;
-        RightToLeft = Appearance.Direction;
-        RightToLeftLayout = Appearance.Arabic;
         InitializeComponent();
+        // Mirror the layout, never the top-level HWND. Changing Form.RightToLeftLayout
+        // at runtime destroys the window and recreates every native child handle.
+        _shellRoot.RightToLeft = Appearance.Direction;
         KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.F2 && _page == Page.Pos && _focusBarcodeAction is not null)
@@ -497,18 +498,33 @@ internal sealed partial class MainForm : Form
     private void RefreshAppearance()
     {
         SuspendLayout();
-        ClearControls(sidebar);
-        ClearControls(toolbar);
-        _navigation.Clear();
-        RightToLeft = Appearance.Direction;
-        RightToLeftLayout = Appearance.Arabic;
-        Text = Words.Get("Stokora | Envanter Yönetimi");
-        BackColor = content.BackColor = ThemeTokens.Canvas;
-        toolbar.BackColor = ThemeTokens.Surface;
-        status.ForeColor = ThemeTokens.TextMuted;
-        BuildShell();
-        Display(_page);
-        ResumeLayout(true);
+        _shellRoot.SuspendLayout();
+        try
+        {
+            ClearControls(sidebar);
+            ClearControls(toolbar);
+            _navigation.Clear();
+            if (_shellRoot.RightToLeft != Appearance.Direction)
+            {
+                // Don't propagate a direction change through a page we're about to replace.
+                ++_screenGeneration;
+                _focusBarcodeAction = null;
+                _currentScreen?.Dispose();
+                _currentScreen = null;
+                _shellRoot.RightToLeft = Appearance.Direction;
+            }
+            Text = Words.Get("Stokora | Envanter Yönetimi");
+            BackColor = content.BackColor = ThemeTokens.Canvas;
+            toolbar.BackColor = ThemeTokens.Surface;
+            status.ForeColor = ThemeTokens.TextMuted;
+            BuildShell();
+            Display(_page);
+        }
+        finally
+        {
+            _shellRoot.ResumeLayout(true);
+            ResumeLayout(true);
+        }
     }
 
     private string SampleName(string raw)
@@ -543,6 +559,7 @@ internal sealed partial class MainForm : Form
         content.SuspendLayout();
         var nextScreen = new UserControl
         {
+            RightToLeft = Appearance.Direction,
             Dock = DockStyle.Fill,
             Margin = Padding.Empty,
             BackColor = ThemeTokens.Canvas,

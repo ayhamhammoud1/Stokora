@@ -32,11 +32,10 @@ internal sealed partial class WelcomeForm : Form
     {
         SuspendLayout();
         foreach (var old in Controls.Cast<Control>().ToArray()) old.Dispose();
-        RightToLeft = Appearance.Direction;
-        RightToLeftLayout = Appearance.Arabic;
         Text = Words.Get("Stokora | Envanter Yönetimi");
         BackColor = Theme.Canvas;
         var split = Theme.Layout(2, 1);
+        split.RightToLeft = Appearance.Direction;
         Theme.Columns(split, -37, -63);
         var brand = Theme.Layout(1, 6);
         brand.BackColor = Theme.Night;
