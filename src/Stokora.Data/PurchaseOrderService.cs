@@ -171,13 +171,19 @@ public sealed class PurchaseOrderService(AuthSessionService auth) : IPurchaseOrd
             query = query.Where(s => s.Name.Contains(term) || (s.Phone != null && s.Phone.Contains(term)) || (s.Email != null && s.Email.Contains(term)));
         var count = query.Count();
         var suppliers = query.OrderBy(s => s.Name).ThenBy(s => s.Id).Skip(skip).Take(pageSize).ToArray();
-        var ids = suppliers.Select(s => s.Id).ToArray();
+        var balances = SupplierBalances(db, suppliers.Select(s => s.Id).ToArray());
+        return new PagedResult<SupplierSummaryDto>(suppliers.Select(s => new SupplierSummaryDto(s.Id, s.Name, s.Phone,
+            s.Email, s.LeadTimeDays, balances[s.Id])).ToArray(), count, pageNumber, pageSize);
+    }, cancellationToken);
+
+    internal static Dictionary<int, decimal> SupplierBalances(InventoryDb db, int[] ids)
+    {
+        if (ids.Length == 0) return [];
         var orders = db.PurchaseOrders.AsNoTracking().Where(o => ids.Contains(o.SupplierId)).ToArray();
         var posted = Posted(db, orders);
         var totals = orders.GroupBy(o => o.SupplierId).ToDictionary(g => g.Key, g => g.Sum(o => posted[o.Id]));
         var paid = db.Payments.Where(p => p.SupplierId.HasValue && ids.Contains(p.SupplierId.Value))
             .GroupBy(p => p.SupplierId!.Value).Select(g => new { Id = g.Key, Paid = g.Sum(p => p.Amount) }).ToDictionary(x => x.Id, x => x.Paid);
-        return new PagedResult<SupplierSummaryDto>(suppliers.Select(s => new SupplierSummaryDto(s.Id, s.Name, s.Phone,
-            s.Email, s.LeadTimeDays, totals.GetValueOrDefault(s.Id) - paid.GetValueOrDefault(s.Id))).ToArray(), count, pageNumber, pageSize);
-    }, cancellationToken);
+        return ids.ToDictionary(id => id, id => totals.GetValueOrDefault(id) - paid.GetValueOrDefault(id));
+    }
 }

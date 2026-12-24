@@ -116,7 +116,10 @@ public sealed class MerchantAdvisorService(AuthSessionService auth) : IMerchantA
         var ordered = key == "low_stock" ? selected.OrderBy(p => p.Units) : selected.OrderByDescending(p => p.Units);
         var top = ordered.ThenBy(p => p.Id).Take(5).ToArray();
         var formula = key switch { "top_sellers" => "Top", "low_stock" => "Low", _ => "Dead" };
-        return new(key, F("List", selected.Count(), string.Join(" · ", top.Select(p => $"{DisplayName(p.Name)} ({p.Units:N0})"))),
+        return new(key, ListText(selected.Count(), top.Select(p => (p.Name, p.Units))),
             W(formula), W("Limit"), false);
     }
+
+    internal string ListText(int count, IEnumerable<(string Name, long Units)> items) =>
+        F("List", count, string.Join(" · ", items.Select(p => $"{DisplayName(p.Name)} ({p.Units:N0})")));
 }

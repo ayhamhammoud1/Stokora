@@ -992,4 +992,31 @@ Forecast: {0:N2}   •   Weekly average: {1:N2}
   <data name="Commerce.Backup" xml:space="preserve"><value>This backup is damaged, incomplete, or belongs to another store.</value></data>
   <data name="Commerce.MissingImage" xml:space="preserve"><value>A product image or store logo is missing.</value></data>
   <data name="Staff.Demo" xml:space="preserve"><value>Sign in to your own store to manage staff accounts.</value></data>
+  <data name="RptSalesSummary" xml:space="preserve"><value>Sales summary</value></data>
+  <data name="RptProfitAndLoss" xml:space="preserve"><value>Profit and loss</value></data>
+  <data name="RptInventoryValuation" xml:space="preserve"><value>Inventory valuation</value></data>
+  <data name="RptStockCount" xml:space="preserve"><value>Stock count</value></data>
+  <data name="RptPartyBalances" xml:space="preserve"><value>Customer and supplier balances</value></data>
+  <data name="RptDay" xml:space="preserve"><value>Date</value></data>
+  <data name="RptGross" xml:space="preserve"><value>Gross sales</value></data>
+  <data name="RptDiscount" xml:space="preserve"><value>Discount</value></data>
+  <data name="RptReturns" xml:space="preserve"><value>Returns</value></data>
+  <data name="RptNet" xml:space="preserve"><value>Net sales</value></data>
+  <data name="RptCost" xml:space="preserve"><value>Cost of sales</value></data>
+  <data name="RptGrossProfit" xml:space="preserve"><value>Gross profit</value></data>
+  <data name="RptExpenses" xml:space="preserve"><value>Expenses</value></data>
+  <data name="RptProfit" xml:space="preserve"><value>Net profit</value></data>
+  <data name="RptSku" xml:space="preserve"><value>SKU</value></data>
+  <data name="RptProduct" xml:space="preserve"><value>Product</value></data>
+  <data name="RptUnits" xml:space="preserve"><value>Units</value></data>
+  <data name="RptValue" xml:space="preserve"><value>Value</value></data>
+  <data name="RptParty" xml:space="preserve"><value>Account type</value></data>
+  <data name="RptName" xml:space="preserve"><value>Name</value></data>
+  <data name="RptBalance" xml:space="preserve"><value>Balance</value></data>
+  <data name="RptCustomer" xml:space="preserve"><value>Customer</value></data>
+  <data name="RptSupplier" xml:space="preserve"><value>Supplier</value></data>
+  <data name="RptDue" xml:space="preserve"><value>Receivables {0}    •    Payables {1}</value></data>
+  <data name="RptFilter" xml:space="preserve"><value>This filter does not apply to this report.</value></data>
+  <data name="RptExTax" xml:space="preserve"><value>Excluding tax</value></data>
+  <data name="Dashboard.Reorder" xml:space="preserve"><value>Review items at or below their reorder point. {0}</value></data>
 </root>

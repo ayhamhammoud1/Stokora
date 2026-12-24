@@ -94,6 +94,8 @@ public sealed partial class FoundationTests
         Assert.Equal(35,final.DerivedRemainingDebt);
         Assert.Equal(35,(await t.Ledger.GetLedgerAsync(PartyType.Supplier,id)).Last().RunningBalance);
         Assert.Equal(35,(await orders.GetSuppliersAsync(null)).Items.Single().DerivedPayableBalance);
+        var report = await new ReportService(t.Auth).PreviewAsync(new(ReportType.PartyBalances, null, null, null, ReportFormat.Csv));
+        Assert.Equal(35m.ToString("F2"), report.Rows.Single(r => r[1] == "Roaster").Last());
         var product = await catalog.FindByBarcodeOrSkuAsync(t.Item.Sku);
         Assert.Equal(13,product!.Balance);
         Assert.Equal(10,product.LastPurchaseCost);

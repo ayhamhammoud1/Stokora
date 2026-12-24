@@ -7,6 +7,7 @@ public sealed class DashboardService(AuthSessionService auth) : IDashboardServic
 {
     private readonly CommerceSession scope = new(auth);
     private readonly PosCheckoutService pos = new(auth);
+    private readonly MerchantAdvisorService advisor = new(auth);
 
     public Task<DashboardSummaryDto> GetSummaryAsync(ChartRange range, CancellationToken cancellationToken = default) =>
         scope.Read(db =>
@@ -79,10 +80,13 @@ public sealed class DashboardService(AuthSessionService auth) : IDashboardServic
             var alerts = highlights.Where(h => h.IsLow).OrderBy(h => h.Balance).ThenBy(h => h.ProductId).Take(5);
             var healthy = inventory.Count(p => !p.Dead && p.Balance > p.LowLimit);
             var score = inventory.Length == 0 ? 0 : (int)Math.Round(100m * healthy / inventory.Length);
+            var lowCount = highlights.Count(h => h.IsLow);
+            var recommendation = lowCount == 0 ? null : Words.Format("Dashboard.Reorder",
+                advisor.ListText(lowCount, alerts.Select(h => (h.Name, (long)h.Balance))));
             return new DashboardSummaryDto(now.Net, costs ? now.Profit : null, costs ? now.Profit - now.Expenses : null,
                 costs ? decimal.Round(inventory.Sum(p => p.Cost * p.Balance), 2, MidpointRounding.AwayFromZero) : null,
-                inventory.Length, highlights.Count(h => h.IsLow), inventory.Count(p => p.Dead), score, points,
+                inventory.Length, lowCount, inventory.Count(p => p.Dead), score, points,
                 top.UnionBy(alerts, h => h.ProductId).ToArray(),
-                sales ? pos.QueryInvoices(db, new InvoiceQuery(PageSize: 5)).Items : [], null);
+                sales ? pos.QueryInvoices(db, new InvoiceQuery(PageSize: 5)).Items : [], recommendation);
         }, cancellationToken);
 }

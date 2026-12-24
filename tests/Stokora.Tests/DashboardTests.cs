@@ -23,6 +23,7 @@ public sealed partial class FoundationTests
             Assert.Equal(3m, d.TodayNetProfit);
             Assert.Equal(n, d.RevenueSeries.Count);
             Assert.Equal(3m, d.RevenueSeries.Sum(p => p.NetProfit));
+            if (d.LowStockCount > 0) Assert.False(string.IsNullOrWhiteSpace(d.TopAiRecommendationText));
             Assert.Equal(5m, d.BestSellersAndAlerts.Single(p => p.ProductId == t.Product).GrossProfit7d);
             Assert.Equal(sale.InvoiceId, Assert.Single(d.RecentInvoices).InvoiceId);
         }

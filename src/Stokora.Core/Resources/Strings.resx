@@ -992,4 +992,31 @@ SSA: {0:N2}   •   7 günlük ortalama: {1:N2}
   <data name="Commerce.Backup" xml:space="preserve"><value>Yedek bozuk, eksik veya bu mağazaya ait değil.</value></data>
   <data name="Commerce.MissingImage" xml:space="preserve"><value>Ürün görseli veya mağaza logosu bulunamadı.</value></data>
   <data name="Staff.Demo" xml:space="preserve"><value>Çalışan hesapları için gerçek mağazaya giriş yapın.</value></data>
+  <data name="RptSalesSummary" xml:space="preserve"><value>Satış özeti</value></data>
+  <data name="RptProfitAndLoss" xml:space="preserve"><value>Kâr ve zarar</value></data>
+  <data name="RptInventoryValuation" xml:space="preserve"><value>Stok değeri</value></data>
+  <data name="RptStockCount" xml:space="preserve"><value>Stok sayımı</value></data>
+  <data name="RptPartyBalances" xml:space="preserve"><value>Cari bakiyeler</value></data>
+  <data name="RptDay" xml:space="preserve"><value>Tarih</value></data>
+  <data name="RptGross" xml:space="preserve"><value>Brüt satış</value></data>
+  <data name="RptDiscount" xml:space="preserve"><value>İndirim</value></data>
+  <data name="RptReturns" xml:space="preserve"><value>İade</value></data>
+  <data name="RptNet" xml:space="preserve"><value>Net satış</value></data>
+  <data name="RptCost" xml:space="preserve"><value>Satış maliyeti</value></data>
+  <data name="RptGrossProfit" xml:space="preserve"><value>Brüt kâr</value></data>
+  <data name="RptExpenses" xml:space="preserve"><value>Giderler</value></data>
+  <data name="RptProfit" xml:space="preserve"><value>Net kâr</value></data>
+  <data name="RptSku" xml:space="preserve"><value>Ürün kodu</value></data>
+  <data name="RptProduct" xml:space="preserve"><value>Ürün</value></data>
+  <data name="RptUnits" xml:space="preserve"><value>Adet</value></data>
+  <data name="RptValue" xml:space="preserve"><value>Değer</value></data>
+  <data name="RptParty" xml:space="preserve"><value>Hesap türü</value></data>
+  <data name="RptName" xml:space="preserve"><value>Ad</value></data>
+  <data name="RptBalance" xml:space="preserve"><value>Bakiye</value></data>
+  <data name="RptCustomer" xml:space="preserve"><value>Müşteri</value></data>
+  <data name="RptSupplier" xml:space="preserve"><value>Tedarikçi</value></data>
+  <data name="RptDue" xml:space="preserve"><value>Alacak {0}    •    Borç {1}</value></data>
+  <data name="RptFilter" xml:space="preserve"><value>Bu filtre rapora uygun değil.</value></data>
+  <data name="RptExTax" xml:space="preserve"><value>KDV hariç</value></data>
+  <data name="Dashboard.Reorder" xml:space="preserve"><value>Stok yenileme önerisi · {0}</value></data>
 </root>

@@ -38,14 +38,17 @@ public sealed class PartyLedgerService(AuthSessionService auth) : IPartyLedgerSe
             if (search?.Trim() is { Length: > 0 } term)
                 customers = customers.Where(c => c.Name.Contains(term) || (c.Phone != null && c.Phone.Contains(term)));
             var count = customers.Count();
-            var page = customers.OrderBy(c => c.Name).ThenBy(c => c.Id).Skip(skip).Take(pageSize)
-                .Select(c => new CustomerSummaryDto(c.Id, c.Name, c.Phone, finances ? c.Note : null,
+            var page = CustomerBalances(db, customers.OrderBy(c => c.Name).ThenBy(c => c.Id).Skip(skip).Take(pageSize), finances);
+            return new PagedResult<CustomerSummaryDto>(page, count, pageNumber, pageSize);
+        }, cancellationToken);
+
+    internal static CustomerSummaryDto[] CustomerBalances(InventoryDb db, IQueryable<Customer> customers, bool finances) =>
+        customers
+            .Select(c => new CustomerSummaryDto(c.Id, c.Name, c.Phone, finances ? c.Note : null,
                     db.SalesInvoices.Where(i => i.CustomerId == c.Id).Sum(i => i.NetTotal)
                     - (from r in db.SalesReturns join i in db.SalesInvoices on r.OriginalInvoiceId equals i.Id
                        where i.CustomerId == c.Id select r.RefundTotal).Sum()
                     - db.Payments.Where(p => p.CustomerId == c.Id).Sum(p => p.Amount))).ToArray();
-            return new PagedResult<CustomerSummaryDto>(page, count, pageNumber, pageSize);
-        }, cancellationToken);
 
     private sealed record Document(int Id, DateTime Time, string Number, decimal Amount);
     private sealed record Entry(DateTime Time, string Number, string Type, decimal Change, int Order);

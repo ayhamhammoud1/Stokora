@@ -992,4 +992,31 @@
   <data name="Commerce.Backup" xml:space="preserve"><value>النسخة تالفة أو ناقصة أو تخص متجراً آخر.</value></data>
   <data name="Commerce.MissingImage" xml:space="preserve"><value>تعذر العثور على صورة صنف أو شعار المتجر.</value></data>
   <data name="Staff.Demo" xml:space="preserve"><value>سجّل الدخول إلى متجرك لإدارة حسابات الموظفين.</value></data>
+  <data name="RptSalesSummary" xml:space="preserve"><value>ملخّص المبيعات</value></data>
+  <data name="RptProfitAndLoss" xml:space="preserve"><value>الأرباح والخسائر</value></data>
+  <data name="RptInventoryValuation" xml:space="preserve"><value>قيمة المخزون</value></data>
+  <data name="RptStockCount" xml:space="preserve"><value>جرد المخزون</value></data>
+  <data name="RptPartyBalances" xml:space="preserve"><value>أرصدة العملاء والموردين</value></data>
+  <data name="RptDay" xml:space="preserve"><value>التاريخ</value></data>
+  <data name="RptGross" xml:space="preserve"><value>إجمالي البيع</value></data>
+  <data name="RptDiscount" xml:space="preserve"><value>الخصم</value></data>
+  <data name="RptReturns" xml:space="preserve"><value>المرتجعات</value></data>
+  <data name="RptNet" xml:space="preserve"><value>صافي المبيعات</value></data>
+  <data name="RptCost" xml:space="preserve"><value>تكلفة المبيعات</value></data>
+  <data name="RptGrossProfit" xml:space="preserve"><value>مجمل الربح</value></data>
+  <data name="RptExpenses" xml:space="preserve"><value>المصاريف</value></data>
+  <data name="RptProfit" xml:space="preserve"><value>صافي الربح</value></data>
+  <data name="RptSku" xml:space="preserve"><value>رمز الصنف</value></data>
+  <data name="RptProduct" xml:space="preserve"><value>الصنف</value></data>
+  <data name="RptUnits" xml:space="preserve"><value>الكمية</value></data>
+  <data name="RptValue" xml:space="preserve"><value>القيمة</value></data>
+  <data name="RptParty" xml:space="preserve"><value>نوع الحساب</value></data>
+  <data name="RptName" xml:space="preserve"><value>الاسم</value></data>
+  <data name="RptBalance" xml:space="preserve"><value>الرصيد</value></data>
+  <data name="RptCustomer" xml:space="preserve"><value>عميل</value></data>
+  <data name="RptSupplier" xml:space="preserve"><value>مورّد</value></data>
+  <data name="RptDue" xml:space="preserve"><value>لنا {0}    •    علينا {1}</value></data>
+  <data name="RptFilter" xml:space="preserve"><value>هذا النوع من التقارير لا يدعم الفلتر المختار.</value></data>
+  <data name="RptExTax" xml:space="preserve"><value>دون الضريبة</value></data>
+  <data name="Dashboard.Reorder" xml:space="preserve"><value>راجع الأصناف اللي وصلت لحد إعادة الطلب. {0}</value></data>
 </root>
