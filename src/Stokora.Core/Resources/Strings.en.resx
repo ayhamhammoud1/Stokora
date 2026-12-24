@@ -991,4 +991,5 @@ Forecast: {0:N2}   •   Weekly average: {1:N2}
   <data name="Advisor.Help" xml:space="preserve"><value>Choose low stock, dead stock, top sellers, stock value, profit, or a product forecast.</value></data>
   <data name="Commerce.Backup" xml:space="preserve"><value>This backup is damaged, incomplete, or belongs to another store.</value></data>
   <data name="Commerce.MissingImage" xml:space="preserve"><value>A product image or store logo is missing.</value></data>
+  <data name="Staff.Demo" xml:space="preserve"><value>Sign in to your own store to manage staff accounts.</value></data>
 </root>

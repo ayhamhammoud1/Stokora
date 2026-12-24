@@ -991,4 +991,5 @@
   <data name="Advisor.Help" xml:space="preserve"><value>اختر النواقص، الأصناف الراكدة، الأكثر مبيعاً، قيمة المخزون، الربح أو توقع صنف.</value></data>
   <data name="Commerce.Backup" xml:space="preserve"><value>النسخة تالفة أو ناقصة أو تخص متجراً آخر.</value></data>
   <data name="Commerce.MissingImage" xml:space="preserve"><value>تعذر العثور على صورة صنف أو شعار المتجر.</value></data>
+  <data name="Staff.Demo" xml:space="preserve"><value>سجّل الدخول إلى متجرك لإدارة حسابات الموظفين.</value></data>
 </root>

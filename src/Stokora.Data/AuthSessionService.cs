@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Stokora.Core;
 using Stokora.Core.Contracts;
 
@@ -17,8 +18,19 @@ public sealed class AuthSessionService(string directory) : IAuthSessionService
         if (workspace is null || !ReferenceEquals(workspace.Session, session)) throw new UnauthorizedAccessException();
         return new InventoryStore(workspace.Path)
         {
-            SessionAccess = () => ReferenceEquals(active, workspace)
-                ? session.Permissions : throw new UnauthorizedAccessException()
+            SessionAccess = () =>
+            {
+                if (!ReferenceEquals(active, workspace)) throw new UnauthorizedAccessException();
+                if (!session.IsDemo && session.Role != EmployeeRole.Owner)
+                {
+                    using var db = new InventoryDb(InventoryDb.Options(workspace.Path));
+                    var mask = RolePermissions.ToMask(session.Permissions);
+                    if (!db.Employees.AsNoTracking().Any(e => e.Id == session.EmployeeId &&
+                        e.AccountId == session.AccountId && e.IsActive && e.Role == session.Role && e.PermissionsMask == mask))
+                        throw new UnauthorizedAccessException();
+                }
+                return session.Permissions;
+            }
         };
     }
 

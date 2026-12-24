@@ -16,6 +16,19 @@ public static class RolePermissions
         _ => throw new ArgumentOutOfRangeException(nameof(role))
     };
 
+    public static int ToMask(PermissionSet permissions)
+    {
+        bool[] flags = [permissions.CanViewCostAndProfit, permissions.CanViewFinancialReports,
+            permissions.CanExportReports, permissions.CanManageCatalogAndPrices, permissions.CanManageInventory,
+            permissions.CanSellPos, permissions.CanApplyDiscounts, permissions.CanProcessReturns,
+            permissions.CanManagePurchasesAndSuppliers, permissions.CanManagePayments, permissions.CanManageExpenses,
+            permissions.CanManageEmployees, permissions.CanManageStoreSettings, permissions.CanBackupAndRestore];
+        int mask = 0;
+        for (int i = 0; i < flags.Length; i++)
+            if (flags[i]) mask |= 1 << i;
+        return mask;
+    }
+
     public static PermissionSet Read(int mask)
     {
         if ((mask & ~All) != 0) throw new ArgumentOutOfRangeException(nameof(mask));

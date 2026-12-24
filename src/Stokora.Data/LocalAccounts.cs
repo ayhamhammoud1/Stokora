@@ -79,7 +79,7 @@ public sealed class LocalAccounts(string directory)
 
     private static string Key(string value) => value.Trim().Normalize(NormalizationForm.FormKC).ToUpperInvariant();
 
-    public StoreAccount Register(string username, string password)
+    internal static (string Username, string NameKey, byte[] Salt, byte[] Hash, int Iterations) Credentials(string username, string password)
     {
         username = username.Trim();
         if (username.Length is < 2 or > 40 || username.Any(char.IsControl))
@@ -87,6 +87,13 @@ public sealed class LocalAccounts(string directory)
         if (password.Length < 8) throw new RuleException(Words.Get("Parola en az 8 karakter olmalıdır."));
         var salt = RandomNumberGenerator.GetBytes(16);
         var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, Iterations, HashAlgorithmName.SHA256, 32);
+        return (username, Key(username), salt, hash, Iterations);
+    }
+
+    public StoreAccount Register(string username, string password)
+    {
+        var credentials = Credentials(username, password);
+        username = credentials.Username;
         using var db = Open();
         using var transaction = db.BeginTransaction(deferred: false);
         using var cmd = db.CreateCommand();
@@ -102,10 +109,10 @@ public sealed class LocalAccounts(string directory)
             """;
         cmd.Parameters.AddWithValue("$store", storeId);
         cmd.Parameters.AddWithValue("$account", accountId);
-        cmd.Parameters.AddWithValue("$key", Key(username));
+        cmd.Parameters.AddWithValue("$key", credentials.NameKey);
         cmd.Parameters.AddWithValue("$name", username);
-        cmd.Parameters.AddWithValue("$salt", salt);
-        cmd.Parameters.AddWithValue("$hash", hash);
+        cmd.Parameters.AddWithValue("$salt", credentials.Salt);
+        cmd.Parameters.AddWithValue("$hash", credentials.Hash);
         cmd.Parameters.AddWithValue("$iterations", Iterations);
         cmd.Parameters.AddWithValue("$file", storeFile);
         try { cmd.ExecuteNonQuery(); }

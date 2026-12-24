@@ -991,4 +991,5 @@ SSA: {0:N2}   •   7 günlük ortalama: {1:N2}
   <data name="Advisor.Help" xml:space="preserve"><value>Düşük stok, hareketsiz ürünler, en çok satanlar, stok değeri, kâr veya bir ürün tahmini seçin.</value></data>
   <data name="Commerce.Backup" xml:space="preserve"><value>Yedek bozuk, eksik veya bu mağazaya ait değil.</value></data>
   <data name="Commerce.MissingImage" xml:space="preserve"><value>Ürün görseli veya mağaza logosu bulunamadı.</value></data>
+  <data name="Staff.Demo" xml:space="preserve"><value>Çalışan hesapları için gerçek mağazaya giriş yapın.</value></data>
 </root>
