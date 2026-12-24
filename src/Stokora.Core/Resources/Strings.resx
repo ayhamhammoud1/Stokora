@@ -958,4 +958,16 @@ SSA: {0:N2}   •   7 günlük ortalama: {1:N2}
   <data name="Catalog.Code" xml:space="preserve"><value>Barkod veya SKU zaten kullanılıyor.</value></data>
   <data name="Catalog.Cost" xml:space="preserve"><value>İlk maliyet yalnızca bir kez girilebilir.</value></data>
   <data name="Catalog.Request" xml:space="preserve"><value>İstek kimliğini kontrol edin.</value></data>
+  <data name="Commerce.Cart" xml:space="preserve"><value>Ürünü ve miktarı kontrol edin.</value></data>
+  <data name="Commerce.Stock" xml:space="preserve"><value>Yeterli stok yok.</value></data>
+  <data name="Commerce.Customer" xml:space="preserve"><value>Veresiye satış için geçerli bir müşteri seçin.</value></data>
+  <data name="Commerce.Amount" xml:space="preserve"><value>Tutarı en fazla iki ondalık basamakla girin.</value></data>
+  <data name="Commerce.Payment" xml:space="preserve"><value>Ödeme yöntemini ve notu kontrol edin.</value></data>
+  <data name="Commerce.Overpaid" xml:space="preserve"><value>Ödeme kalan borcu aşıyor.</value></data>
+  <data name="Commerce.Party" xml:space="preserve"><value>Cari hesabı ve belgeyi kontrol edin.</value></data>
+  <data name="Commerce.Discount" xml:space="preserve"><value>İndirim satış tutarını aşamaz.</value></data>
+  <data name="Commerce.Price" xml:space="preserve"><value>Önce satış fiyatını belirleyin.</value></data>
+  <data name="Commerce.Dates" xml:space="preserve"><value>Tarih aralığını kontrol edin.</value></data>
+  <data name="Commerce.Fields" xml:space="preserve"><value>Girdiğiniz bilgileri kontrol edin.</value></data>
+  <data name="Commerce.Image" xml:space="preserve"><value>Geçerli bir PNG veya JPEG seçin.</value></data>
 </root>

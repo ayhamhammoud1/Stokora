@@ -958,4 +958,16 @@
   <data name="Catalog.Code" xml:space="preserve"><value>الباركود أو رمز الصنف مستخدم مسبقاً.</value></data>
   <data name="Catalog.Cost" xml:space="preserve"><value>يمكن تحديد التكلفة الأولية مرة واحدة فقط.</value></data>
   <data name="Catalog.Request" xml:space="preserve"><value>تحقّق من معرّف الطلب.</value></data>
+  <data name="Commerce.Cart" xml:space="preserve"><value>تحقّق من الأصناف والكميات في السلة.</value></data>
+  <data name="Commerce.Stock" xml:space="preserve"><value>الكمية المطلوبة تتجاوز المخزون المتاح.</value></data>
+  <data name="Commerce.Customer" xml:space="preserve"><value>اختر عميلاً مسجلاً للبيع الآجل.</value></data>
+  <data name="Commerce.Amount" xml:space="preserve"><value>أدخل مبلغاً صالحاً بمنزلتين عشريتين كحد أقصى.</value></data>
+  <data name="Commerce.Payment" xml:space="preserve"><value>تحقّق من طريقة الدفع والملاحظة.</value></data>
+  <data name="Commerce.Overpaid" xml:space="preserve"><value>المبلغ يتجاوز الرصيد المستحق.</value></data>
+  <data name="Commerce.Party" xml:space="preserve"><value>تحقّق من الحساب والمستند.</value></data>
+  <data name="Commerce.Discount" xml:space="preserve"><value>الخصم يتجاوز قيمة المبيعات.</value></data>
+  <data name="Commerce.Price" xml:space="preserve"><value>حدّد سعر البيع أولاً.</value></data>
+  <data name="Commerce.Dates" xml:space="preserve"><value>تحقّق من التاريخ المحدد.</value></data>
+  <data name="Commerce.Fields" xml:space="preserve"><value>تحقّق من البيانات المدخلة.</value></data>
+  <data name="Commerce.Image" xml:space="preserve"><value>اختر صورة صالحة بصيغة PNG أو JPEG.</value></data>
 </root>
