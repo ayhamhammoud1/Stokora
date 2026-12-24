@@ -102,6 +102,11 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
     public int SaveCategory(int? id, string name) => Write(db =>
     {
         RequireCatalog();
+        return SaveCategory(db, id, name);
+    });
+
+    internal static int SaveCategory(InventoryDb db, int? id, string name)
+    {
         var category = id.HasValue
             ? db.Categories.Find(id.Value) ?? throw new RuleException(Words.Get("Kategori bulunamadı."))
             : new Category(name);
@@ -111,17 +116,22 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
         if (!id.HasValue) db.Add(category);
         db.SaveChanges();
         return category.Id;
-    });
+    }
 
     public void DeleteCategory(int id) => Write(db =>
     {
         RequireCatalog();
+        DeleteCategory(db, id);
+        return true;
+    });
+
+    internal static void DeleteCategory(InventoryDb db, int id)
+    {
         if (db.Products.Any(item => item.CategoryId == id))
             throw new RuleException(Words.Get("Kategoriye bağlı ürünler var. Önce bu ürünlerin kategorisini değiştirin."));
         db.Remove(db.Categories.Find(id) ?? throw new RuleException(Words.Get("Kategori bulunamadı.")));
         db.SaveChanges();
-        return true;
-    });
+    }
 
     public int SaveProduct(int? id, ProductInput input) => Write(db =>
     {
@@ -178,6 +188,11 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
     public long Record(MovementInput input) => Write(db =>
     {
         if (SessionAccess is not null && !Allows(input.Kind)) throw new UnauthorizedAccessException();
+        return Record(db, input, Today);
+    });
+
+    internal static long Record(InventoryDb db, MovementInput input, DateOnly today)
+    {
         var movement = new StockMovement(input);
         var existing = db.StockMovements.SingleOrDefault(item => item.RequestId == input.RequestId);
         if (existing is not null)
@@ -191,7 +206,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
         var product = FindProduct(db, input.ProductId);
         if (product.Archived) throw new RuleException(Words.Get("Arşivdeki ürüne hareket eklenemez."));
         if (input.Kind == MovementKind.Opening) throw new RuleException(Words.Get("Açılış stoku ürün oluştururken girilir."));
-        if (input.Day < product.TrackedSince || input.Day > Today)
+        if (input.Day < product.TrackedSince || input.Day > today)
             throw new RuleException(Words.Format("Tarih {0:dd.MM.yyyy} ile bugün arasında olmalıdır.", product.TrackedSince), "Tarih");
 
         if (movement.Delta < 0)
@@ -215,7 +230,7 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
         db.Add(movement);
         db.SaveChanges();
         return movement.Id;
-    });
+    }
 
     public IReadOnlyList<CatalogImportRow> PreviewImport(IReadOnlyList<CatalogCsvRow> source)
     {
