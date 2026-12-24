@@ -91,7 +91,7 @@ public sealed class ProductCatalogService : IProductCatalogService
                 r.Balance, r.Product.LowLimit, r.Product.SafetyStock, r.Low, r.Dead, r.Product.Archived
             }).ToArray();
         var cards = page.Select(r => new ProductCardDto(r.Id, r.Name, r.Sku, r.Barcode, r.CategoryId, r.Category,
-            r.DefaultSupplierId, r.Supplier, null, r.ImageRelativePath, r.SalePrice, r.Cost, r.Last,
+            r.DefaultSupplierId, r.Supplier, StoreImageService.Thumbnail(r.ImageRelativePath), r.ImageRelativePath, r.SalePrice, r.Cost, r.Last,
             r.Cost is decimal cost && r.SalePrice > 0 ? decimal.Round((r.SalePrice - cost) * 100 / r.SalePrice, 2) : null,
             checked((int)r.Balance), r.LowLimit, r.SafetyStock, r.Low, r.Dead, r.Archived)).ToArray();
         return new(cards, exact == null ? total : cards.Length, query.PageNumber, query.PageSize);
