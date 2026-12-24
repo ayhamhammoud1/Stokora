@@ -50,8 +50,13 @@ public sealed class ProductCatalogService : IProductCatalogService
         if (query.Search?.Trim() is { Length: > 0 } search)
         {
             var key = search.ToUpperInvariant();
+            // Resolve the small demo vocabulary in memory. Keep filtering and paging in SQLite.
+            string[] aliases = session.IsDemo
+                ? DemoItem.Items.Select(i => i.Name ?? DemoData.OriginalName(i.Sku))
+                    .Where(n => Words.Sample(n).Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToArray()
+                : [];
             products = products.Where(p => p.Name.ToUpper().Contains(key) || p.Name.Contains(search) ||
-                p.Sku.Contains(key) || (p.Barcode != null && p.Barcode.Contains(key)));
+                p.Sku.Contains(key) || (p.Barcode != null && p.Barcode.Contains(key)) || aliases.Contains(p.Name));
         }
 
         // A new item is not considered dormant until it has been tracked for 30 days.

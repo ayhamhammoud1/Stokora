@@ -70,8 +70,9 @@ public sealed class ReportService(AuthSessionService auth) : IReportService
             var products = db.Products.Where(p => !p.Archived);
             if (cmd.CategoryId is int id)
             {
-                title += " · " + (db.Categories.Where(c => c.Id == id).Select(c => c.Name).SingleOrDefault()
-                    ?? throw new RuleException(W("Filter")));
+                var category = db.Categories.Where(c => c.Id == id).Select(c => c.Name).SingleOrDefault()
+                    ?? throw new RuleException(W("Filter"));
+                title += " · " + (scope.User.IsDemo ? Words.Sample(category) : category);
                 products = products.Where(p => p.CategoryId == id);
             }
             var items = products.OrderBy(p => p.Name).ThenBy(p => p.Id).Select(p => new
@@ -81,7 +82,7 @@ public sealed class ReportService(AuthSessionService auth) : IReportService
             }).ToArray();
             foreach (var p in items)
             {
-                var row = new List<string> { p.Sku, p.Name, p.Units.ToString() };
+                var row = new List<string> { p.Sku, scope.User.IsDemo ? Words.Sample(p.Name) : p.Name, p.Units.ToString() };
                 if (value) row.Add(Amount(decimal.Round(p.Units * p.Cost, 2, MidpointRounding.AwayFromZero)));
                 rows.Add(row);
             }

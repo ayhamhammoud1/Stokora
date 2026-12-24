@@ -66,13 +66,7 @@ public sealed class PosCheckoutService(AuthSessionService auth) : IPosCheckoutSe
         db.Add(invoice);
         db.SaveChanges();
         invoice.InvoiceNumber = FormattableString.Invariant($"INV-{now:yyyyMMdd}-{invoice.Id:D6}");
-        var lines = quote.Lines.Select(l => new SalesInvoiceItem
-        {
-            InvoiceId = invoice.Id, ProductId = l.ProductId, ProductNameSnapshot = l.ProductName,
-            ProductSkuSnapshot = l.ProductSku, Quantity = l.Quantity, UnitSalePrice = l.UnitSalePrice,
-            DiscountShare = l.DiscountShare, TaxShare = l.TaxShare, LineNetTotal = l.LineNetTotal,
-            UnitCostSnapshot = l.UnitCostSnapshot!.Value, LineGrossProfit = l.LineGrossProfit!.Value
-        }).ToArray();
+        var lines = SnapshotLines(invoice, quote);
         db.SalesInvoiceItems.AddRange(lines);
         db.SaveChanges();
         db.StockMovements.AddRange(lines.Select(l => StockMovement.ForSale(invoice, l, DateOnly.FromDateTime(now))));
@@ -84,6 +78,15 @@ public sealed class PosCheckoutService(AuthSessionService auth) : IPosCheckoutSe
         db.SaveChanges();
         return invoice.Id;
     }
+
+    internal static SalesInvoiceItem[] SnapshotLines(SalesInvoice invoice, CheckoutPreviewDto quote) =>
+        quote.Lines.Select(l => new SalesInvoiceItem
+        {
+            InvoiceId = invoice.Id, ProductId = l.ProductId, ProductNameSnapshot = l.ProductName,
+            ProductSkuSnapshot = l.ProductSku, Quantity = l.Quantity, UnitSalePrice = l.UnitSalePrice,
+            DiscountShare = l.DiscountShare, TaxShare = l.TaxShare, LineNetTotal = l.LineNetTotal,
+            UnitCostSnapshot = l.UnitCostSnapshot!.Value, LineGrossProfit = l.LineGrossProfit!.Value
+        }).ToArray();
 
     private IQueryable<SalesInvoice> Visible(InventoryDb db)
     {

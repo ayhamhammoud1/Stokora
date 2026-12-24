@@ -1019,4 +1019,51 @@
   <data name="RptFilter" xml:space="preserve"><value>هذا النوع من التقارير لا يدعم الفلتر المختار.</value></data>
   <data name="RptExTax" xml:space="preserve"><value>دون الضريبة</value></data>
   <data name="Dashboard.Reorder" xml:space="preserve"><value>راجع الأصناف اللي وصلت لحد إعادة الطلب. {0}</value></data>
+  <data name="Sample.Espresso 1 kg" xml:space="preserve"><value>إسبريسو ١ كغ</value></data>
+  <data name="Sample.Kolombiya 250 g" xml:space="preserve"><value>قهوة كولومبية ٢٥٠ غ</value></data>
+  <data name="Sample.Brezilya 250 g" xml:space="preserve"><value>قهوة برازيلية ٢٥٠ غ</value></data>
+  <data name="Sample.Türk Kahvesi 100 g" xml:space="preserve"><value>قهوة تركية ١٠٠ غ</value></data>
+  <data name="Sample.Kafeinsiz 250 g" xml:space="preserve"><value>قهوة بلا كافيين ٢٥٠ غ</value></data>
+  <data name="Sample.Çözünebilir Kahve 200 g" xml:space="preserve"><value>قهوة سريعة ٢٠٠ غ</value></data>
+  <data name="Sample.Yeşil Çay 100 g" xml:space="preserve"><value>شاي أخضر ١٠٠ غ</value></data>
+  <data name="Sample.Hibiskus 100 g" xml:space="preserve"><value>كركديه ١٠٠ غ</value></data>
+  <data name="Sample.Papatya Çayı 20'li" xml:space="preserve"><value>بابونج ٢٠ كيس</value></data>
+  <data name="Sample.Orman Meyveli Çay 20'li" xml:space="preserve"><value>شاي توت ٢٠ كيس</value></data>
+  <data name="Sample.Hindistan Cevizi Sütü 1 L" xml:space="preserve"><value>حليب جوز هند ١ لتر</value></data>
+  <data name="Sample.Badem Sütü 1 L" xml:space="preserve"><value>حليب لوز ١ لتر</value></data>
+  <data name="Sample.Çikolatalı Süt 1 L" xml:space="preserve"><value>حليب بالشوكولا ١ لتر</value></data>
+  <data name="Sample.Tam Yağlı Süt 1 L" xml:space="preserve"><value>حليب كامل الدسم ١ لتر</value></data>
+  <data name="Sample.Fındık Şurubu 700 ml" xml:space="preserve"><value>شراب بندق ٧٠٠ مل</value></data>
+  <data name="Sample.Karamel Şurubu 700 ml" xml:space="preserve"><value>شراب كراميل ٧٠٠ مل</value></data>
+  <data name="Sample.Çikolata Sosu 500 g" xml:space="preserve"><value>صلصة شوكولا ٥٠٠ غ</value></data>
+  <data name="Sample.Çilek Şurubu 700 ml" xml:space="preserve"><value>شراب فراولة ٧٠٠ مل</value></data>
+  <data name="Sample.Antep Fıstığı Sosu 500 g" xml:space="preserve"><value>صلصة فستق ٥٠٠ غ</value></data>
+  <data name="Sample.Kakao 250 g" xml:space="preserve"><value>كاكاو ٢٥٠ غ</value></data>
+  <data name="Sample.Çiçek Balı 450 g" xml:space="preserve"><value>عسل زهور ٤٥٠ غ</value></data>
+  <data name="Sample.French Press 600 ml" xml:space="preserve"><value>مكبس قهوة ٦٠٠ مل</value></data>
+  <data name="Sample.Cam Demleyici 600 ml" xml:space="preserve"><value>إبريق ترشيح ٦٠٠ مل</value></data>
+  <data name="Sample.Seramik V60" xml:space="preserve"><value>قطّارة خزف V60</value></data>
+  <data name="Sample.Cam Sürahi 600 ml" xml:space="preserve"><value>إبريق زجاج ٦٠٠ مل</value></data>
+  <data name="Sample.Kuğu Boyunlu Kettle" xml:space="preserve"><value>غلاية ترشيح سوداء</value></data>
+  <data name="Sample.Moka Pot 3 Fincan" xml:space="preserve"><value>موكا بوت ٣ فناجين</value></data>
+  <data name="Sample.Bakır Cezve" xml:space="preserve"><value>ركوة نحاس</value></data>
+  <data name="Sample.Pembe Kupa 300 ml" xml:space="preserve"><value>كوب وردي ٣٠٠ مل</value></data>
+  <data name="Sample.Espresso Fincanı" xml:space="preserve"><value>فنجان إسبريسو</value></data>
+  <data name="Sample.Çift Camlı Bardak" xml:space="preserve"><value>كوب زجاج مزدوج</value></data>
+  <data name="Sample.Bardak Kapağı 50'li" xml:space="preserve"><value>أغطية أكواب ٥٠ قطعة</value></data>
+  <data name="Sample.Kâğıt Pipet 100'lü" xml:space="preserve"><value>شفاط ورقي ١٠٠ قطعة</value></data>
+  <data name="Sample.Peçete 100'lü" xml:space="preserve"><value>مناديل ١٠٠ قطعة</value></data>
+  <data name="Sample.Küp Şeker 500 g" xml:space="preserve"><value>سكر مكعبات ٥٠٠ غ</value></data>
+  <data name="Sample.El Değirmeni" xml:space="preserve"><value>مطحنة يدوية</value></data>
+  <data name="Sample.Süt Çeşitleri" xml:space="preserve"><value>حليب وبدائله</value></data>
+  <data name="Sample.Gıda" xml:space="preserve"><value>مواد غذائية</value></data>
+  <data name="Sample.Fincanlar" xml:space="preserve"><value>أكواب وفناجين</value></data>
+  <data name="Sample.Teslimat" xml:space="preserve"><value>توصيل الطلبات</value></data>
+  <data name="Sample.Kargo" xml:space="preserve"><value>شحن</value></data>
+  <data name="Sample.Ambalaj" xml:space="preserve"><value>أكياس وعلب تغليف</value></data>
+  <data name="Sample.Malzeme" xml:space="preserve"><value>مستلزمات</value></data>
+  <data name="Sample.Mağaza kirası" xml:space="preserve"><value>إيجار المحل</value></data>
+  <data name="Sample.Kira" xml:space="preserve"><value>إيجار</value></data>
+  <data name="Sample.Elektrik ve su" xml:space="preserve"><value>كهرباء ومياه</value></data>
+  <data name="Sample.Faturalar" xml:space="preserve"><value>فواتير الخدمات</value></data>
 </root>

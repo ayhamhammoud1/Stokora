@@ -66,7 +66,9 @@ public sealed class StoreImageService(AuthSessionService auth) : IStoreImageServ
             return true;
         }), cancellationToken);
 
-    internal string Resolve(InventoryStore store, string key)
+    internal string Resolve(InventoryStore store, string key) => Resolve(store.DatabasePath, scope.User.StoreId, key);
+
+    internal static string Resolve(string dbPath, Guid storeId, string key)
     {
         var parts = key.Split('/');
         if (parts is not ["images", "products" or "logo", var name] ||
@@ -74,8 +76,8 @@ public sealed class StoreImageService(AuthSessionService auth) : IStoreImageServ
             name.StartsWith('.') || name.Contains("..") ||
             Path.GetExtension(name).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg" or ".webp"))
             throw InvalidImage();
-        var path = Path.GetDirectoryName(store.DatabasePath)!;
-        foreach (var part in new[] { "stores", scope.User.StoreId.ToString("N"), parts[0], parts[1], name })
+        var path = Path.GetDirectoryName(dbPath)!;
+        foreach (var part in new[] { "stores", storeId.ToString("N"), parts[0], parts[1], name })
         {
             path = Path.Combine(path, part);
             if ((Directory.Exists(path) || File.Exists(path)) && File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint))

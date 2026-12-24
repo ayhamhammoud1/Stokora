@@ -8,7 +8,7 @@ public sealed partial class FoundationTests
 {
     private async Task<(AuthSessionService Auth, InventoryStore Store, IProductCatalogService Catalog, SaveProductCommand Item)> CatalogFixture()
     {
-        var auth = new AuthSessionService(folder);
+        var auth = new AuthSessionService(folder) { IncludeDemoCommerce = false };
         var session = await auth.StartDemoSessionAsync();
         var store = auth.OpenCurrentStore(session);
         var category = store.SaveCategory(null, "Test inventory");

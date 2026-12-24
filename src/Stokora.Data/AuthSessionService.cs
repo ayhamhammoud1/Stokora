@@ -7,6 +7,8 @@ namespace Stokora.Data;
 /// <summary>One instance per desktop session. Never accept a store path or a role from a sign-in form.</summary>
 public sealed class AuthSessionService(string directory) : IAuthSessionService
 {
+    // Inventory-only fixtures can opt out of populating sales documents.
+    public bool IncludeDemoCommerce { get; init; } = true;
     private readonly LocalAccounts accounts = new(directory);
     private readonly SemaphoreSlim gate = new(1, 1);
     private sealed record Workspace(UserSessionDto Session, string Path);
@@ -127,7 +129,11 @@ public sealed class AuthSessionService(string directory) : IAuthSessionService
 
         var permissions = RolePermissions.Read(demo ? RolePermissions.DefaultMask(employee.Role) : employee.PermissionsMask);
         db.SaveChanges();
+        using var images = new DemoImages(path, settings.StoreId);
+        if (demo && IncludeDemoCommerce && employee.Role == EmployeeRole.Owner)
+            DemoCommerce.Seed(db, employee.Id, settings, images, DateTime.Now);
         tx.Commit();
+        images.Commit();
         return new(new(account.AccountId, account.StoreId, demo, employee.Id, account.Username, employee.FullName,
             employee.Role, permissions, new(settings.StoreId, settings.StoreName, settings.CurrencyCode,
                 settings.CurrencySymbol, settings.DefaultTaxRate, settings.LogoRelativePath, settings.ReceiptFooter)), path);

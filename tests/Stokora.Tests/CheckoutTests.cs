@@ -139,7 +139,7 @@ public sealed partial class FoundationTests
     public async Task TwoIndependentSessionsCannotSellTheSameLastUnit()
     {
         var t = await OpenTill(1);
-        var second = new AuthSessionService(folder);
+        var second = new AuthSessionService(folder) { IncludeDemoCommerce = false };
         await second.StartDemoSessionAsync();
         async Task<bool> Sell(PosCheckoutService pos)
         {

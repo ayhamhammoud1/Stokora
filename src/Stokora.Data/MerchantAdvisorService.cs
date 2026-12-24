@@ -48,13 +48,7 @@ public sealed class MerchantAdvisorService(AuthSessionService auth) : IMerchantA
         return answer;
     }
 
-    private string DisplayName(string name)
-    {
-        if (!scope.User.IsDemo) return name;
-        var key = "Sample." + name;
-        var translated = Words.Get(key);
-        return translated == key ? name : translated;
-    }
+    private string DisplayName(string name) => scope.User.IsDemo ? Words.Sample(name) : name;
 
     public async Task<MerchantAnswerDto> AskAsync(string questionKey, CancellationToken cancellationToken = default)
     {

@@ -57,7 +57,7 @@ public sealed partial class FoundationTests
         var clerk = await auth.SwitchDemoRoleAsync(EmployeeRole.InventoryClerk);
         Assert.True(clerk.Permissions.CanManageInventory);
         Assert.False(clerk.Permissions.CanSellPos);
-        Assert.Equal(14, new InventoryStore(FileAt("demo.db")).Products().Count);
+        Assert.Equal(50, new InventoryStore(FileAt("demo.db")).Products().Count);
         Assert.False(File.Exists(FileAt("accounts.db")));
         await auth.SignOutAsync();
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => auth.SwitchDemoRoleAsync(EmployeeRole.Owner));

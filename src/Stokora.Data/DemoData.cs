@@ -5,7 +5,27 @@ namespace Stokora.Data;
 
 internal static class DemoData
 {
-    private sealed record DemoItem(string Name, string Sku, int Category, int Limit, int Safety, int Balance);
+    private sealed record StockSample(string Name, string Sku, int Category, int Limit, int Safety, int Balance);
+
+    private static readonly StockSample[] Catalog =
+    [
+        new("House Blend 1 kg", "KHV-001", 0, 24, 12, 18),
+        new("Ethiopia Filtre 250 g", "KHV-002", 0, 15, 8, 57),
+        new("V60 Filtre Kâğıdı", "SRF-104", 2, 20, 10, 8),
+        new("Yulaf Sütü 1 L", "SRF-218", 2, 12, 6, 0),
+        new("Vanilya Şurubu", "SRP-204", 3, 10, 4, 7),
+        new("Termal Kupa 350 ml", "EKP-117", 1, 8, 3, 18),
+        new("Karton Bardak 8 oz", "SRF-108", 2, 40, 15, 164),
+        new("Karton Bardak 12 oz", "SRF-112", 2, 35, 15, 128),
+        new("Digital Kahve Tartısı", "EKP-042", 1, 6, 2, 16),
+        new("Çelik Süt Potu 600 ml", "EKP-061", 1, 6, 2, 24),
+        new("Karamel Sos", "SRP-211", 3, 10, 4, 37),
+        new("Matcha Tozu 100 g", "KHV-017", 0, 8, 3, 21),
+        new("Earl Grey 250 g", "KHV-023", 0, 9, 3, 34),
+        new("Ahşap Karıştırıcı", "SRF-032", 2, 40, 20, 130)
+    ];
+
+    internal static string OriginalName(string sku) => Catalog.Single(row => row.Sku == sku).Name;
 
     public static void Seed(InventoryDb db, DateOnly today)
     {
@@ -18,27 +38,10 @@ internal static class DemoData
             .Select(name => new Category(name)).ToArray();
         db.AddRange(categories);
         db.SaveChanges();
-        DemoItem[] catalog =
-        [
-            new("House Blend 1 kg", "KHV-001", 0, 24, 12, 18),
-            new("Ethiopia Filtre 250 g", "KHV-002", 0, 15, 8, 57),
-            new("V60 Filtre Kâğıdı", "SRF-104", 2, 20, 10, 8),
-            new("Yulaf Sütü 1 L", "SRF-218", 2, 12, 6, 0),
-            new("Vanilya Şurubu", "SRP-204", 3, 10, 4, 7),
-            new("Termal Kupa 350 ml", "EKP-117", 1, 8, 3, 18),
-            new("Karton Bardak 8 oz", "SRF-108", 2, 40, 15, 164),
-            new("Karton Bardak 12 oz", "SRF-112", 2, 35, 15, 128),
-            new("Digital Kahve Tartısı", "EKP-042", 1, 6, 2, 16),
-            new("Çelik Süt Potu 600 ml", "EKP-061", 1, 6, 2, 24),
-            new("Karamel Sos", "SRP-211", 3, 10, 4, 37),
-            new("Matcha Tozu 100 g", "KHV-017", 0, 8, 3, 21),
-            new("Earl Grey 250 g", "KHV-023", 0, 9, 3, 34),
-            new("Ahşap Karıştırıcı", "SRF-032", 2, 40, 20, 130)
-        ];
         var ids = new List<Product>();
-        for (var index = 0; index < catalog.Length; index++)
+        for (var index = 0; index < Catalog.Length; index++)
         {
-            var row = catalog[index];
+            var row = Catalog[index];
             var start = today.AddDays(index < 2 ? -120 : index == 5 ? -8 : -28);
             var product = new Product(new ProductInput(row.Name, row.Sku, categories[row.Category].Id, row.Limit, row.Safety), start);
             ids.Add(product);
@@ -50,7 +53,7 @@ internal static class DemoData
         for (var index = 0; index < ids.Count; index++)
         {
             var product = ids[index];
-            var quantity = catalog[index].Balance;
+            var quantity = Catalog[index].Balance;
             var days = today.DayNumber - product.TrackedSince.DayNumber;
             var sales = new int[days];
             for (var offset = 0; offset < days; offset++)

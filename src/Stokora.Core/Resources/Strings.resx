@@ -1019,4 +1019,51 @@ SSA: {0:N2}   •   7 günlük ortalama: {1:N2}
   <data name="RptFilter" xml:space="preserve"><value>Bu filtre rapora uygun değil.</value></data>
   <data name="RptExTax" xml:space="preserve"><value>KDV hariç</value></data>
   <data name="Dashboard.Reorder" xml:space="preserve"><value>Stok yenileme önerisi · {0}</value></data>
+  <data name="Sample.Espresso 1 kg" xml:space="preserve"><value>Espresso 1 kg</value></data>
+  <data name="Sample.Kolombiya 250 g" xml:space="preserve"><value>Kolombiya 250 g</value></data>
+  <data name="Sample.Brezilya 250 g" xml:space="preserve"><value>Brezilya 250 g</value></data>
+  <data name="Sample.Türk Kahvesi 100 g" xml:space="preserve"><value>Türk Kahvesi 100 g</value></data>
+  <data name="Sample.Kafeinsiz 250 g" xml:space="preserve"><value>Kafeinsiz 250 g</value></data>
+  <data name="Sample.Çözünebilir Kahve 200 g" xml:space="preserve"><value>Çözünebilir Kahve 200 g</value></data>
+  <data name="Sample.Yeşil Çay 100 g" xml:space="preserve"><value>Yeşil Çay 100 g</value></data>
+  <data name="Sample.Hibiskus 100 g" xml:space="preserve"><value>Hibiskus 100 g</value></data>
+  <data name="Sample.Papatya Çayı 20'li" xml:space="preserve"><value>Papatya Çayı 20'li</value></data>
+  <data name="Sample.Orman Meyveli Çay 20'li" xml:space="preserve"><value>Orman Meyveli Çay 20'li</value></data>
+  <data name="Sample.Hindistan Cevizi Sütü 1 L" xml:space="preserve"><value>Hindistan Cevizi Sütü 1 L</value></data>
+  <data name="Sample.Badem Sütü 1 L" xml:space="preserve"><value>Badem Sütü 1 L</value></data>
+  <data name="Sample.Çikolatalı Süt 1 L" xml:space="preserve"><value>Çikolatalı Süt 1 L</value></data>
+  <data name="Sample.Tam Yağlı Süt 1 L" xml:space="preserve"><value>Tam Yağlı Süt 1 L</value></data>
+  <data name="Sample.Fındık Şurubu 700 ml" xml:space="preserve"><value>Fındık Şurubu 700 ml</value></data>
+  <data name="Sample.Karamel Şurubu 700 ml" xml:space="preserve"><value>Karamel Şurubu 700 ml</value></data>
+  <data name="Sample.Çikolata Sosu 500 g" xml:space="preserve"><value>Çikolata Sosu 500 g</value></data>
+  <data name="Sample.Çilek Şurubu 700 ml" xml:space="preserve"><value>Çilek Şurubu 700 ml</value></data>
+  <data name="Sample.Antep Fıstığı Sosu 500 g" xml:space="preserve"><value>Antep Fıstığı Sosu 500 g</value></data>
+  <data name="Sample.Kakao 250 g" xml:space="preserve"><value>Kakao 250 g</value></data>
+  <data name="Sample.Çiçek Balı 450 g" xml:space="preserve"><value>Çiçek Balı 450 g</value></data>
+  <data name="Sample.French Press 600 ml" xml:space="preserve"><value>French Press 600 ml</value></data>
+  <data name="Sample.Cam Demleyici 600 ml" xml:space="preserve"><value>Cam Demleyici 600 ml</value></data>
+  <data name="Sample.Seramik V60" xml:space="preserve"><value>Seramik V60</value></data>
+  <data name="Sample.Cam Sürahi 600 ml" xml:space="preserve"><value>Cam Sürahi 600 ml</value></data>
+  <data name="Sample.Kuğu Boyunlu Kettle" xml:space="preserve"><value>Kuğu Boyunlu Kettle</value></data>
+  <data name="Sample.Moka Pot 3 Fincan" xml:space="preserve"><value>Moka Pot 3 Fincan</value></data>
+  <data name="Sample.Bakır Cezve" xml:space="preserve"><value>Bakır Cezve</value></data>
+  <data name="Sample.Pembe Kupa 300 ml" xml:space="preserve"><value>Pembe Kupa 300 ml</value></data>
+  <data name="Sample.Espresso Fincanı" xml:space="preserve"><value>Espresso Fincanı</value></data>
+  <data name="Sample.Çift Camlı Bardak" xml:space="preserve"><value>Çift Camlı Bardak</value></data>
+  <data name="Sample.Bardak Kapağı 50'li" xml:space="preserve"><value>Bardak Kapağı 50'li</value></data>
+  <data name="Sample.Kâğıt Pipet 100'lü" xml:space="preserve"><value>Kâğıt Pipet 100'lü</value></data>
+  <data name="Sample.Peçete 100'lü" xml:space="preserve"><value>Peçete 100'lü</value></data>
+  <data name="Sample.Küp Şeker 500 g" xml:space="preserve"><value>Küp Şeker 500 g</value></data>
+  <data name="Sample.El Değirmeni" xml:space="preserve"><value>El Değirmeni</value></data>
+  <data name="Sample.Süt Çeşitleri" xml:space="preserve"><value>Süt Çeşitleri</value></data>
+  <data name="Sample.Gıda" xml:space="preserve"><value>Gıda</value></data>
+  <data name="Sample.Fincanlar" xml:space="preserve"><value>Fincanlar</value></data>
+  <data name="Sample.Teslimat" xml:space="preserve"><value>Teslimat</value></data>
+  <data name="Sample.Kargo" xml:space="preserve"><value>Kargo</value></data>
+  <data name="Sample.Ambalaj" xml:space="preserve"><value>Ambalaj</value></data>
+  <data name="Sample.Malzeme" xml:space="preserve"><value>Malzeme</value></data>
+  <data name="Sample.Mağaza kirası" xml:space="preserve"><value>Mağaza kirası</value></data>
+  <data name="Sample.Kira" xml:space="preserve"><value>Kira</value></data>
+  <data name="Sample.Elektrik ve su" xml:space="preserve"><value>Elektrik ve su</value></data>
+  <data name="Sample.Faturalar" xml:space="preserve"><value>Faturalar</value></data>
 </root>

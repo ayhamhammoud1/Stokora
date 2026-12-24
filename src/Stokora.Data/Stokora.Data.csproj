@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Stokora.Core\Stokora.Core.csproj" />
+    <EmbeddedResource Include="Demo\Products*.png" />
   </ItemGroup>
 
   <ItemGroup>
