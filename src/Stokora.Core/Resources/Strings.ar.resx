@@ -989,4 +989,6 @@
   <data name="Advisor.ProfitFormula" xml:space="preserve"><value>صافي المبيعات − تكلفة البضاعة المباعة − المصاريف.</value></data>
   <data name="Advisor.ProfitNote" xml:space="preserve"><value>يشمل الفواتير والمرتجعات والمصاريف المسجلة فقط، من دون الضريبة.</value></data>
   <data name="Advisor.Help" xml:space="preserve"><value>اختر النواقص، الأصناف الراكدة، الأكثر مبيعاً، قيمة المخزون، الربح أو توقع صنف.</value></data>
+  <data name="Commerce.Backup" xml:space="preserve"><value>النسخة تالفة أو ناقصة أو تخص متجراً آخر.</value></data>
+  <data name="Commerce.MissingImage" xml:space="preserve"><value>تعذر العثور على صورة صنف أو شعار المتجر.</value></data>
 </root>

@@ -66,7 +66,7 @@ public sealed class StoreImageService(AuthSessionService auth) : IStoreImageServ
             return true;
         }), cancellationToken);
 
-    private string Resolve(InventoryStore store, string key)
+    internal string Resolve(InventoryStore store, string key)
     {
         var parts = key.Split('/');
         if (parts is not ["images", "products" or "logo", var name] ||

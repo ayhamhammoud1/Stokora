@@ -38,7 +38,7 @@ internal sealed class CommerceSession(AuthSessionService auth)
             return write(db);
         }), token);
 
-    private void CheckAccess(InventoryDb db)
+    internal void CheckAccess(InventoryDb db)
     {
         var employee = db.Employees.AsNoTracking().SingleOrDefault(e => e.Id == User.EmployeeId && e.AccountId == User.AccountId);
         if (employee is null || !employee.IsActive || employee.Role != User.Role ||

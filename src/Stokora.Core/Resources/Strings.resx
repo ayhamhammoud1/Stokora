@@ -989,4 +989,6 @@ SSA: {0:N2}   •   7 günlük ortalama: {1:N2}
   <data name="Advisor.ProfitFormula" xml:space="preserve"><value>Net satışlar − satılan malın maliyeti − giderler.</value></data>
   <data name="Advisor.ProfitNote" xml:space="preserve"><value>Yalnızca faturalar, iadeler ve kayıtlı giderler. Vergi hariç.</value></data>
   <data name="Advisor.Help" xml:space="preserve"><value>Düşük stok, hareketsiz ürünler, en çok satanlar, stok değeri, kâr veya bir ürün tahmini seçin.</value></data>
+  <data name="Commerce.Backup" xml:space="preserve"><value>Yedek bozuk, eksik veya bu mağazaya ait değil.</value></data>
+  <data name="Commerce.MissingImage" xml:space="preserve"><value>Ürün görseli veya mağaza logosu bulunamadı.</value></data>
 </root>
