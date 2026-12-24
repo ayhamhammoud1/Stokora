@@ -972,4 +972,21 @@ SSA: {0:N2}   •   7 günlük ortalama: {1:N2}
   <data name="Commerce.Image" xml:space="preserve"><value>Geçerli bir PNG veya JPEG seçin.</value></data>
   <data name="Commerce.Order" xml:space="preserve"><value>Siparişi, ürünü ve kalan miktarı kontrol edin.</value></data>
   <data name="Commerce.Return" xml:space="preserve"><value>Faturayı ve iade edilebilir miktarı kontrol edin.</value></data>
+  <data name="Advisor.NotEnough" xml:space="preserve"><value>{0} için {1} güvenilir gün var. Tahmin için en az {2} kesintisiz gün gerekiyor.</value></data>
+  <data name="Advisor.Forecast" xml:space="preserve"><value>{0} için 7 günlük beklenen talep {1:N1} adet. Eldeki {2:N0}, güvenlik stoku {3:N0}. Önerilen alım {4:N0} adet.</value></data>
+  <data name="Advisor.Formula" xml:space="preserve"><value>7 günlük talep + güvenlik stoku − mevcut stok. Yukarı yuvarlanır, en az sıfır.</value></data>
+  <data name="Advisor.Caveat" xml:space="preserve"><value>Stoksuz günler satış sıfırı sayılmaz. Açık siparişler ve kampanyalar dahil değil.</value></data>
+  <data name="Advisor.Restricted" xml:space="preserve"><value>Bu bilgi için yetkiniz yok.</value></data>
+  <data name="Advisor.Low" xml:space="preserve"><value>Stok alt sınıra eşit veya altında. Önce stokta olmayanlar.</value></data>
+  <data name="Advisor.Dead" xml:space="preserve"><value>En az 30 gündür izlenen, stokta olup son 30 günde satılmayan ürünler.</value></data>
+  <data name="Advisor.Top" xml:space="preserve"><value>Son yedi günün brüt satış adetleri. İadeler düşülmez.</value></data>
+  <data name="Advisor.List" xml:space="preserve"><value>{0:N0} ürün. {1}</value></data>
+  <data name="Advisor.Limit" xml:space="preserve"><value>En fazla beş etkin ürün gösterilir.</value></data>
+  <data name="Advisor.Value" xml:space="preserve"><value>Stok maliyeti {0:N2} {1}.</value></data>
+  <data name="Advisor.ValueFormula" xml:space="preserve"><value>Her etkin ürünün miktarı × ağırlıklı ortalama maliyeti, ardından toplam.</value></data>
+  <data name="Advisor.UnknownCost" xml:space="preserve"><value>Sıfır maliyetli stoklu ürün sayısı {0}.</value></data>
+  <data name="Advisor.Profit" xml:space="preserve"><value>Son yedi günün net kârı {0:N2} {1}.</value></data>
+  <data name="Advisor.ProfitFormula" xml:space="preserve"><value>Net satışlar − satılan malın maliyeti − giderler.</value></data>
+  <data name="Advisor.ProfitNote" xml:space="preserve"><value>Yalnızca faturalar, iadeler ve kayıtlı giderler. Vergi hariç.</value></data>
+  <data name="Advisor.Help" xml:space="preserve"><value>Düşük stok, hareketsiz ürünler, en çok satanlar, stok değeri, kâr veya bir ürün tahmini seçin.</value></data>
 </root>

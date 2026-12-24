@@ -139,12 +139,15 @@ public static partial class InventoryRules
     };
 
     public static IReadOnlyList<DailyDemand> DemandHistory(DateOnly started, DateOnly through,
-        IEnumerable<StockMovement> events)
+        IEnumerable<StockMovement> events) => DemandHistory(started, through, events, 0);
+
+    public static IReadOnlyList<DailyDemand> DemandHistory(DateOnly started, DateOnly through,
+        IEnumerable<StockMovement> events, long openingBalance)
     {
         var relevant = events.Where(item => item.Day <= through).OrderBy(item => item.Day).ThenBy(item => item.Id);
         var first = started > through.AddDays(-364) ? started : through.AddDays(-364);
         var byDay = relevant.ToLookup(item => item.Day);
-        long balance = relevant.Where(item => item.Day < first).Sum(item => (long)item.Delta);
+        long balance = openingBalance + relevant.Where(item => item.Day < first).Sum(item => (long)item.Delta);
         var history = new List<DailyDemand>();
         for (var day = first; day <= through; day = day.AddDays(1))
         {

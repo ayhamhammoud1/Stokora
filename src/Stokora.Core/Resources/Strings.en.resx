@@ -972,4 +972,21 @@ Forecast: {0:N2}   •   Weekly average: {1:N2}
   <data name="Commerce.Image" xml:space="preserve"><value>Select a valid PNG or JPEG image.</value></data>
   <data name="Commerce.Order" xml:space="preserve"><value>Check the order, product and remaining quantity.</value></data>
   <data name="Commerce.Return" xml:space="preserve"><value>Check the original invoice and remaining returnable quantity.</value></data>
+  <data name="Advisor.NotEnough" xml:space="preserve"><value>{0} has {1} reliable days. A forecast requires at least {2} consecutive days.</value></data>
+  <data name="Advisor.Forecast" xml:space="preserve"><value>Expected demand for {0} over 7 days is {1:N1} units. On hand {2:N0}, safety stock {3:N0}. Suggested order {4:N0} units.</value></data>
+  <data name="Advisor.Formula" xml:space="preserve"><value>7-day demand + safety stock − on hand, rounded up with a floor of zero.</value></data>
+  <data name="Advisor.Caveat" xml:space="preserve"><value>Stockouts are not counted as zero sales. Open orders and promotions are excluded.</value></data>
+  <data name="Advisor.Restricted" xml:space="preserve"><value>Your role does not allow viewing these figures.</value></data>
+  <data name="Advisor.Low" xml:space="preserve"><value>At or below the alert threshold, out-of-stock items first.</value></data>
+  <data name="Advisor.Dead" xml:space="preserve"><value>Available items tracked for at least 30 days without sales in the last 30 days.</value></data>
+  <data name="Advisor.Top" xml:space="preserve"><value>Units sold in the last seven days, before returns.</value></data>
+  <data name="Advisor.List" xml:space="preserve"><value>Items found {0:N0}. {1}</value></data>
+  <data name="Advisor.Limit" xml:space="preserve"><value>Up to five active items are shown.</value></data>
+  <data name="Advisor.Value" xml:space="preserve"><value>Stock at cost is {0:N2} {1}.</value></data>
+  <data name="Advisor.ValueFormula" xml:space="preserve"><value>Sum of each active item’s quantity multiplied by its weighted average cost.</value></data>
+  <data name="Advisor.UnknownCost" xml:space="preserve"><value>Stocked items with zero cost {0}.</value></data>
+  <data name="Advisor.Profit" xml:space="preserve"><value>Net profit for the last seven days is {0:N2} {1}.</value></data>
+  <data name="Advisor.ProfitFormula" xml:space="preserve"><value>Net sales − cost of goods sold − expenses.</value></data>
+  <data name="Advisor.ProfitNote" xml:space="preserve"><value>Recorded invoices, returns and expenses only. Tax excluded.</value></data>
+  <data name="Advisor.Help" xml:space="preserve"><value>Choose low stock, dead stock, top sellers, stock value, profit, or a product forecast.</value></data>
 </root>

@@ -972,4 +972,21 @@
   <data name="Commerce.Image" xml:space="preserve"><value>اختر صورة صالحة بصيغة PNG أو JPEG.</value></data>
   <data name="Commerce.Order" xml:space="preserve"><value>تحقّق من الطلب والصنف والكمية المتبقية.</value></data>
   <data name="Commerce.Return" xml:space="preserve"><value>تحقّق من الفاتورة والكمية المتاحة للإرجاع.</value></data>
+  <data name="Advisor.NotEnough" xml:space="preserve"><value>للصنف {0} سجل موثوق لـ {1} يوم. يحتاج التوقع إلى {2} يوماً متتالياً على الأقل.</value></data>
+  <data name="Advisor.Forecast" xml:space="preserve"><value>الطلب المتوقع على {0} خلال أسبوع {1:N1} وحدة. المتوفر {2:N0} ومخزون الأمان {3:N0}. الكمية المقترحة للشراء {4:N0} وحدة.</value></data>
+  <data name="Advisor.Formula" xml:space="preserve"><value>طلب أسبوع + مخزون الأمان − المتوفر، مع التقريب للأعلى وبحد أدنى صفر.</value></data>
+  <data name="Advisor.Caveat" xml:space="preserve"><value>أيام نفاد المخزون لا تُحسب مبيعاتها صفراً. لا يشمل التوقع الطلبيات المفتوحة والعروض.</value></data>
+  <data name="Advisor.Restricted" xml:space="preserve"><value>صلاحياتك لا تسمح بعرض هذه الأرقام.</value></data>
+  <data name="Advisor.Low" xml:space="preserve"><value>الأصناف عند حد التنبيه أو تحته، بدءاً بالأصناف النافدة.</value></data>
+  <data name="Advisor.Dead" xml:space="preserve"><value>أصناف متوفرة مضى على تتبّعها ٣٠ يوماً على الأقل ولم تُبع في آخر ٣٠ يوماً.</value></data>
+  <data name="Advisor.Top" xml:space="preserve"><value>إجمالي الوحدات المباعة خلال آخر سبعة أيام قبل خصم المرتجعات.</value></data>
+  <data name="Advisor.List" xml:space="preserve"><value>عدد الأصناف {0:N0}. {1}</value></data>
+  <data name="Advisor.Limit" xml:space="preserve"><value>تُعرض خمسة أصناف نشطة كحد أقصى.</value></data>
+  <data name="Advisor.Value" xml:space="preserve"><value>قيمة المخزون بالتكلفة {0:N2} {1}.</value></data>
+  <data name="Advisor.ValueFormula" xml:space="preserve"><value>مجموع حاصل ضرب رصيد كل صنف نشط بمتوسط تكلفته المرجّح.</value></data>
+  <data name="Advisor.UnknownCost" xml:space="preserve"><value>عدد الأصناف المتوفرة ذات التكلفة الصفرية {0}.</value></data>
+  <data name="Advisor.Profit" xml:space="preserve"><value>صافي الربح خلال آخر سبعة أيام {0:N2} {1}.</value></data>
+  <data name="Advisor.ProfitFormula" xml:space="preserve"><value>صافي المبيعات − تكلفة البضاعة المباعة − المصاريف.</value></data>
+  <data name="Advisor.ProfitNote" xml:space="preserve"><value>يشمل الفواتير والمرتجعات والمصاريف المسجلة فقط، من دون الضريبة.</value></data>
+  <data name="Advisor.Help" xml:space="preserve"><value>اختر النواقص، الأصناف الراكدة، الأكثر مبيعاً، قيمة المخزون، الربح أو توقع صنف.</value></data>
 </root>
