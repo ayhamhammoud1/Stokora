@@ -115,32 +115,34 @@ public sealed class PosCheckoutService(AuthSessionService auth) : IPosCheckoutSe
     }
 
     public Task<PagedResult<RecentInvoiceRowDto>> QueryInvoicesAsync(InvoiceQuery query, CancellationToken cancellationToken = default) =>
-        scope.Read(db =>
-        {
-            int offset = Offset(query.PageNumber, query.PageSize);
-            if (query.From > query.To) throw Error("Dates");
-            var invoices = Visible(db);
-            if (query.From is DateOnly from) invoices = invoices.Where(i => i.CreatedAt >= from.ToDateTime(TimeOnly.MinValue));
-            if (query.To is DateOnly to) invoices = invoices.Where(i => i.CreatedAt <= to.ToDateTime(TimeOnly.MaxValue));
-            if (query.CustomerId is int id) invoices = invoices.Where(i => i.CustomerId == id);
-            var rows = from i in invoices
-                       join c in db.Customers on i.CustomerId equals c.Id into customers
-                       from c in customers.DefaultIfEmpty()
-                       select new
-                       {
-                           Invoice = i, Customer = c == null ? null : c.Name,
-                           Paid = db.Payments.Where(p => p.SalesInvoiceId == i.Id).Sum(p => p.Amount),
-                           Returned = db.SalesReturns.Where(r => r.OriginalInvoiceId == i.Id).Sum(r => r.RefundTotal)
-                       };
-            if (query.Search?.Trim() is { Length: > 0 } term)
-                rows = rows.Where(x => x.Invoice.InvoiceNumber.Contains(term) || (x.Customer != null && x.Customer.Contains(term)));
-            if (query.UnpaidOnly) rows = rows.Where(x => x.Invoice.NetTotal > x.Paid + x.Returned);
-            var count = rows.Count();
-            var items = rows.OrderByDescending(x => x.Invoice.CreatedAt).ThenByDescending(x => x.Invoice.Id)
-                .Skip(offset).Take(query.PageSize).ToList().Select(x => new RecentInvoiceRowDto(
-                    x.Invoice.Id, x.Invoice.InvoiceNumber, x.Invoice.CreatedAt, x.Customer, x.Invoice.NetTotal,
-                    x.Paid, Math.Max(0, x.Invoice.NetTotal - x.Paid - x.Returned),
-                    scope.Access.CanViewCostAndProfit ? x.Invoice.NetTotal - x.Invoice.TaxAmount - x.Invoice.TotalCogs : null)).ToArray();
-            return new PagedResult<RecentInvoiceRowDto>(items, count, query.PageNumber, query.PageSize);
-        }, cancellationToken);
+        scope.Read(db => QueryInvoices(db, query), cancellationToken);
+
+    internal PagedResult<RecentInvoiceRowDto> QueryInvoices(InventoryDb db, InvoiceQuery query)
+    {
+        int offset = Offset(query.PageNumber, query.PageSize);
+        if (query.From > query.To) throw Error("Dates");
+        var invoices = Visible(db);
+        if (query.From is DateOnly from) invoices = invoices.Where(i => i.CreatedAt >= from.ToDateTime(TimeOnly.MinValue));
+        if (query.To is DateOnly to) invoices = invoices.Where(i => i.CreatedAt <= to.ToDateTime(TimeOnly.MaxValue));
+        if (query.CustomerId is int id) invoices = invoices.Where(i => i.CustomerId == id);
+        var rows = from i in invoices
+                   join c in db.Customers on i.CustomerId equals c.Id into customers
+                   from c in customers.DefaultIfEmpty()
+                   select new
+                   {
+                       Invoice = i, Customer = c == null ? null : c.Name,
+                       Paid = db.Payments.Where(p => p.SalesInvoiceId == i.Id).Sum(p => p.Amount),
+                       Returned = db.SalesReturns.Where(r => r.OriginalInvoiceId == i.Id).Sum(r => r.RefundTotal)
+                   };
+        if (query.Search?.Trim() is { Length: > 0 } term)
+            rows = rows.Where(x => x.Invoice.InvoiceNumber.Contains(term) || (x.Customer != null && x.Customer.Contains(term)));
+        if (query.UnpaidOnly) rows = rows.Where(x => x.Invoice.NetTotal > x.Paid + x.Returned);
+        var count = rows.Count();
+        var items = rows.OrderByDescending(x => x.Invoice.CreatedAt).ThenByDescending(x => x.Invoice.Id)
+            .Skip(offset).Take(query.PageSize).ToList().Select(x => new RecentInvoiceRowDto(
+                x.Invoice.Id, x.Invoice.InvoiceNumber, x.Invoice.CreatedAt, x.Customer, x.Invoice.NetTotal,
+                x.Paid, Math.Max(0, x.Invoice.NetTotal - x.Paid - x.Returned),
+                scope.Access.CanViewCostAndProfit ? x.Invoice.NetTotal - x.Invoice.TaxAmount - x.Invoice.TotalCogs : null)).ToArray();
+        return new PagedResult<RecentInvoiceRowDto>(items, count, query.PageNumber, query.PageSize);
+    }
 }

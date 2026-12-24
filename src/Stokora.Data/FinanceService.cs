@@ -46,26 +46,6 @@ public sealed class FinanceService(AuthSessionService auth) : IFinanceService
         scope.Read(db =>
         {
             Require(scope.Access.CanViewFinancialReports && scope.Access.CanViewCostAndProfit);
-            if (from > to) throw Error("Dates");
-            var start = from.ToDateTime(TimeOnly.MinValue);
-            var end = to.ToDateTime(TimeOnly.MaxValue);
-            var invoices = db.SalesInvoices.Where(i => i.CreatedAt >= start && i.CreatedAt <= end)
-                .GroupBy(i => 1).Select(g => new
-                {
-                    Gross = g.Sum(i => i.GrossSubtotal), Discount = g.Sum(i => i.DiscountAmount), Cost = g.Sum(i => i.TotalCogs)
-                }).SingleOrDefault();
-            var returns = db.SalesReturns.Where(r => r.CreatedAt >= start && r.CreatedAt <= end);
-            var returnedTax = (from line in db.SalesReturnItems join r in returns on line.SalesReturnId equals r.Id
-                               select line.TaxShareRefund).Sum();
-            var refunded = returns.Sum(r => r.RefundTotal) - returnedTax;
-            var cogs = (invoices?.Cost ?? 0m) - returns.Sum(r => r.RestoredCogs);
-            var expenses = db.Expenses.Where(e => e.Day >= from && e.Day <= to).OrderByDescending(e => e.Day)
-                .ThenByDescending(e => e.Id).Select(e => new ExpenseDto(e.Id, e.Title, e.Category, e.Amount, e.Day, e.Note)).ToArray();
-            var operating = expenses.Sum(e => e.Amount);
-            var sales = invoices?.Gross ?? 0m;
-            var discounts = invoices?.Discount ?? 0m;
-            var revenue = sales - discounts - refunded;
-            return new ProfitLossReportDto(from, to, sales, discounts, refunded, revenue, cogs, revenue - cogs,
-                operating, revenue - cogs - operating, expenses);
+            return SalesLedger.ProfitLoss(db,from,to);
         }, cancellationToken);
 }
