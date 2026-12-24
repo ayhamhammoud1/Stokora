@@ -23,7 +23,13 @@ internal sealed partial class MainForm
         var root = PageLayout(87, 49, -100);
         var topAction = canManage
             ? (_categoriesTab
-                ? Button(Words.Get("Kategori ekle"), 142, "plus", () => OpenEditor(EditDialog.Category(_store, null), Words.Get("Kategori kaydedildi.")), "primary")
+                ? Button(Words.Get("Kategori ekle"), 142, "plus", () =>
+                {
+                    using var dlg = new CategoryDialog(_services.Categories, null);
+                    if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                    Display(Page.Products);
+                    status.Text = Words.Get("Kategori kaydedildi.");
+                }, "primary")
                 : Button(Words.Get("Yeni ürün"), 135, "plus", NewProduct, "primary"))
             : null;
         root.Controls.Add(topAction is null
@@ -55,7 +61,7 @@ internal sealed partial class MainForm
         tabRow.Controls.Add(tabs, 0, 0);
         tabRow.Controls.Add(rightBar, 1, 0);
         root.Controls.Add(tabRow, 0, 1);
-        root.Controls.Add(_categoriesTab ? CategoryList() : ProductCatalogView(generation), 0, 2);
+        root.Controls.Add(_categoriesTab ? CategoryList(generation) : ProductCatalogView(generation), 0, 2);
         return root;
     }
 
@@ -464,43 +470,140 @@ internal sealed partial class MainForm
         return card;
     }
 
-    private Control CategoryList()
+    private Control CategoryList(int generation)
     {
         var card = new Card();
         var rows = Theme.Layout(1, 3);
         Theme.Rows(rows, 42, -100, 46);
-        rows.Controls.Add(SectionTitle(Words.Format("Kategoriler ({0})", _categories.Count)), 0, 0);
+        var headingLbl = Theme.Label(Words.Format("Kategoriler ({0})", _categories.Count), 13.5f, true);
+        rows.Controls.Add(headingLbl, 0, 0);
         var grid = Table();
+        grid.Name = "CategoriesGrid";
         grid.AccessibleName = Words.Get("Kategoriler tablosu");
         Column(grid, "name", Words.Get("KATEGORİ ADI"), 65);
         Column(grid, "products", Words.Get("BAĞLI ÜRÜNLER"), 35, number: true);
-        grid.LoadRows(_categories, category => [category.Name, (long)category.ProductCount]);
-        rows.Controls.Add(WithEmpty(grid, _categories.Count, Words.Get("Henüz kategori oluşturulmadı.")), 0, 1);
-        CategoryView? Selected() => grid.Selected<CategoryView>();
+        var wrap = WithEmpty(grid, 0, Words.Get("Henüz kategori oluşturulmadı."));
+        rows.Controls.Add(wrap, 0, 1);
+
         var canManage = Permissions.CanManageCatalogAndPrices;
-        void Edit()
+        CategoryDto? Selected() => grid.Selected<CategoryDto>();
+
+        async Task ReloadAsync()
         {
-            if (canManage && Selected() is { } current)
-                OpenEditor(EditDialog.Category(_store, current, _isDemo ? _store.Categories().Single(row => row.Id == current.Id).Name : current.Name), Words.Get("Kategori güncellendi."));
+            try
+            {
+                var list = await _services.Categories.GetAllAsync();
+                if (_screenGeneration != generation || IsDisposed || grid.IsDisposed) return;
+                headingLbl.Text = Words.Format("Kategoriler ({0})", list.Count);
+                grid.LoadRows(list, c => [c.Name, (long)c.ProductCount]);
+                UpdateEmpty(wrap, grid);
+                _categories = list.Select(c => new CategoryView(c.Id, c.Name, c.ProductCount)).ToArray();
+            }
+            catch (Exception ex) { Diagnostics.Write("categories-load", ex); }
         }
-        var actions = Theme.Flow();
-        actions.Padding = new Padding(0, 8, 0, 0);
-        var edit = Button(Words.Get("Düzenle"), 100, "edit", Edit);
-        var delete = Button(Words.Get("Kategoriyi sil"), 122, "", () => Run(() =>
+
+        async Task EditAsync()
         {
             if (!canManage || Selected() is not { } current) return;
-            if (current.ProductCount > 0) throw new RuleException(Words.Get("Önce kategoriye bağlı ürünlerin kategorisini değiştirin."));
+            using var dlg = new CategoryDialog(_services.Categories, current);
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            status.Text = Words.Get("Kategori güncellendi.");
+            await ReloadAsync();
+        }
+
+        var actions = Theme.Flow();
+        actions.Padding = new Padding(0, 8, 0, 0);
+        var edit = Button(Words.Get("Düzenle"), 100, "edit", async () => await EditAsync());
+        var delete = Button(Words.Get("Kategoriyi sil"), 122, "", async () =>
+        {
+            if (!canManage || Selected() is not { } current) return;
+            if (current.ProductCount > 0)
+            {
+                MessageBox.Show(this, Words.Get("Önce kategoriye bağlı ürünlerin kategorisini değiştirin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
             if (!Confirm(this, Words.Get("Kategoriyi sil"), Words.Format("{0} silinsin mi?", current.Name))) return;
-            _store.DeleteCategory(current.Id);
-            Display(Page.Products);
-            status.Text = Words.Get("Kategori silindi.");
-        }));
+            try
+            {
+                await _services.Categories.DeleteAsync(current.Id);
+                status.Text = Words.Get("Kategori silindi.");
+                await ReloadAsync();
+            }
+            catch (RuleException ex) { MessageBox.Show(this, ex.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+            catch (Exception ex) { Diagnostics.Write("category-delete", ex); MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        });
         if (canManage) actions.Controls.AddRange([edit, delete]);
         rows.Controls.Add(actions, 0, 2);
-        grid.RowActivated += (_, _) => { if (canManage) Edit(); };
+        grid.RowActivated += async (_, _) => { if (canManage) await EditAsync(); };
         grid.SelectionChanged += (_, _) => edit.Enabled = delete.Enabled = canManage && Selected() is not null;
-        edit.Enabled = delete.Enabled = canManage && Selected() is not null;
+        edit.Enabled = delete.Enabled = false;
         card.Controls.Add(rows);
+        BeginInvoke(new Action(async () => await ReloadAsync()));
         return card;
+    }
+}
+
+internal sealed class CategoryDialog : DevExpress.XtraEditors.XtraForm
+{
+    public CategoryDialog(ICategoryService categories, CategoryDto? existing)
+    {
+        var heading = existing is null ? Words.Get("Yeni kategori") : Words.Get("Kategoriyi düzenle");
+        Text = heading + " | Stokora";
+        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        Font = Theme.Font();
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = MinimizeBox = ShowInTaskbar = false;
+        RightToLeft = Stokora.Desktop.Appearance.Direction;
+        RightToLeftLayout = Stokora.Desktop.Appearance.Arabic;
+        StartPosition = FormStartPosition.CenterParent;
+        BackColor = Theme.Surface;
+        ClientSize = new Size(460, 248);
+
+        var root = Theme.Layout(1, 4);
+        root.Padding = new Padding(22, 18, 22, 16);
+        Theme.Columns(root, -100);
+        Theme.Rows(root, 72, 64, -100, 46);
+        root.Controls.Add(new WorkspaceBanner(heading, Words.Get("Ürünleri aynı stok grubu altında toplayın.")), 0, 0);
+
+        var nameBox = EditDialog.Editor(existing?.Name ?? "", 60);
+        nameBox.Name = "CategoryNameInput";
+        var field = Theme.Layout(1, 2);
+        Theme.Rows(field, 22, -100);
+        field.Controls.Add(Theme.Label(Words.Get("Kategori adı"), 9.5f, true), 0, 0);
+        nameBox.Dock = DockStyle.Top;
+        field.Controls.Add(nameBox, 0, 1);
+        root.Controls.Add(field, 0, 1);
+
+        var err = Theme.Label("", 9f, true, Theme.Red);
+        err.Dock = DockStyle.Fill;
+        err.AutoSize = false;
+        root.Controls.Add(err, 0, 2);
+
+        var requestId = Guid.NewGuid();
+        var btns = Theme.Flow(reverse: true);
+        var save = new StoreCommand(Words.Get("Kaydet"), 120, "check", "primary");
+        var cancel = new StoreCommand(Words.Get("Vazgeç"), 96) { DialogResult = DialogResult.Cancel };
+        btns.Controls.Add(save);
+        btns.Controls.Add(cancel);
+        root.Controls.Add(btns, 0, 3);
+        AcceptButton = save;
+        CancelButton = cancel;
+        Controls.Add(root);
+
+        save.Click += async (_, _) =>
+        {
+            save.Enabled = false;
+            err.Text = "";
+            try
+            {
+                await categories.SaveAsync(new SaveCategoryCommand(existing?.Id, nameBox.Text.Trim(), requestId));
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+            catch (RuleException ex) { err.Text = ex.Message; }
+            catch (Exception ex) { Diagnostics.Write("category-save", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            finally { if (!IsDisposed) save.Enabled = true; }
+        };
     }
 }

@@ -49,7 +49,7 @@ internal static class UiCopy
     public static string PageCustomers => Pick("العملاء والديون", "Müşteriler", "Customers");
     public static string PagePurchases => Pick("المشتريات والموردون", "Satın Alma", "Purchases");
     public static string PageAdvisor => Pick("المساعد الذكي", "Akıllı Asistan", "AI Advisor");
-    public static string PageReports => Pick("تقارير المخزون", "Stok raporları", "Stock reports");
+    public static string PageReports => Pick("التقارير والتصدير", "Raporlar", "Reports & Export");
     public static string PageFinance => Pick("الأرباح والمصاريف", "Kâr ve giderler", "Profit & expenses");
     public static string PageSettings => Pick("إعدادات المتجر", "Mağaza ayarları", "Store settings");
 
@@ -61,6 +61,54 @@ internal static class UiCopy
         PurchaseOrderStatus.Received => Pick("مكتمل الاستلام", "Teslim alındı", "Received"),
         PurchaseOrderStatus.Cancelled => Pick("ملغى", "İptal edildi", "Cancelled"),
         _ => status.ToString()
+    };
+
+    public static string ChartRangeLabel(ChartRange range) => range switch
+    {
+        ChartRange.Daily => Pick("يومي (7 أيام)", "Günlük (7 gün)", "Daily (7 days)"),
+        ChartRange.Weekly => Pick("أسبوعي (4 أسابيع)", "Haftalık (4 hafta)", "Weekly (4 weeks)"),
+        ChartRange.Monthly => Pick("شهري (6 أشهر)", "Aylık (6 ay)", "Monthly (6 months)"),
+        _ => range.ToString()
+    };
+
+    public static string ReportTypeLabel(ReportType type) => type switch
+    {
+        ReportType.SalesSummary => Pick("ملخص المبيعات", "Satış özeti", "Sales summary"),
+        ReportType.ProfitAndLoss => Pick("الأرباح والخسائر", "Kâr ve zarar", "Profit & loss"),
+        ReportType.InventoryValuation => Pick("تقييم المخزون", "Stok değerleme", "Inventory valuation"),
+        ReportType.StockCount => Pick("جرد الكميات", "Stok sayımı", "Stock count"),
+        ReportType.PartyBalances => Pick("أرصدة العملاء والموردين", "Cari bakiyeler", "Party balances"),
+        _ => type.ToString()
+    };
+
+    public static string MovementKindLabel(StockMovementKind kind) => kind switch
+    {
+        StockMovementKind.Opening => Pick("رصيد افتتاحي", "Açılış", "Opening"),
+        StockMovementKind.Receipt => Pick("استلام بضاعة", "Mal kabul", "Receipt"),
+        StockMovementKind.Sale => Pick("بيع", "Satış", "Sale"),
+        StockMovementKind.Return => Pick("مرتجع", "İade", "Return"),
+        StockMovementKind.Increase => Pick("زيادة جرد", "Sayım artışı", "Count increase"),
+        StockMovementKind.Decrease => Pick("نقص جرد", "Sayım azalışı", "Count decrease"),
+        _ => kind.ToString()
+    };
+
+    public static string PermissionLabel(string key) => key switch
+    {
+        nameof(PermissionSet.CanViewCostAndProfit) => Pick("عرض التكلفة والأرباح", "Maliyet ve kârı gör", "View cost & profit"),
+        nameof(PermissionSet.CanViewFinancialReports) => Pick("التقارير المالية", "Finansal raporlar", "Financial reports"),
+        nameof(PermissionSet.CanExportReports) => Pick("تصدير التقارير", "Rapor dışa aktar", "Export reports"),
+        nameof(PermissionSet.CanManageCatalogAndPrices) => Pick("إدارة الأصناف والأسعار", "Ürün ve fiyat yönetimi", "Manage catalog & prices"),
+        nameof(PermissionSet.CanManageInventory) => Pick("إدارة المخزون والجرد", "Stok ve sayım yönetimi", "Manage inventory"),
+        nameof(PermissionSet.CanSellPos) => Pick("البيع (نقطة البيع)", "Kasa / Satış", "POS sales"),
+        nameof(PermissionSet.CanApplyDiscounts) => Pick("تطبيق الخصومات", "İndirim uygula", "Apply discounts"),
+        nameof(PermissionSet.CanProcessReturns) => Pick("معالجة المرتجعات", "İade işlemleri", "Process returns"),
+        nameof(PermissionSet.CanManagePurchasesAndSuppliers) => Pick("المشتريات والموردون", "Satın alma ve tedarikçi", "Purchases & suppliers"),
+        nameof(PermissionSet.CanManagePayments) => Pick("إدارة الدفعات والتحصيل", "Ödeme yönetimi", "Manage payments"),
+        nameof(PermissionSet.CanManageExpenses) => Pick("إدارة المصاريف", "Gider yönetimi", "Manage expenses"),
+        nameof(PermissionSet.CanManageEmployees) => Pick("إدارة الموظفين والصلاحيات", "Personel ve yetki yönetimi", "Manage employees"),
+        nameof(PermissionSet.CanManageStoreSettings) => Pick("إعدادات المتجر", "Mağaza ayarları", "Store settings"),
+        nameof(PermissionSet.CanBackupAndRestore) => Pick("النسخ الاحتياطي والاستعادة", "Yedekleme ve geri yükleme", "Backup & restore"),
+        _ => key
     };
 
     public static string AdvisorQuestionLabel(string key) => key switch

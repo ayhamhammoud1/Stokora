@@ -1,4 +1,5 @@
 using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
 using Stokora.Core;
 using Stokora.Core.Contracts;
 using Stokora.Desktop.Design;
@@ -10,6 +11,29 @@ internal sealed partial class MainForm
 {
     private Control SettingsPage(int generation)
     {
+        var canStaff = Permissions.CanManageEmployees;
+        if (!canStaff) _settingsStaffTab = false;
+
+        var root = PageLayout(84, canStaff ? 46 : 0, -100);
+        root.Controls.Add(new WorkspaceBanner(PageTitle(Page.Settings), _isDemo
+            ? Pick("المتجر التجريبي", "Demo mağaza", "Demo store") : CurrentStore.StoreName), 0, 0);
+
+        if (canStaff)
+        {
+            var tabs = Theme.Flow();
+            tabs.Controls.Add(Button(Pick("إعدادات المتجر والنسخ الاحتياطي", "Mağaza ve yedekleme", "Store & Backup"), 238, "settings",
+                () => { _settingsStaffTab = false; Display(Page.Settings); }, _settingsStaffTab ? "secondary" : "primary"));
+            tabs.Controls.Add(Button(Pick("الموظفون وسجل النشاط", "Personel ve kayıtlar", "Staff & Audit"), 210, "users",
+                () => { _settingsStaffTab = true; Display(Page.Settings); }, _settingsStaffTab ? "primary" : "secondary"));
+            root.Controls.Add(tabs, 0, 1);
+        }
+
+        root.Controls.Add(_settingsStaffTab ? StaffAndAuditTab(generation) : StoreSettingsTab(generation), 0, 2);
+        return root;
+    }
+
+    private Control StoreSettingsTab(int generation)
+    {
         var canStore = Permissions.CanManageStoreSettings;
         var canBackup = Permissions.CanBackupAndRestore;
 
@@ -18,27 +42,19 @@ internal sealed partial class MainForm
             Dock = DockStyle.Fill,
             AutoScroll = true,
             BackColor = ThemeTokens.Canvas,
-            Padding = new Padding(27, 17, 26, 20)
+            Padding = new Padding(0, 6, 4, 16)
         };
 
         var stack = new TableLayoutPanel
         {
             ColumnCount = 1,
-            RowCount = 6,
+            RowCount = 5,
             Dock = DockStyle.Top,
             AutoSize = true,
             BackColor = ThemeTokens.Canvas,
             Margin = Padding.Empty
         };
         stack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-
-        stack.Controls.Add(new WorkspaceBanner(PageTitle(Page.Settings), _isDemo
-            ? Pick("المتجر التجريبي", "Demo mağaza", "Demo store") : CurrentStore.StoreName)
-        {
-            Dock = DockStyle.Top,
-            Height = 76,
-            Margin = new Padding(0, 0, 0, 14)
-        }, 0, 0);
 
         // CARD 1: Store Identity, Currency, Tax, Receipt Footer & Logo
         var identityCard = new Card { Dock = DockStyle.Top, Height = canStore ? 348 : 120, Padding = new Padding(22, 16, 22, 16), Margin = new Padding(0, 0, 0, 14) };
@@ -51,7 +67,7 @@ internal sealed partial class MainForm
         {
             idRoot.Controls.Add(Theme.Label(Pick("تعديل بيانات المتجر متاح لصاحب الصلاحية فقط.", "Mağaza ayarlarını yalnızca yetkili rol düzenleyebilir.", "Only authorized roles can edit store settings."), 9.5f, false, ThemeTokens.TextMuted), 0, 1);
             identityCard.Controls.Add(idRoot);
-            stack.Controls.Add(identityCard, 0, 1);
+            stack.Controls.Add(identityCard, 0, 0);
         }
         else
         {
@@ -121,7 +137,6 @@ internal sealed partial class MainForm
             fields.SetColumnSpan(footerWrap, 2);
             body.Controls.Add(fields, 0, 0);
 
-            // Logo Box
             var logoPanel = Theme.Layout(1, 3);
             Theme.Rows(logoPanel, 22, -100, 38);
             logoPanel.Margin = new Padding(0, 0, 0, 6);
@@ -165,7 +180,7 @@ internal sealed partial class MainForm
             saveRow.Controls.Add(saveSettingsBtn, 1, 0);
             idRoot.Controls.Add(saveRow, 0, 2);
             identityCard.Controls.Add(idRoot);
-            stack.Controls.Add(identityCard, 0, 1);
+            stack.Controls.Add(identityCard, 0, 0);
 
             string? logoRelativePath = CurrentStore.LogoRelativePath;
             Bitmap? logoBitmap = null;
@@ -294,7 +309,7 @@ internal sealed partial class MainForm
             manifestBox.Controls.Add(manifestLbl);
             bRoot.Controls.Add(manifestBox, 0, 2);
             backupCard.Controls.Add(bRoot);
-            stack.Controls.Add(backupCard, 0, 2);
+            stack.Controls.Add(backupCard, 0, 1);
 
             string FormatManifest(BackupManifestDto m, string prefix) =>
                 prefix + "\n" + Pick(
@@ -374,20 +389,191 @@ internal sealed partial class MainForm
             };
         }
 
-        // CARD 3: Language & Appearance (preserves ThemeWave!)
         stack.Controls.Add(SimpleSettingCard(
             Pick("اللغة والمظهر", "Dil ve görünüm", "Language and appearance"),
             Pick("تُحفظ اختياراتك على هذا الجهاز.", "Seçimleriniz bu bilgisayara kaydedilir.", "Your preferences are saved on this computer."),
-            Appearance.Picker(_folder, RefreshAppearance)), 0, 3);
+            Appearance.Picker(_folder, RefreshAppearance)), 0, 2);
 
-        // CARD 4: Current Account
         stack.Controls.Add(SimpleSettingCard(
             Pick("الحساب الحالي", "Geçerli hesap", "Current account"),
             (_isDemo ? Pick("جلسة تجريبية", "Demo oturumu", "Demo session") : Session.FullName) + "   •   " + RoleLabel(Session.Role),
-            Button(Words.Get(_isDemo ? "Giriş yap" : "Oturumu kapat"), 170, "logout", async () => await SignOutAndReturnAsync())), 0, 4);
+            Button(Words.Get(_isDemo ? "Giriş yap" : "Oturumu kapat"), 170, "logout", async () => await SignOutAndReturnAsync())), 0, 3);
 
         outer.Controls.Add(stack);
         return outer;
+    }
+
+    private Control StaffAndAuditTab(int generation)
+    {
+        var isDemo = Session.IsDemo;
+        var root = Theme.Layout(1, isDemo ? 3 : 2);
+        if (isDemo) Theme.Rows(root, 44, -52, -48);
+        else Theme.Rows(root, -52, -48);
+        Theme.Columns(root, -100);
+
+        if (isDemo)
+        {
+            var demoNotice = new Badge(
+                Pick("الوضع التجريبي: إنشاء أو تعديل حسابات الموظفين متاح داخل المتاجر الحقيقية فقط.",
+                     "Demo modu: Personel oluşturma ve düzenleme yalnızca gerçek mağazalarda kullanılabilir.",
+                     "Demo mode: creating or editing staff accounts is available in real stores only."),
+                Theme.Amber, Theme.AmberTint)
+            {
+                Name = "StaffDemoNotice",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(0, 0, 0, 10)
+            };
+            root.Controls.Add(demoNotice, 0, 0);
+        }
+
+        // Top Card: Employees & Permissions
+        var empCard = new Card { Margin = new Padding(0, 0, 0, 12) };
+        var empRows = Theme.Layout(1, 2);
+        Theme.Rows(empRows, 40, -100);
+
+        var empBtns = Theme.Layout(2, 1);
+        empBtns.Dock = DockStyle.None;
+        empBtns.Size = new Size(328, 34);
+        Theme.Columns(empBtns, 172, 156);
+        var newEmpBtn = Button(Pick("موظف جديد", "Yeni personel", "New employee"), 144, "plus", () => { }, "primary");
+        newEmpBtn.Name = "NewEmployeeButton";
+        newEmpBtn.Dock = DockStyle.Fill;
+        var editEmpBtn = Button(Pick("تعديل الصلاحيات", "Yetkileri düzenle", "Edit permissions"), 164, "edit", () => { }, "secondary");
+        editEmpBtn.Name = "EditEmployeeButton";
+        editEmpBtn.Dock = DockStyle.Fill;
+        editEmpBtn.Margin = new Padding(0, 0, 8, 0);
+        newEmpBtn.Enabled = !isDemo;
+        editEmpBtn.Enabled = false;
+        empBtns.Controls.Add(editEmpBtn, 0, 0);
+        empBtns.Controls.Add(newEmpBtn, 1, 0);
+        empRows.Controls.Add(SectionTitle(Pick("الموظفون والصلاحيات", "Personel ve yetkiler", "Staff & permissions"), empBtns), 0, 0);
+
+        var empGrid = Table(compact: false);
+        empGrid.Name = "EmployeesGrid";
+        Column(empGrid, "name", Pick("الاسم الكامل", "AD SOYAD", "FULL NAME"), 28, 120);
+        Column(empGrid, "username", Pick("اسم المستخدم", "KULLANICI", "USERNAME"), 24, 110);
+        Column(empGrid, "role", Pick("الدور", "ROL", "ROLE"), 24, 110);
+        Column(empGrid, "status", Pick("الحالة", "DURUM", "STATUS"), 24, 96);
+        empGrid.Tint("status", val => val == Pick("نشط", "Aktif", "Active")
+            ? (Theme.Teal, Theme.TealTint) : (Theme.Red, Theme.RedTint));
+        var empWrap = WithEmpty(empGrid, 0, Pick("لا يوجد موظفون.", "Personel bulunamadı.", "No staff found."));
+        empRows.Controls.Add(empWrap, 0, 1);
+        empCard.Controls.Add(empRows);
+        root.Controls.Add(empCard, 0, isDemo ? 1 : 0);
+
+        // Bottom Card: Audit Logs
+        var auditCard = new Card();
+        var auditRows = Theme.Layout(1, 3);
+        Theme.Rows(auditRows, 34, -100, 42);
+        auditRows.Controls.Add(SectionTitle(Pick("سجل النشاط والعمليات", "İşlem ve denetim kayıtları", "Audit logs")), 0, 0);
+
+        var auditGrid = Table(compact: true);
+        auditGrid.Name = "AuditLogsGrid";
+        Column(auditGrid, "time", Words.Get("TARİH"), 18, 110);
+        Column(auditGrid, "employee", Pick("الموظف", "PERSONEL", "EMPLOYEE"), 18, 100);
+        Column(auditGrid, "action", Pick("الإجراء", "İŞLEM", "ACTION"), 20, 106);
+        Column(auditGrid, "entity", Pick("القسم", "MODÜL", "ENTITY"), 16, 86);
+        Column(auditGrid, "summary", Pick("ملخص", "ÖZET", "SUMMARY"), 28, 120);
+        var auditWrap = WithEmpty(auditGrid, 0, Pick("لا توجد سجلات نشاط بعد.", "Henüz denetim kaydı yok.", "No audit records yet."));
+        auditRows.Controls.Add(auditWrap, 0, 1);
+
+        var auditPage = 1;
+        var auditTotal = 0;
+        const int auditPageSize = 30;
+        var auditPager = Theme.Layout(3, 1);
+        Theme.Columns(auditPager, 120, -100, 120);
+        StoreCommand auditPrev = null!;
+        StoreCommand auditNext = null!;
+        Label auditPageLbl = null!;
+        auditPrev = Button(Pick("السابق", "Önceki", "Previous"), 110, "", async () => { if (auditPage > 1) { auditPage--; await LoadAuditAsync(); } });
+        auditPrev.Name = "AuditPrevBtn";
+        auditNext = Button(Pick("التالي", "Sonraki", "Next"), 110, "", async () => { if (auditPage * auditPageSize < auditTotal) { auditPage++; await LoadAuditAsync(); } });
+        auditNext.Name = "AuditNextBtn";
+        auditPageLbl = Theme.Label("", 8.75f, true, ThemeTokens.TextMuted);
+        auditPageLbl.Dock = DockStyle.Fill;
+        auditPageLbl.AutoSize = false;
+        auditPageLbl.TextAlign = ContentAlignment.MiddleCenter;
+        auditPager.Controls.Add(auditPrev, 0, 0);
+        auditPager.Controls.Add(auditPageLbl, 1, 0);
+        auditPager.Controls.Add(auditNext, 2, 0);
+        auditRows.Controls.Add(auditPager, 0, 2);
+        auditCard.Controls.Add(auditRows);
+        root.Controls.Add(auditCard, 0, isDemo ? 2 : 1);
+
+        void SyncEmpButtons()
+        {
+            var sel = empGrid.Selected<EmployeeDto>();
+            editEmpBtn.Enabled = !isDemo && sel is not null && sel.Role != EmployeeRole.Owner && sel.Id != Session.EmployeeId;
+        }
+
+        async Task LoadEmployeesAsync()
+        {
+            try
+            {
+                var list = await _services.Employees.GetEmployeesAsync();
+                if (_screenGeneration != generation || IsDisposed || empGrid.IsDisposed) return;
+                empGrid.LoadRows(list, e => [
+                    e.FullName,
+                    e.Username,
+                    RoleLabel(e.Role),
+                    e.IsActive ? Pick("نشط", "Aktif", "Active") : Pick("معطّل", "Pasif", "Inactive")
+                ]);
+                UpdateEmpty(empWrap, empGrid);
+                SyncEmpButtons();
+            }
+            catch (Exception ex) { Diagnostics.Write("employees-load", ex); }
+        }
+
+        async Task LoadAuditAsync()
+        {
+            try
+            {
+                var res = await _services.Employees.GetAuditLogsAsync(auditPage, auditPageSize);
+                if (_screenGeneration != generation || IsDisposed || auditGrid.IsDisposed) return;
+                auditTotal = res.TotalCount;
+                auditGrid.LoadRows(res.Items, a => [
+                    a.OccurredAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm"),
+                    a.EmployeeName,
+                    a.Action,
+                    a.EntityName,
+                    a.Summary
+                ]);
+                UpdateEmpty(auditWrap, auditGrid);
+                var pages = Math.Max(1, (int)Math.Ceiling(auditTotal / (double)auditPageSize));
+                auditPageLbl.Text = Pick($"صفحة {auditPage} من {pages}", $"Sayfa {auditPage} / {pages}", $"Page {auditPage} of {pages}");
+                auditPrev.Enabled = auditPage > 1;
+                auditNext.Enabled = auditPage < pages;
+            }
+            catch (Exception ex) { Diagnostics.Write("audit-load", ex); }
+        }
+
+        empGrid.SelectionChanged += (_, _) => SyncEmpButtons();
+        newEmpBtn.Click += async (_, _) =>
+        {
+            if (isDemo) return;
+            using var dlg = new EmployeeDialog(_services.Employees, Session, null);
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            status.Text = Pick("تم إنشاء حساب الموظف بنجاح.", "Personel hesabı oluşturuldu.", "Employee account created.");
+            await LoadEmployeesAsync();
+            await LoadAuditAsync();
+        };
+        editEmpBtn.Click += async (_, _) =>
+        {
+            if (isDemo || empGrid.Selected<EmployeeDto>() is not { } sel) return;
+            using var dlg = new EmployeeDialog(_services.Employees, Session, sel);
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            status.Text = Pick("تم تحديث صلاحيات الموظف بنجاح.", "Personel yetkileri güncellendi.", "Employee permissions updated.");
+            await LoadEmployeesAsync();
+            await LoadAuditAsync();
+        };
+
+        BeginInvoke(new Action(async () =>
+        {
+            await LoadEmployeesAsync();
+            await LoadAuditAsync();
+        }));
+
+        return root;
     }
 
     private static Control SimpleSettingCard(string title, string note, Control control)
@@ -409,5 +595,204 @@ internal sealed partial class MainForm
         row.Controls.Add(control, 1, 0);
         card.Controls.Add(row);
         return card;
+    }
+}
+
+internal sealed class EmployeeDialog : XtraForm
+{
+    private sealed record RoleItem(EmployeeRole Role)
+    {
+        public override string ToString() => RoleLabel(Role);
+    }
+
+    public EmployeeDialog(IEmployeeService service, UserSessionDto caller, EmployeeDto? existing)
+    {
+        var isNew = existing is null;
+        var heading = isNew
+            ? Pick("إنشاء حساب موظف جديد", "Yeni personel hesabı", "Create employee account")
+            : Pick($"تعديل صلاحيات — {existing!.FullName}", $"Yetki düzenle — {existing!.FullName}", $"Edit permissions — {existing!.FullName}");
+        Text = heading + " | Stokora";
+        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        Font = Theme.Font();
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = MinimizeBox = ShowInTaskbar = false;
+        RightToLeft = Stokora.Desktop.Appearance.Direction;
+        RightToLeftLayout = Stokora.Desktop.Appearance.Arabic;
+        StartPosition = FormStartPosition.CenterParent;
+        BackColor = Theme.Surface;
+        ClientSize = new Size(640, isNew ? 640 : 538);
+
+        var root = Theme.Layout(1, isNew ? 7 : 5);
+        root.Padding = new Padding(22, 18, 22, 16);
+        Theme.Columns(root, -100);
+        if (isNew) Theme.Rows(root, 72, 62, 62, 58, -100, 34, 46);
+        else Theme.Rows(root, 72, 58, -100, 34, 46);
+        root.Controls.Add(new WorkspaceBanner(heading, Pick("حدد الدور والصلاحيات المسموح بها لهذا الموظف", "Personelin rolünü ve yetkilerini belirleyin", "Configure role and permitted actions for this employee")), 0, 0);
+
+        Control Field(string caption, Control input)
+        {
+            var g = Theme.Layout(1, 2);
+            Theme.Rows(g, 20, -100);
+            g.Controls.Add(Theme.Label(caption, 9f, true), 0, 0);
+            input.Dock = DockStyle.Top;
+            g.Controls.Add(input, 0, 1);
+            return g;
+        }
+
+        var fullNameBox = EditDialog.Editor(existing?.FullName ?? "", 100);
+        var usernameBox = EditDialog.Editor(existing?.Username ?? "", 60);
+        var passwordBox = EditDialog.Editor("", 120);
+        passwordBox.Properties.UseSystemPasswordChar = true;
+
+        var roleBox = new ComboBoxEdit { Height = 34 };
+        roleBox.Properties.AutoHeight = false;
+        roleBox.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+        roleBox.Properties.Appearance.BackColor = ThemeTokens.SurfaceSubtle;
+        roleBox.Properties.Appearance.ForeColor = Theme.Ink;
+        roleBox.Properties.Appearance.Options.UseBackColor = true;
+        roleBox.Properties.Appearance.Options.UseForeColor = true;
+        foreach (var r in new[] { EmployeeRole.Manager, EmployeeRole.Cashier, EmployeeRole.InventoryClerk })
+            roleBox.Properties.Items.Add(new RoleItem(r));
+        roleBox.SelectedIndex = existing?.Role switch
+        {
+            EmployeeRole.Manager => 0,
+            EmployeeRole.InventoryClerk => 2,
+            _ => 1
+        };
+
+        var activeCheck = new CheckEdit
+        {
+            Text = Pick("حساب نشط ومسموح له بالدخول", "Hesap aktif (giriş yapabilir)", "Active account (allowed to sign in)"),
+            Checked = existing?.IsActive ?? true,
+            Dock = DockStyle.Left,
+            Width = 300
+        };
+
+        var rowIdx = 1;
+        if (isNew)
+        {
+            var idRow = Theme.Layout(2, 1);
+            Theme.Columns(idRow, -55, -45);
+            idRow.Controls.Add(Field(Pick("الاسم الكامل", "Ad soyad", "Full name"), fullNameBox), 0, 0);
+            var userWrap = Field(Pick("اسم المستخدم", "Kullanıcı adı", "Username"), usernameBox);
+            userWrap.Margin = new Padding(12, 0, 0, 0);
+            idRow.Controls.Add(userWrap, 1, 0);
+            root.Controls.Add(idRow, 0, rowIdx++);
+            root.Controls.Add(Field(Pick("كلمة المرور", "Şifre", "Password"), passwordBox), 0, rowIdx++);
+        }
+
+        var roleRow = Theme.Layout(2, 1);
+        Theme.Columns(roleRow, -55, -45);
+        roleRow.Controls.Add(Field(Pick("الدور الوظيفي", "Rol", "Role"), roleBox), 0, 0);
+        if (!isNew)
+        {
+            var activeWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14, 18, 0, 0) };
+            activeWrap.Controls.Add(activeCheck);
+            roleRow.Controls.Add(activeWrap, 1, 0);
+        }
+        root.Controls.Add(roleRow, 0, rowIdx++);
+
+        // 14 Permission checkboxes in 2 crisp columns
+        var permCard = new Card { Padding = new Padding(14, 10, 14, 10) };
+        var permGrid = Theme.Layout(2, 7);
+        Theme.Columns(permGrid, -50, -50);
+        Theme.Rows(permGrid, -14, -14, -14, -14, -14, -14, -16);
+        var callerMask = RolePermissions.ToMask(caller.Permissions);
+        var isOwner = caller.Role == EmployeeRole.Owner;
+
+        var keys = new[]
+        {
+            nameof(PermissionSet.CanViewCostAndProfit),
+            nameof(PermissionSet.CanViewFinancialReports),
+            nameof(PermissionSet.CanExportReports),
+            nameof(PermissionSet.CanManageCatalogAndPrices),
+            nameof(PermissionSet.CanManageInventory),
+            nameof(PermissionSet.CanSellPos),
+            nameof(PermissionSet.CanApplyDiscounts),
+            nameof(PermissionSet.CanProcessReturns),
+            nameof(PermissionSet.CanManagePurchasesAndSuppliers),
+            nameof(PermissionSet.CanManagePayments),
+            nameof(PermissionSet.CanManageExpenses),
+            nameof(PermissionSet.CanManageEmployees),
+            nameof(PermissionSet.CanManageStoreSettings),
+            nameof(PermissionSet.CanBackupAndRestore)
+        };
+        var checks = new CheckEdit[keys.Length];
+        for (var i = 0; i < keys.Length; i++)
+        {
+            var canGrantBit = (callerMask & (1 << i)) != 0 && (isOwner || (i != 11 && i != 13));
+            var cb = new CheckEdit
+            {
+                Text = PermissionLabel(keys[i]),
+                Dock = DockStyle.Fill,
+                Enabled = canGrantBit,
+                Properties = { Appearance = { ForeColor = canGrantBit ? Theme.Ink : ThemeTokens.TextSoft } }
+            };
+            checks[i] = cb;
+            permGrid.Controls.Add(cb, i % 2, i / 2);
+        }
+
+        void ApplyMask(int mask)
+        {
+            for (var i = 0; i < checks.Length; i++)
+                checks[i].Checked = checks[i].Enabled && (mask & (1 << i)) != 0;
+        }
+        ApplyMask(existing is not null ? RolePermissions.ToMask(existing.Permissions) : RolePermissions.DefaultMask(((RoleItem)roleBox.SelectedItem!).Role));
+        roleBox.SelectedIndexChanged += (_, _) =>
+        {
+            if (roleBox.SelectedItem is RoleItem item)
+                ApplyMask(RolePermissions.DefaultMask(item.Role));
+        };
+
+        permCard.Controls.Add(permGrid);
+        root.Controls.Add(permCard, 0, rowIdx++);
+
+        var err = Theme.Label("", 9f, true, Theme.Red);
+        err.Dock = DockStyle.Fill;
+        err.AutoSize = false;
+        root.Controls.Add(err, 0, rowIdx++);
+
+        var requestId = Guid.NewGuid();
+        var btns = Theme.Flow(reverse: true);
+        var save = new StoreCommand(Words.Get("Kaydet"), 124, "check", "primary");
+        var cancel = new StoreCommand(Words.Get("Vazgeç"), 96) { DialogResult = DialogResult.Cancel };
+        btns.Controls.Add(save);
+        btns.Controls.Add(cancel);
+        root.Controls.Add(btns, 0, rowIdx);
+        AcceptButton = save;
+        CancelButton = cancel;
+        Controls.Add(root);
+
+        save.Click += async (_, _) =>
+        {
+            err.Text = "";
+            if (roleBox.SelectedItem is not RoleItem roleItem) return;
+            var mask = 0;
+            for (var i = 0; i < checks.Length; i++)
+                if (checks[i].Checked && checks[i].Enabled) mask |= 1 << i;
+            var perms = RolePermissions.Read(mask);
+            save.Enabled = false;
+            try
+            {
+                if (isNew)
+                {
+                    await service.CreateEmployeeAsync(new CreateEmployeeAccountCommand(
+                        usernameBox.Text.Trim(), passwordBox.Text, fullNameBox.Text.Trim(),
+                        roleItem.Role, perms, requestId));
+                }
+                else
+                {
+                    await service.UpdatePermissionsAsync(new UpdateEmployeePermissionsCommand(
+                        existing!.Id, roleItem.Role, perms, activeCheck.Checked, requestId));
+                }
+                DialogResult = DialogResult.OK;
+                Close();
+            }
+            catch (RuleException ex) { err.Text = ex.Message; }
+            catch (UnauthorizedAccessException) { err.Text = RestrictedSectionNotice; }
+            catch (Exception ex) { Diagnostics.Write("employee-save", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            finally { if (!IsDisposed) save.Enabled = true; }
+        };
     }
 }

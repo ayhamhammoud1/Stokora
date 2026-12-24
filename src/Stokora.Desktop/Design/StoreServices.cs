@@ -16,7 +16,12 @@ internal sealed record StoreServices(
     IReturnsService Returns,
     IPurchaseOrderDetailsService Purchases,
     IMerchantAdvisorService Advisor,
-    IStoreSettingsService Settings)
+    IStoreSettingsService Settings,
+    IDashboardService Dashboard,
+    ICategoryService Categories,
+    IInventoryMovementService Movements,
+    IReportService Reports,
+    IEmployeeService Employees)
 {
     public static StoreServices Create(AuthSessionService auth) => new(
         new ProductCatalogService(auth),
@@ -27,7 +32,12 @@ internal sealed record StoreServices(
         new ReturnsService(auth),
         new PurchaseOrderService(auth),
         new MerchantAdvisorService(auth),
-        new StoreSettingsService(auth));
+        new StoreSettingsService(auth),
+        new DashboardService(auth),
+        new CategoryService(auth),
+        new InventoryMovementService(auth),
+        new ReportService(auth),
+        new EmployeeService(auth));
 
     /// <summary>Loads an image file completely into memory so the file on disk is never locked.</summary>
     public static Bitmap? LoadBitmapNoLock(string? absolutePath)

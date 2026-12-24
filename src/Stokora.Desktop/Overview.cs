@@ -1,102 +1,316 @@
-using Stokora.Desktop.Design;
-using DevExpress.XtraCharts;
 using DevExpress.Utils;
+using DevExpress.XtraCharts;
+using DevExpress.XtraEditors;
+using DevExpress.XtraEditors.Controls;
 using Stokora.Core;
+using Stokora.Core.Contracts;
+using Stokora.Desktop.Design;
+using static Stokora.Desktop.Design.UiCopy;
 
 namespace Stokora.Desktop;
 
 internal sealed partial class MainForm
 {
-    private Control Overview()
+    private Control Overview(int generation)
     {
-        var active = _products.Where(product => !product.Archived).ToArray();
-        var low = active.Where(product => product.IsLow)
-            .OrderBy(product => product.Balance == 0 ? 0 : 1)
-            .ThenBy(product => product.Balance - product.LowLimit).ToArray();
+        var symbol = CurrentStore.CurrencySymbol;
         var today = _store.Today;
-        var todayEvents = _store.Movements(from: today, through: today).Count;
-        var canInventory = Permissions.CanManageInventory;
         var canSell = Permissions.CanSellPos;
         var canCatalog = Permissions.CanManageCatalogAndPrices;
+        var canPurchases = Permissions.CanManagePurchasesAndSuppliers && Permissions.CanViewCostAndProfit;
+        var canInventory = Permissions.CanManageInventory;
+        var canFinancial = Permissions.CanViewFinancialReports;
+        var canCost = Permissions.CanViewCostAndProfit;
+        var showSalesList = canFinancial || canSell;
 
         var shortcuts = new List<Control>();
-        if (canSell) shortcuts.Add(Button(UiCopy.Pick("نقطة البيع", "Hızlı Kasa", "Open POS"), 142, "pos", () => Display(Page.Pos), "hero"));
-        if (canInventory) shortcuts.Add(Button(UiCopy.Pick("استلام بضاعة","Mal kabul","Receive stock"), 146, "truck", () => NewMovement(preferred: MovementKind.Receipt), "glass"));
+        if (canSell) shortcuts.Add(Button(Pick("نقطة البيع", "Hızlı Kasa", "Open POS"), 142, "pos", () => Display(Page.Pos), "hero"));
+        if (canPurchases) shortcuts.Add(Button(Pick("المشتريات", "Satın alma", "Purchases"), 134, "truck", () => Display(Page.Purchases), "glass"));
+        else if (canInventory) shortcuts.Add(Button(Pick("استلام بضاعة", "Mal kabul", "Receive stock"), 146, "truck", () => NewMovement(preferred: MovementKind.Receipt), "glass"));
         if (canCatalog) shortcuts.Add(Button(Words.Get("Ürün ekle"), 136, "plus", NewProduct, "glass"));
-        shortcuts.Add(Button(UiCopy.Pick("مساعد الشراء", "Alım asistanı", "Buying assistant"), 162, "spark", () => { _askAssistant = true; Display(Page.Forecast); }, "glass"));
-        var root = PageLayout(153, 108, 13, -100);
-        var store = _isDemo ? UiCopy.Pick("المتجر التجريبي","Demo mağaza","Demo store") : CurrentStore.StoreName;
+        shortcuts.Add(Button(Pick("المساعد الذكي", "Akıllı Asistan", "AI Advisor"), 154, "spark", () => { _askAssistant = true; Display(Page.Forecast); }, "glass"));
+
+        var root = PageLayout(154, 0, 108, 12, -100);
+        var storeName = _isDemo ? Pick("المتجر التجريبي", "Demo mağaza", "Demo store") : CurrentStore.StoreName;
         root.Controls.Add(new WorkspaceBanner(Words.Get("Mağaza özeti"),
-            store + "   •   " + today.ToString(Appearance.Arabic ? "dddd، d MMMM yyyy" : "dddd, d MMMM yyyy", Locale),
+            storeName + "   •   " + today.ToString(Appearance.Arabic ? "dddd، d MMMM yyyy" : "dddd, d MMMM yyyy", Locale),
             true, [.. shortcuts]), 0, 0);
 
+        // Optional AI recommendation strip (visible when TopAiRecommendationText is non-empty)
+        var aiStrip = new Card { Padding = new Padding(14, 6, 14, 6), Margin = new Padding(0, 8, 0, 6), AccentBorder = true, Visible = false, Cursor = Cursors.Hand };
+        var aiRow = Theme.Layout(2, 1);
+        Theme.Columns(aiRow, -100, 158);
+        var aiTipLbl = Theme.Label("", 9.25f, true, ThemeTokens.Accent);
+        aiTipLbl.Name = "OverviewAiTip";
+        aiTipLbl.Dock = DockStyle.Fill;
+        aiTipLbl.AutoSize = false;
+        aiTipLbl.TextAlign = ContentAlignment.MiddleLeft;
+        aiTipLbl.Cursor = Cursors.Hand;
+        var aiGoBtn = Button(Pick("عرض المساعد", "Asistana git", "Open Advisor"), 148, "spark", () => { _askAssistant = true; Display(Page.Forecast); }, "link");
+        aiGoBtn.Dock = DockStyle.Fill;
+        aiGoBtn.Height = 28;
+        aiRow.Controls.Add(aiTipLbl, 0, 0);
+        aiRow.Controls.Add(aiGoBtn, 1, 0);
+        aiStrip.Controls.Add(aiRow);
+        aiTipLbl.Click += (_, _) => { _askAssistant = true; Display(Page.Forecast); };
+        root.Controls.Add(aiStrip, 0, 1);
+
+        // 4 KPI MetricCards host
         var metrics = Theme.Layout(7, 1);
         Theme.Columns(metrics, -25, 13, -25, 13, -25, 13, -25);
-        AddMetric(0, Words.Get("Aktif ürünler"), Qty(active.Length), Words.Format("{0} ürün kategorisi", _categories.Count),
-            "box", Theme.Primary, Theme.VioletTint, () => { _lowOnly = false; _categoriesTab = false; Display(Page.Products); });
-        AddMetric(2, Words.Get("Toplam stok"), Qty(active.Sum(item => item.Balance)), Words.Get("Aktif ürünlerdeki adet"),
-            "stack", Theme.Teal, Theme.TealTint, () => { _lowOnly = false; _categoriesTab = false; Display(Page.Products); });
-        AddMetric(4, Words.Get("Düşük stok"), Qty(low.Length), Words.Format("{0} ürün stokta yok", low.Count(item => item.Balance == 0)),
-            "alert", Theme.Amber, Theme.AmberTint, () => { _lowOnly = true; _categoriesTab = false; Display(Page.Products); });
-        AddMetric(6, Words.Get("Bugünkü hareket"), Qty(todayEvents), Words.Get("Giriş ve çıkış işlemi"),
-            "swap", Theme.Primary, Theme.VioletTint,
-            IsPageAllowed(Page.Movements, Permissions) ? () => Display(Page.Movements) : null);
-        root.Controls.Add(metrics, 0, 1);
+        root.Controls.Add(metrics, 0, 2);
 
+        // Middle & bottom split
         var middle = Theme.Layout(3, 3);
         Theme.Columns(middle, -62, 13, -38);
-        Theme.Rows(middle, -60, 13, -40);
-        middle.Controls.Add(ActivityCard(), 0, 0);
-        middle.Controls.Add(LowCard(low), 2, 0);
-        middle.Controls.Add(HealthCard(active.Length, low.Length, low.Count(p => p.Balance == 0)), 2, 2);
-        if (IsPageAllowed(Page.Movements, Permissions)) middle.Controls.Add(RecentCard(), 0, 2);
-        else middle.SetRowSpan(middle.GetControlFromPosition(0, 0)!, 3);
-        root.Controls.Add(middle, 0, 3);
-        // Keep controls readable on small laptop screens and when Windows uses enlarged fonts.
+        Theme.Rows(middle, -58, 13, -42);
+
+        // Main Revenue Chart Card
+        var chartCard = new Card();
+        var chartRows = Theme.Layout(1, 3);
+        Theme.Rows(chartRows, 38, 24, -100);
+        var rangePicker = new ComboBoxEdit { Name = "DashboardRangePicker", Width = 166, Height = 32 };
+        rangePicker.Properties.AutoHeight = false;
+        rangePicker.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
+        rangePicker.Properties.Appearance.BackColor = ThemeTokens.SurfaceSubtle;
+        rangePicker.Properties.Appearance.ForeColor = Theme.Ink;
+        rangePicker.Properties.Appearance.Options.UseBackColor = true;
+        rangePicker.Properties.Appearance.Options.UseForeColor = true;
+        foreach (var r in new[] { ChartRange.Daily, ChartRange.Weekly, ChartRange.Monthly })
+            rangePicker.Properties.Items.Add(new RangeChoice(r));
+        rangePicker.SelectedIndex = _dashboardRange switch { ChartRange.Weekly => 1, ChartRange.Monthly => 2, _ => 0 };
+        chartRows.Controls.Add(SectionTitle(showSalesList
+            ? Pick("المبيعات والأرباح", "Satış ve kâr", "Sales & profit")
+            : Words.Get("Stok akışı"), rangePicker), 0, 0);
+
+        var legend = Theme.Flow();
+        chartRows.Controls.Add(legend, 0, 1);
+        var chartHost = new Panel { Dock = DockStyle.Fill, BackColor = ThemeTokens.Surface };
+        var revenueChart = new StockChart { Name = "DashboardRevenueChart" };
+        var chartEmpty = Theme.Label(Pick("بيانات المبيعات غير متاحة لدورك الحالي.", "Satış grafiği mevcut rolünüz için kısıtlı.", "Sales chart is not available for your current role."), 9.75f, false, ThemeTokens.TextMuted);
+        chartEmpty.Dock = DockStyle.Fill;
+        chartEmpty.AutoSize = false;
+        chartEmpty.TextAlign = ContentAlignment.MiddleCenter;
+        chartEmpty.Visible = false;
+        chartHost.Controls.Add(chartEmpty);
+        chartHost.Controls.Add(revenueChart);
+        chartRows.Controls.Add(chartHost, 0, 2);
+        chartCard.Controls.Add(chartRows);
+        middle.Controls.Add(chartCard, 0, 0);
+
+        // Right Top: Best Sellers & Alerts
+        var highlightsCard = new Card { Padding = new Padding(16, 12, 16, 10) };
+        middle.Controls.Add(highlightsCard, 2, 0);
+
+        // Right Bottom: Health Doughnut
+        var healthHost = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = ThemeTokens.Canvas };
+        middle.Controls.Add(healthHost, 2, 2);
+
+        // Bottom Left: Recent Invoices (or Movements for InventoryClerk)
+        if (showSalesList)
+        {
+            var invCard = new Card { Padding = new Padding(16, 10, 16, 10) };
+            var invRows = Theme.Layout(1, 2);
+            Theme.Rows(invRows, 36, -100);
+            var viewAllInv = Button(Pick("عرض الكل", "Tümünü gör", "View all"), 126, "right",
+                () => { _posHistoryTab = true; Display(Page.Pos); }, "link");
+            viewAllInv.Visible = canSell;
+            invRows.Controls.Add(SectionTitle(Pick("آخر الفواتير", "Son faturalar", "Recent invoices"), canSell ? viewAllInv : null), 0, 0);
+            var invGrid = Table(compact: true);
+            invGrid.Name = "DashboardInvoicesGrid";
+            Column(invGrid, "number", Pick("رقم الفاتورة", "FATURA NO", "INVOICE #"), 24, 110);
+            Column(invGrid, "date", Words.Get("TARİH"), 18, 92);
+            Column(invGrid, "customer", Pick("العميل", "MÜŞTERİ", "CUSTOMER"), 20, 96);
+            Column(invGrid, "net", Pick("الصافي", "NET", "TOTAL"), 19, 86);
+            if (canCost) Column(invGrid, "profit", Pick("الربح", "KÂR", "PROFIT"), 19, 84);
+            var invWrap = WithEmpty(invGrid, 0, Pick("لا توجد فواتير مسجلة بعد.", "Henüz fatura kaydı yok.", "No invoices yet."));
+            invRows.Controls.Add(invWrap, 0, 1);
+            invCard.Controls.Add(invRows);
+            middle.Controls.Add(invCard, 0, 2);
+
+            void BindInvoices(DashboardSummaryDto s)
+            {
+                invGrid.LoadRows(s.RecentInvoices, r => canCost
+                    ? [r.InvoiceNumber, r.CreatedAt.ToString("dd.MM HH:mm"), r.CustomerName ?? Pick("نقدي", "Perakende", "Walk-in"),
+                       StoreServices.Money(r.NetTotal, symbol), r.GrossProfit.HasValue ? StoreServices.Money(r.GrossProfit.Value, symbol) : "—"]
+                    : [r.InvoiceNumber, r.CreatedAt.ToString("dd.MM HH:mm"), r.CustomerName ?? Pick("نقدي", "Perakende", "Walk-in"),
+                       StoreServices.Money(r.NetTotal, symbol)]);
+                UpdateEmpty(invWrap, invGrid);
+            }
+
+            rangePicker.SelectedIndexChanged += async (_, _) =>
+            {
+                if (rangePicker.SelectedItem is not RangeChoice rc) return;
+                _dashboardRange = rc.Range;
+                await LoadDashboardAsync(BindInvoices);
+            };
+            BeginInvoke(new Action(async () => await LoadDashboardAsync(BindInvoices)));
+        }
+        else
+        {
+            if (IsPageAllowed(Page.Movements, Permissions)) middle.Controls.Add(RecentCard(), 0, 2);
+            else middle.SetRowSpan(chartCard, 3);
+            rangePicker.SelectedIndexChanged += async (_, _) =>
+            {
+                if (rangePicker.SelectedItem is not RangeChoice rc) return;
+                _dashboardRange = rc.Range;
+                await LoadDashboardAsync(null);
+            };
+            BeginInvoke(new Action(async () => await LoadDashboardAsync(null)));
+        }
+
+        root.Controls.Add(middle, 0, 4);
+
         var viewport = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty };
-        root.MinimumSize = new Size(0, 736);
+        root.MinimumSize = new Size(0, 748);
         viewport.Controls.Add(root);
         return viewport;
 
-        void AddMetric(int column, string title, string value, string note, string icon, Color tone, Color tint, Action? onClick) =>
+        void AddMetric(int col, string title, string value, string note, string icon, Color tone, Color tint, Action? onClick) =>
             metrics.Controls.Add(new MetricCard(title, value, note, icon, tone, tint, onClick)
-            { Dock = DockStyle.Fill, Margin = Padding.Empty, AccessibleName = $"{title}, {value}. {note}" }, column, 0);
+            { Dock = DockStyle.Fill, Margin = Padding.Empty, AccessibleName = $"{title}, {value}. {note}" }, col, 0);
+
+        void RenderHighlights(IReadOnlyList<ProductHighlightDto> items)
+        {
+            ClearControls(highlightsCard);
+            var hRows = Theme.Layout(1, 5);
+            Theme.Rows(hRows, 36, -25, -25, -25, -25);
+            var view = Button(Pick("عرض الكل", "Tümünü gör", "View all"), 126, "right",
+                () => { _lowOnly = true; _categoriesTab = false; Display(Page.Products); }, "link");
+            view.Name = "ViewLow";
+            hRows.Controls.Add(SectionTitle(Pick("الأكثر مبيعاً والتنبيهات", "Çok satanlar ve uyarılar", "Top sellers & alerts"), view), 0, 0);
+            if (items.Count == 0)
+                hRows.Controls.Add(Theme.Label(Pick("لا توجد تنبيهات حالياً.", "Şu an uyarı yok.", "No alerts right now."), 9.5f, color: Theme.Muted), 0, 1);
+
+            for (var i = 0; i < Math.Min(4, items.Count); i++)
+            {
+                var item = items[i];
+                var line = Theme.Layout(3, 1);
+                Theme.Columns(line, -58, -42, 102);
+                var name = Theme.Label(item.Name, 9.75f, true);
+                name.AutoSize = false;
+                name.Dock = DockStyle.Fill;
+                name.TextAlign = ContentAlignment.MiddleLeft;
+                name.AutoEllipsis = true;
+                line.Controls.Add(name, 0, 0);
+                var sub = item.SoldUnits7d > 0
+                    ? Pick($"بيع {item.SoldUnits7d} (7 أيام)", $"7g: {item.SoldUnits7d} satış", $"7d: {item.SoldUnits7d} sold")
+                    : Words.Format("Alt sınır {0}", Qty(item.LowLimit));
+                var subLbl = Theme.Label(sub, 8.25f, color: Theme.Muted);
+                subLbl.Anchor = AnchorStyles.Left;
+                line.Controls.Add(subLbl, 1, 0);
+
+                var badgeText = item.Balance == 0 ? Words.Get("Tükendi") : Words.Format("{0} adet", Qty(item.Balance));
+                var (ink, tint) = item.Balance == 0 ? (Theme.Red, Theme.RedTint)
+                    : item.IsLow ? (Theme.Amber, Theme.AmberTint)
+                    : (Theme.Teal, Theme.TealTint);
+                var qtyBadge = new Badge(badgeText, ink, tint) { Width = 98, Height = 26, Anchor = AnchorStyles.None };
+                line.Controls.Add(qtyBadge, 2, 0);
+                foreach (Control child in line.Controls)
+                {
+                    child.Cursor = Cursors.Hand;
+                    _sidebarTips.SetToolTip(child, item.Name + " · " + PageAdvisor);
+                    child.Click += (_, _) => { _lastForecastProduct = item.ProductId; _askAssistant = true; Display(Page.Forecast); };
+                }
+                hRows.Controls.Add(line, 0, i + 1);
+            }
+            highlightsCard.Controls.Add(hRows);
+        }
+
+        async Task LoadDashboardAsync(Action<DashboardSummaryDto>? onInvoices)
+        {
+            try
+            {
+                var summary = await _services.Dashboard.GetSummaryAsync(_dashboardRange);
+                if (_screenGeneration != generation || IsDisposed || metrics.IsDisposed) return;
+
+                // AI tip strip
+                var hasTip = !string.IsNullOrWhiteSpace(summary.TopAiRecommendationText);
+                aiStrip.Visible = hasTip;
+                root.RowStyles[1] = new RowStyle(SizeType.Absolute, hasTip ? 48 : 0);
+                if (hasTip) aiTipLbl.Text = "✦  " + summary.TopAiRecommendationText;
+
+                // 4 role-aware KPI cards
+                ClearControls(metrics);
+                if (showSalesList)
+                    AddMetric(0, Pick("مبيعات اليوم", "Bugünkü satış", "Today's sales"), StoreServices.Money(summary.TodaySales, symbol),
+                        ChartRangeLabel(_dashboardRange), "pos", Theme.Primary, Theme.VioletTint, canSell ? () => Display(Page.Pos) : null);
+                else
+                    AddMetric(0, Words.Get("Aktif ürünler"), Qty(summary.ActiveProductCount),
+                        Words.Format("{0} ürün kategorisi", _categories.Count), "box", Theme.Primary, Theme.VioletTint, () => { _lowOnly = false; _categoriesTab = false; Display(Page.Products); });
+
+                if (summary.TodayNetProfit.HasValue)
+                    AddMetric(2, Pick("صافي ربح اليوم", "Bugünkü net kâr", "Today's net profit"), StoreServices.Money(summary.TodayNetProfit.Value, symbol),
+                        Pick($"مجمل: {StoreServices.Money(summary.TodayGrossProfit ?? 0m, symbol)}",
+                             $"Brüt: {StoreServices.Money(summary.TodayGrossProfit ?? 0m, symbol)}",
+                             $"Gross: {StoreServices.Money(summary.TodayGrossProfit ?? 0m, symbol)}"),
+                        "wallet", Theme.Teal, Theme.TealTint, CanViewFinancialReportsSection(Permissions) ? () => Display(Page.Finance) : null);
+                else
+                    AddMetric(2, Words.Get("Aktif ürünler"), Qty(summary.ActiveProductCount),
+                        Pick($"سلامة المخزون {summary.StoreHealthScore}%", $"Stok sağlığı %{summary.StoreHealthScore}", $"Health {summary.StoreHealthScore}%"),
+                        "box", Theme.Teal, Theme.TealTint, () => { _lowOnly = false; _categoriesTab = false; Display(Page.Products); });
+
+                if (summary.InventoryCostValue.HasValue)
+                    AddMetric(4, Pick("قيمة المخزون", "Stok değeri", "Inventory value"), StoreServices.Money(summary.InventoryCostValue.Value, symbol),
+                        Pick($"{summary.ActiveProductCount} صنف نشط", $"{summary.ActiveProductCount} aktif ürün", $"{summary.ActiveProductCount} active items"),
+                        "stack", ThemeTokens.Cyan, ThemeTokens.CyanSoft, () => Display(Page.Products));
+                else
+                    AddMetric(4, Pick("الأصناف الراكدة", "Durgun ürünler", "Dead stock"), Qty(summary.DeadStockCount),
+                        Pick("بدون بيع آخر 30 يوم", "30 gündür satış yok", "No sales in 30d"),
+                        "box", Theme.Amber, Theme.AmberTint, () => { _askAssistant = true; Display(Page.Forecast); });
+
+                AddMetric(6, Words.Get("Düşük stok"), Qty(summary.LowStockCount),
+                    Pick($"مؤشر الصحة: {summary.StoreHealthScore}%", $"Sağlık skoru: %{summary.StoreHealthScore}", $"Health score: {summary.StoreHealthScore}%"),
+                    "alert", summary.LowStockCount > 0 ? Theme.Amber : Theme.Teal,
+                    summary.LowStockCount > 0 ? Theme.AmberTint : Theme.TealTint,
+                    () => { _lowOnly = true; _categoriesTab = false; Display(Page.Products); });
+
+                // Revenue / Profit chart
+                ClearControls(legend);
+                if (summary.RevenueSeries.Count == 0)
+                {
+                    revenueChart.Visible = false;
+                    chartEmpty.Visible = true;
+                }
+                else
+                {
+                    chartEmpty.Visible = false;
+                    revenueChart.Visible = true;
+                    var labels = summary.RevenueSeries.Select(p => p.Label).ToArray();
+                    var series = new List<PlotSeries>
+                    {
+                        new(Pick("المبيعات", "Satış", "Sales"), Theme.Primary, summary.RevenueSeries.Select(p => (float?)p.Sales).ToArray())
+                    };
+                    legend.Controls.Add(Legend(Pick("المبيعات", "Satış", "Sales"), Theme.Primary));
+                    if (summary.RevenueSeries.Any(p => p.GrossProfit.HasValue))
+                    {
+                        series.Add(new PlotSeries(Pick("مجمل الربح", "Brüt kâr", "Gross profit"), ThemeTokens.Cyan, summary.RevenueSeries.Select(p => (float?)p.GrossProfit).ToArray()));
+                        legend.Controls.Add(Legend(Pick("مجمل الربح", "Brüt kâr", "Gross profit"), ThemeTokens.Cyan));
+                    }
+                    if (summary.RevenueSeries.Any(p => p.NetProfit.HasValue))
+                    {
+                        series.Add(new PlotSeries(Pick("صافي الربح", "Net kâr", "Net profit"), Theme.Teal, summary.RevenueSeries.Select(p => (float?)p.NetProfit).ToArray()));
+                        legend.Controls.Add(Legend(Pick("صافي الربح", "Net kâr", "Net profit"), Theme.Teal));
+                    }
+                    revenueChart.Set(labels, [.. series], bars: true);
+                }
+
+                RenderHighlights(summary.BestSellersAndAlerts);
+                ClearControls(healthHost);
+                var emptyCount = _products.Count(p => !p.Archived && p.Balance == 0);
+                healthHost.Controls.Add(HealthCard(summary.ActiveProductCount, summary.LowStockCount, emptyCount, summary.StoreHealthScore));
+                onInvoices?.Invoke(summary);
+            }
+            catch (Exception ex)
+            {
+                Diagnostics.Write("dashboard-load", ex);
+            }
+        }
     }
 
-    private Control ActivityCard()
+    private sealed record RangeChoice(ChartRange Range)
     {
-        var card = new Card();
-        var rows = Theme.Layout(1, 3);
-        Theme.Rows(rows, 38, 25, -100);
-        var duration = EditDialog.Choices(new[] { Words.Get("Son 7 gün"), Words.Get("Son 14 gün"), Words.Get("Son 30 gün") });
-        duration.Width = 141;
-        duration.AccessibleName = Words.Get("Grafik tarih aralığı");
-        duration.SelectedIndex = _activityDays switch { 14 => 1, 30 => 2, _ => 0 };
-        rows.Controls.Add(SectionTitle(Words.Get("Stok akışı"), duration), 0, 0);
-        var legend = Theme.Flow();
-        legend.Controls.Add(Legend(Words.Get("Stok girişi"), Theme.Primary));
-        legend.Controls.Add(Legend(Words.Get("Stok çıkışı"), Color.FromArgb(37, 167, 151)));
-        rows.Controls.Add(legend, 0, 1);
-        var chart = new StockChart();
-        rows.Controls.Add(chart, 0, 2);
-        void LoadData()
-        {
-            var data = _store.Activity(_activityDays);
-            chart.Set(data.Select(item => item.Day.ToString(Appearance.Arabic ? "dd/MM" : "dd MMM", Locale)).ToArray(),
-            [
-                new PlotSeries(Words.Get("Stok girişi"), Theme.Primary, data.Select(item => (float?)item.Inbound).ToArray()),
-                new PlotSeries(Words.Get("Stok çıkışı"), Color.FromArgb(37, 167, 151), data.Select(item => (float?)item.Outbound).ToArray())
-            ], bars: true);
-        }
-        duration.SelectedIndexChanged += (_, _) =>
-        {
-            if (duration.SelectedIndex < 0) return;
-            _activityDays = new[] { 7, 14, 30 }[duration.SelectedIndex];
-            Run(LoadData);
-        };
-        LoadData();
-        card.Controls.Add(rows);
-        return card;
+        public override string ToString() => ChartRangeLabel(Range);
     }
 
     private Control RecentCard()
@@ -104,8 +318,8 @@ internal sealed partial class MainForm
         var card = new Card { Padding = new Padding(16, 10, 16, 10) };
         var rows = Theme.Layout(1, 2);
         Theme.Rows(rows, 36, -100);
-        rows.Controls.Add(SectionTitle(UiCopy.Pick("آخر الحركات", "Son hareketler", "Recent movements"),
-            Button(UiCopy.Pick("عرض الكل","Tümünü gör","View all"), 136, "right", () =>
+        rows.Controls.Add(SectionTitle(Pick("آخر الحركات", "Son hareketler", "Recent movements"),
+            Button(Pick("عرض الكل", "Tümünü gör", "View all"), 136, "right", () =>
                 { _movementProduct = null; Display(Page.Movements); }, "link")), 0, 0);
         var grid = MovementGrid(compact: true);
         grid.View.OptionsView.ShowColumnHeaders = false;
@@ -126,10 +340,12 @@ internal sealed partial class MainForm
         return card;
     }
 
-    private static Control HealthCard(int total, int low, int empty)
+    private static Control HealthCard(int total, int low, int empty, int? score = null)
     {
         var card = new Card { Padding = new Padding(16, 12, 16, 9) };
-        var title = UiCopy.Pick("حالة المخزون", "Stok durumu", "Stock health");
+        var title = score.HasValue
+            ? Pick($"حالة المخزون ({score}%)", $"Stok durumu (%{score})", $"Stock health ({score}%)")
+            : Pick("حالة المخزون", "Stok durumu", "Stock health");
         var rows = Theme.Layout(1, 2);
         Theme.Rows(rows, 32, -100);
         rows.Controls.Add(SectionTitle(title), 0, 0);
@@ -145,8 +361,10 @@ internal sealed partial class MainForm
         var view = (DoughnutSeriesView)series.View;
         view.HoleRadiusPercent = 70;
         view.Border.Visibility = DefaultBoolean.False;
-        var states = new[] { (Words.Get("Yeterli"), total - low, Theme.Teal),
-            (Words.Get("Düşük stok"), low - empty, Color.FromArgb(242, 159, 51)),
+        var sufficient = Math.Max(0, total - low);
+        var lowNonZero = Math.Max(0, low - empty);
+        var states = new[] { (Words.Get("Yeterli"), sufficient, Theme.Teal),
+            (Words.Get("Düşük stok"), lowNonZero, Color.FromArgb(242, 159, 51)),
             (Words.Get("Tükendi"), empty, Theme.Red) };
         for (int i = 0; i < states.Length; i++)
         {
@@ -173,48 +391,6 @@ internal sealed partial class MainForm
         else body.Controls.Add(chart, 0, 0);
         body.Controls.Add(legend, 1, 0);
         rows.Controls.Add(body, 0, 1);
-        card.Controls.Add(rows);
-        return card;
-    }
-
-    private Control LowCard(IReadOnlyList<ProductView> low)
-    {
-        var card = new Card { Padding = new Padding(16, 12, 16, 9) };
-        var rows = Theme.Layout(1, 5);
-        Theme.Rows(rows, 38, -25, -25, -25, -25);
-        var view = Button(UiCopy.Pick("عرض الكل", "Tümünü gör", "View all"), 134, "right",
-            () => { _lowOnly = true; _categoriesTab = false; Display(Page.Products); }, "link");
-        view.Name = "ViewLow";
-        rows.Controls.Add(SectionTitle(Words.Get("Uyarılar"), view), 0, 0);
-        if (low.Count == 0)
-            rows.Controls.Add(Theme.Label(Words.Get("Alt sınırda ürün yok."), 10, color: Theme.Muted), 0, 1);
-        for (var index = 0; index < Math.Min(4, low.Count); index++)
-        {
-            var item = low[index];
-            var line = Theme.Layout(3, 1);
-            Theme.Columns(line, -60, -40, 105);
-            var name = Theme.Label(item.Name, 10, true);
-            name.AutoSize = false;
-            name.Dock = DockStyle.Fill;
-            name.TextAlign = ContentAlignment.MiddleLeft;
-            name.AutoEllipsis = true;
-            line.Controls.Add(name, 0, 0);
-            var limit = Theme.Label(Words.Format("Alt sınır {0}", Qty(item.LowLimit)), 8.5f, color: Theme.Muted);
-            limit.Anchor = AnchorStyles.Left;
-            line.Controls.Add(limit, 1, 0);
-            var empty = item.Balance == 0;
-            var quantity = new Badge(empty ? Words.Get("Tükendi") : Words.Format("{0} adet", Qty(item.Balance)),
-                empty ? Theme.Red : Theme.Amber, empty ? Theme.RedTint : Theme.AmberTint)
-            { Width = 105, Height = 26, Anchor = AnchorStyles.None };
-            line.Controls.Add(quantity, 2, 0);
-            foreach (Control child in line.Controls)
-            {
-                child.Cursor = Cursors.Hand;
-                _sidebarTips.SetToolTip(child, item.Name + " · " + UiCopy.Pick("توقّع الطلب", "Talep tahmini", "Forecast demand"));
-                child.Click += (_, _) => { _lastForecastProduct = item.Id; _askAssistant = true; Display(Page.Forecast); };
-            }
-            rows.Controls.Add(line, 0, index + 1);
-        }
         card.Controls.Add(rows);
         return card;
     }

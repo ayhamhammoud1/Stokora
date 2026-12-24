@@ -32,7 +32,8 @@ internal sealed partial class MainForm : Form
     private bool _catalogCardsView = true;
     private bool _posHistoryTab;
     private bool _purchasesOrdersTab = true;
-    private int _activityDays = 7;
+    private bool _settingsStaffTab;
+    private ChartRange _dashboardRange = ChartRange.Daily;
     private IReadOnlyList<ProductView> _products = [];
     private IReadOnlyList<CategoryView> _categories = [];
     private UserControl? _currentScreen;
@@ -464,6 +465,9 @@ internal sealed partial class MainForm : Form
         _movementProduct = null;
         _categoriesTab = false;
         _posHistoryTab = false;
+        _purchasesOrdersTab = true;
+        _settingsStaffTab = false;
+        _dashboardRange = ChartRange.Daily;
         _lastForecastProduct = null;
         _focusBarcodeAction = null;
         _posCart.Clear();
@@ -552,15 +556,15 @@ internal sealed partial class MainForm : Form
             _categories = _store.Categories().Select(item => _isDemo ? item with { Name = SampleName(item.Name) } : item).ToArray();
             nextScreen.Controls.Add(page switch
             {
-                Page.Overview => Overview(),
+                Page.Overview => Overview(generation),
                 Page.Products => Catalog(generation),
                 Page.Pos => PosPage(generation),
                 Page.Returns => ReturnsPage(generation),
                 Page.Customers => CustomersPage(generation),
-                Page.Movements => Movements(),
+                Page.Movements => Movements(generation),
                 Page.Forecast => Forecast(generation),
                 Page.Purchases => PurchasesPage(generation),
-                Page.Reports => ReportsPage(),
+                Page.Reports => ReportsPage(generation),
                 Page.Finance => FinancePage(generation),
                 Page.Settings => SettingsPage(generation),
                 _ => throw new ArgumentOutOfRangeException(nameof(page))
@@ -665,7 +669,7 @@ internal sealed partial class MainForm : Form
         {
             if (_categories.Count == 0)
             {
-                using var category = EditDialog.Category(_store, null);
+                using var category = new CategoryDialog(_services.Categories, null);
                 if (category.ShowDialog(this) != DialogResult.OK) return;
                 _categories = _store.Categories().Select(item => _isDemo ? item with { Name = SampleName(item.Name) } : item).ToArray();
             }
