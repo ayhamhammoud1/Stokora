@@ -138,7 +138,11 @@ public sealed class PosCheckoutService(AuthSessionService auth) : IPosCheckoutSe
                        Returned = db.SalesReturns.Where(r => r.OriginalInvoiceId == i.Id).Sum(r => r.RefundTotal)
                    };
         if (query.Search?.Trim() is { Length: > 0 } term)
-            rows = rows.Where(x => x.Invoice.InvoiceNumber.Contains(term) || (x.Customer != null && x.Customer.Contains(term)));
+        {
+            var number = term.ToUpperInvariant();
+            rows = rows.Where(x => x.Invoice.InvoiceNumber.Contains(number) ||
+                (x.Customer != null && (x.Customer.Contains(term) || x.Customer.ToUpper().Contains(number))));
+        }
         if (query.UnpaidOnly) rows = rows.Where(x => x.Invoice.NetTotal > x.Paid + x.Returned);
         var count = rows.Count();
         var items = rows.OrderByDescending(x => x.Invoice.CreatedAt).ThenByDescending(x => x.Invoice.Id)

@@ -44,7 +44,8 @@ public sealed class ProductCatalogService : IProductCatalogService
         if (query.PageSize is < 1 or > 250 || query.PageNumber < 1 || (long)(query.PageNumber - 1) * query.PageSize > int.MaxValue)
             throw new ArgumentOutOfRangeException(nameof(query));
         var products = db.Products.AsNoTracking().AsQueryable();
-        if (!query.IncludeArchived) products = products.Where(p => !p.Archived);
+        if (query.ArchivedOnly) products = products.Where(p => p.Archived);
+        else if (!query.IncludeArchived) products = products.Where(p => !p.Archived);
         if (query.CategoryId is int category) products = products.Where(p => p.CategoryId == category);
         if (exact != null) products = products.Where(p => p.Sku == exact || p.Barcode == exact);
         if (query.Search?.Trim() is { Length: > 0 } search)

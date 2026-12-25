@@ -61,7 +61,8 @@ public sealed record ProductQuery(
     string SortBy = "Name",
     bool Descending = false,
     int PageNumber = 1,
-    int PageSize = 24);
+    int PageSize = 24,
+    bool ArchivedOnly = false);
 
 public sealed record InvoiceQuery(
     string? Search = null,
