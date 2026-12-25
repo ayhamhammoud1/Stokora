@@ -72,7 +72,8 @@ internal sealed partial class MainForm
         // Orders grid
         var ordersGrid = Table(compact: false);
         ordersGrid.Name = "PurchaseOrdersGrid";
-        Column(ordersGrid, "number", Pick("رقم الأمر", "SİPARİŞ NO", "ORDER #"), 15, 108);
+        Column(ordersGrid, "number", Pick("رقم الأمر", "SİPARİŞ NO", "ORDER #"), 20, 170);
+        ordersGrid.View.Columns["number"].AppearanceCell.Font = Theme.Font(9);
         Column(ordersGrid, "supplier", Pick("المورد", "TEDARİKÇİ", "SUPPLIER"), 18, 120);
         Column(ordersGrid, "status", Pick("الحالة", "DURUM", "STATUS"), 14, 104);
         Column(ordersGrid, "total", Pick("الإجمالي", "TOPLAM", "TOTAL"), 13, 88);
@@ -87,7 +88,8 @@ internal sealed partial class MainForm
             return (Theme.Primary, Theme.VioletTint);
         });
         var ordersWrap = WithEmpty(ordersGrid, 0, Pick("لا توجد أوامر شراء بعد.", "Henüz satın alma siparişi yok.", "No purchase orders yet."));
-        outer.Controls.Add(ordersWrap, 0, 1);
+        var pages = new PageNavigator("Order", ordersWrap);
+        outer.Controls.Add(pages.View, 0, 1);
 
         // Selected Order Lines grid (via IPurchaseOrderDetailsService.GetOrderLinesAsync)
         var detailsWrap = Theme.Layout(1, 2);
@@ -126,7 +128,7 @@ internal sealed partial class MainForm
             try
             {
                 var lines = await _services.Purchases.GetOrderLinesAsync(order.Id);
-                if (_screenGeneration != generation || IsDisposed || linesGrid.IsDisposed) return;
+                if (_screenGeneration != generation || IsDisposed || linesGrid.IsDisposed || ordersGrid.Selected<PurchaseOrderDto>()?.Id != order.Id) return;
                 linesGrid.LoadRows(lines, l => [
                     SampleName(l.Name),
                     l.Sku,
@@ -140,13 +142,13 @@ internal sealed partial class MainForm
             catch (Exception ex) { Diagnostics.Write("po-lines", ex); }
         }
 
-        async Task LoadOrdersAsync()
+        async Task LoadOrdersAsync(int page = 1)
         {
             var supId = (supplierFilter.SelectedItem as SupplierChoice)?.Supplier?.Id;
             try
             {
-                var result = await _services.Purchases.GetOrdersAsync(supId, 1, 100);
-                if (_screenGeneration != generation || IsDisposed || ordersGrid.IsDisposed) return;
+                var result = await pages.ReadAsync(page, n => _services.Purchases.GetOrdersAsync(supId, n, 30));
+                if (result == null || _screenGeneration != generation || IsDisposed || ordersGrid.IsDisposed) return;
                 ordersGrid.LoadRows(result.Items, o => [
                     o.OrderNumber,
                     o.SupplierName,
@@ -169,9 +171,9 @@ internal sealed partial class MainForm
         {
             try
             {
-                var list = await _services.Purchases.GetSuppliersAsync(null, 1, 100);
+                var list = await PageNavigator.AllAsync(n => _services.Purchases.GetSuppliersAsync(null, n, 250));
                 if (_screenGeneration != generation || IsDisposed || supplierFilter.IsDisposed) return;
-                cachedSuppliers = list.Items;
+                cachedSuppliers = list;
                 suppressFilter = true;
                 supplierFilter.Properties.Items.Clear();
                 supplierFilter.Properties.Items.Add(new SupplierChoice(null, Pick("كل الموردين", "Tüm tedarikçiler", "All suppliers")));
@@ -183,6 +185,7 @@ internal sealed partial class MainForm
             catch (Exception ex) { Diagnostics.Write("po-suppliers-filter", ex); }
         }
 
+        pages.Navigate = LoadOrdersAsync;
         supplierFilter.SelectedIndexChanged += async (_, _) =>
         {
             if (suppressFilter) return;
@@ -213,7 +216,7 @@ internal sealed partial class MainForm
             using var dlg = new ReceiveOrderDialog(_services, sel, symbol);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
             status.Text = Pick("تم تسجيل الاستلام وتحديث المخزون ومتوسط التكلفة.", "Mal kabul kaydedildi, stok ve maliyet güncellendi.", "Stock received; inventory and weighted cost updated.");
-            await LoadOrdersAsync();
+            await LoadOrdersAsync(pages.Current);
         };
         payPoBtn.Click += async (_, _) =>
         {
@@ -222,7 +225,7 @@ internal sealed partial class MainForm
             using var dlg = new SupplierPaymentDialog(_services.Parties, sel.SupplierId, sel.SupplierName, sel.DerivedRemainingDebt, symbol, "PurchaseOrder", sel.Id);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
             status.Text = Pick("تم تسجيل دفعة المورد وتحديث المديونية.", "Tedarikçi ödemesi kaydedildi.", "Supplier payment recorded.");
-            await LoadOrdersAsync();
+            await LoadOrdersAsync(pages.Current);
         };
 
         BeginInvoke(new Action(async () =>
@@ -260,7 +263,8 @@ internal sealed partial class MainForm
         Column(supGrid, "lead", Pick("التوريد (يوم)", "TERMİN", "LEAD (D)"), 14, 62, number: true);
         Column(supGrid, "debt", Pick("المديونية", "BORÇ", "PAYABLE"), 26, 88);
         var supWrap = WithEmpty(supGrid, 0, Pick("لا يوجد موردون بعد.", "Henüz tedarikçi yok.", "No suppliers yet."));
-        leftRows.Controls.Add(supWrap, 0, 1);
+        var pages = new PageNavigator("Supplier", supWrap);
+        leftRows.Controls.Add(pages.View, 0, 1);
 
         var foot = Theme.Flow();
         var newSupBtn = Button(Pick("مورد جديد", "Yeni tedarikçi", "New supplier"), 128, "plus", () => { }, "primary");
@@ -309,7 +313,8 @@ internal sealed partial class MainForm
             try
             {
                 var entries = await _services.Parties.GetLedgerAsync(PartyType.Supplier, supplier.Id);
-                if (_screenGeneration != generation || IsDisposed || ledgerGrid.IsDisposed) return;
+                if (_screenGeneration != generation || IsDisposed || ledgerGrid.IsDisposed ||
+                    supGrid.Selected<SupplierSummaryDto>()?.Id != supplier.Id) return;
                 ledgerGrid.LoadRows(entries, e => [
                     e.Date.ToString("dd.MM.yyyy HH:mm"),
                     e.DocumentNumber,
@@ -323,12 +328,12 @@ internal sealed partial class MainForm
             catch (Exception ex) { Diagnostics.Write("supplier-ledger", ex); }
         }
 
-        async Task LoadSuppliersAsync()
+        async Task LoadSuppliersAsync(int page = 1, bool typing = false)
         {
             try
             {
-                var res = await _services.Purchases.GetSuppliersAsync(search.Text.Trim(), 1, 100);
-                if (_screenGeneration != generation || IsDisposed || supGrid.IsDisposed) return;
+                var res = await pages.ReadAsync(page, n => _services.Purchases.GetSuppliersAsync(search.Text.Trim(), n, 30), typing);
+                if (res == null || _screenGeneration != generation || IsDisposed || supGrid.IsDisposed) return;
                 supGrid.LoadRows(res.Items, s => [
                     s.Name,
                     s.Phone ?? "—",
@@ -344,7 +349,8 @@ internal sealed partial class MainForm
             catch (Exception ex) { Diagnostics.Write("supplier-list", ex); }
         }
 
-        search.EditValueChanged += async (_, _) => await LoadSuppliersAsync();
+        pages.Navigate = n => LoadSuppliersAsync(n);
+        search.EditValueChanged += async (_, _) => await LoadSuppliersAsync(1, true);
         supGrid.SelectionChanged += async (_, _) =>
         {
             var sel = supGrid.Selected<SupplierSummaryDto>();
@@ -364,7 +370,7 @@ internal sealed partial class MainForm
             if (sel is null) return;
             using var dlg = new SupplierDialog(_services.Purchases, sel);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
-            await LoadSuppliersAsync();
+            await LoadSuppliersAsync(pages.Current);
         };
         paySupBtn.Click += async (_, _) =>
         {
@@ -372,7 +378,7 @@ internal sealed partial class MainForm
             if (sel is null || sel.DerivedPayableBalance <= 0) return;
             using var dlg = new SupplierPaymentDialog(_services.Parties, sel.Id, sel.Name, sel.DerivedPayableBalance, symbol);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
-            await LoadSuppliersAsync();
+            await LoadSuppliersAsync(pages.Current);
         };
 
         BeginInvoke(new Action(async () =>
@@ -654,10 +660,10 @@ internal sealed class CreatePurchaseOrderDialog : XtraForm
         {
             try
             {
-                var prods = await services.Catalog.QueryAsync(new ProductQuery(IncludeArchived: false, PageSize: 200));
+                var prods = await PageNavigator.AllAsync(n => services.Catalog.QueryAsync(new ProductQuery(PageNumber: n, PageSize: 250)));
                 if (IsDisposed) return;
                 prodBox.Properties.Items.Clear();
-                foreach (var p in prods.Items) prodBox.Properties.Items.Add(new ProductChoice(p));
+                foreach (var p in prods) prodBox.Properties.Items.Add(new ProductChoice(p));
                 if (prodBox.Properties.Items.Count > 0) prodBox.SelectedIndex = 0;
             }
             catch (Exception ex) { Diagnostics.Write("po-load-products", ex); }

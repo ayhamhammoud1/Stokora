@@ -1,8 +1,9 @@
+using Stokora.Core.Contracts;
 using System.Drawing.Drawing2D;
 
 namespace Stokora.Desktop.Design;
 
-// Cards and checkout share the same square photo frame. The view owns the bitmap.
+// Cards and checkout share the same square photo frame. Each frame owns its bitmap.
 internal sealed class ProductPhoto : PictureBox
 {
     public ProductPhoto()
@@ -10,6 +11,44 @@ internal sealed class ProductPhoto : PictureBox
         Dock = DockStyle.Fill;
         Margin = Padding.Empty;
         BackColor = ThemeTokens.Surface;
+    }
+
+    private CancellationTokenSource? loading;
+
+    internal async Task LoadThumbnailAsync(IStoreImageService images, string path)
+    {
+        loading?.Cancel();
+        using var request = loading = new CancellationTokenSource();
+        try
+        {
+            var absolute = await images.ResolveAbsolutePathAsync(path, request.Token);
+            if (absolute == null || request.IsCancellationRequested) return;
+            // Decode off the UI thread. Dispose the result if the page changed during decoding.
+            var bitmap = await Task.Run(() => StoreServices.LoadBitmapNoLock(absolute), request.Token);
+            if (request.IsCancellationRequested || IsDisposed)
+            {
+                bitmap?.Dispose();
+                return;
+            }
+            var previous = Image;
+            Image = bitmap;
+            previous?.Dispose();
+        }
+        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
+        catch (Exception ex) { Diagnostics.Write("product-thumbnail", ex); }
+        finally { if (ReferenceEquals(loading, request)) loading = null; }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing && !IsDisposed)
+        {
+            loading?.Cancel();
+            var old = Image;
+            Image = null;
+            old?.Dispose();
+        }
+        base.Dispose(disposing);
     }
 
     protected override void OnPaint(PaintEventArgs e)

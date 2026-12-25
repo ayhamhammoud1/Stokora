@@ -125,10 +125,8 @@ internal sealed partial class MainForm
         rows.Controls.Add(filters, 0, 0);
 
         // Dual view container (Cards Flow vs DevExpress StoreGrid)
-        var loadedThumbs = new List<Bitmap>();
-        var currentCards = Array.Empty<ProductCardDto>();
+        ProductQuery? activeQuery = null;
         ProductCardDto? selectedCard = null;
-        var loadSeq = 0;
 
         var cardsHost = new FlowLayoutPanel
         {
@@ -168,7 +166,8 @@ internal sealed partial class MainForm
         var contentHost = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
         contentHost.Controls.Add(cardsHost);
         contentHost.Controls.Add(tableWrap);
-        rows.Controls.Add(contentHost, 0, 1);
+        var pages = new PageNavigator("Catalog", contentHost);
+        rows.Controls.Add(pages.View, 0, 1);
 
         var actions = Theme.Flow();
         actions.Padding = new Padding(0, 8, 0, 0);
@@ -185,7 +184,7 @@ internal sealed partial class MainForm
                 var orig = _isDemo ? _store.Products().Single(r => r.Id == item.Id).Name : item.Name;
                 using var dlg = new ProductDialog(_services, _categories, item, canViewCost, symbol, orig);
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
-                await ReloadAsync();
+                await ReloadAsync(pages.Current);
                 status.Text = Words.Get("Ürün güncellendi.");
             }
             catch (Exception ex) { Diagnostics.Write("edit-product", ex); }
@@ -215,13 +214,13 @@ internal sealed partial class MainForm
                     await _services.Catalog.ArchiveAsync(item.Id, archived: false);
                     stock.SelectedIndex = 0;
                     _lowOnly = false;
-                    await ReloadAsync();
+                    await ReloadAsync(pages.Current);
                     status.Text = Words.Get("Ürün yeniden etkinleştirildi.");
                     return;
                 }
                 if (!Confirm(this, Words.Get("Ürünü arşivle"), Words.Format("{0} arşivlensin mi? Hareket geçmişi korunur.", item.Name))) return;
                 await _services.Catalog.ArchiveAsync(item.Id, archived: true);
-                await ReloadAsync();
+                await ReloadAsync(pages.Current);
                 status.Text = Words.Get("Ürün arşivlendi.");
             }
             catch (RuleException ex) { MessageBox.Show(this, ex.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information); }
@@ -236,11 +235,26 @@ internal sealed partial class MainForm
         if (canManageCatalog) actions.Controls.Add(archiveBtn);
         if (Permissions.CanExportReports)
         {
-            var reportBtn = Button(Pick("تقرير المخزون", "Stok raporu", "Stock report"), 138, "file", () => Run(() =>
+            var reportBtn = Button(Pick("تقرير المخزون", "Stok raporu", "Stock report"), 138, "file", async () =>
             {
-                var ids = currentCards.Select(c => c.Id).ToHashSet();
-                ShowStockReport(_products.Where(p => ids.Contains(p.Id)).ToArray());
-            }));
+                if (activeQuery is not { } filter) return;
+                try
+                {
+                    var catalog = _services.Catalog;
+                    var matches = await PageNavigator.AllAsync(n => catalog.QueryAsync(filter with { PageNumber = n, PageSize = 250 }));
+                    if (_screenGeneration != generation || IsDisposed) return;
+                    var inventory = _store.Products().ToDictionary(x => x.Id);
+                    Run(() => ShowStockReport(matches.Where(p => inventory.ContainsKey(p.Id)).Select(p =>
+                        inventory[p.Id] with { Name = SampleName(p.Name), Category = SampleName(p.CategoryName), Balance = p.Balance }).ToArray()));
+                }
+                catch (Exception ex)
+                {
+                    Diagnostics.Write("catalog-report", ex);
+                    if (_screenGeneration == generation && !IsDisposed)
+                        MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora",
+                            MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            });
             reportBtn.Name = "InventoryReport";
             actions.Controls.Add(reportBtn);
         }
@@ -263,15 +277,8 @@ internal sealed partial class MainForm
             : p.IsDeadStock ? Pick("راكد", "Durgun", "Dead stock")
             : Words.Get("Yeterli");
 
-        void DisposeThumbs()
+        async Task ReloadAsync(int page = 1, bool typing = false)
         {
-            foreach (var bmp in loadedThumbs) bmp.Dispose();
-            loadedThumbs.Clear();
-        }
-
-        async Task ReloadAsync()
-        {
-            var seq = ++loadSeq;
             var catId = (category.SelectedItem as CategoryView)?.Id;
             var (sortBy, desc) = sort.SelectedIndex switch
             {
@@ -288,23 +295,22 @@ internal sealed partial class MainForm
                 IncludeArchived: stock.SelectedIndex is 3 or 4,
                 SortBy: sortBy,
                 Descending: desc,
-                PageNumber: 1,
-                PageSize: 120);
+                PageNumber: page, PageSize: 24, ArchivedOnly: stock.SelectedIndex == 3);
 
             try
             {
-                var result = await _services.Catalog.QueryAsync(productQuery);
-                if (seq != loadSeq || _screenGeneration != generation || IsDisposed || cardsHost.IsDisposed) return;
+                var result = await pages.ReadAsync(page, n => _services.Catalog.QueryAsync(productQuery with { PageNumber = n }), typing);
+                if (result == null || _screenGeneration != generation || IsDisposed || cardsHost.IsDisposed) return;
 
-                var list = result.Items.Where(p => stock.SelectedIndex != 3 || p.Archived)
+                var list = result.Items
                     .Select(p => _isDemo ? p with { Name = SampleName(p.Name), CategoryName = SampleName(p.CategoryName) } : p)
                     .ToArray();
-                currentCards = list;
-                count.Text = Words.Format("{0:N0} ürün", list.Length);
+                activeQuery = productQuery;
+                count.Text = Words.Format("{0:N0} ürün", result.TotalCount);
 
                 if (_catalogCardsView)
                 {
-                    await RenderCardsAsync(list, seq);
+                    RenderCards(list);
                 }
                 else
                 {
@@ -327,10 +333,10 @@ internal sealed partial class MainForm
             }
         }
 
-        async Task RenderCardsAsync(ProductCardDto[] list, int seq)
+        void RenderCards(ProductCardDto[] list)
         {
             cardsHost.SuspendLayout();
-            DisposeThumbs();
+            cardsHost.AutoScrollPosition = Point.Empty;
             ClearControls(cardsHost);
             selectedCard = list.FirstOrDefault();
 
@@ -395,6 +401,7 @@ internal sealed partial class MainForm
                 {
                     var addPos = Button(Pick("أضف للسلة", "Sepete ekle", "Add to cart"), 120, "plus", () =>
                     {
+                        _posHistoryTab = false;
                         AddItemToPosCart(p.Id, 1);
                         Display(Page.Pos);
                     }, "primary");
@@ -432,33 +439,17 @@ internal sealed partial class MainForm
 
                 if (p.ThumbnailRelativePath is { Length: > 0 } thumb)
                 {
-                    _ = LoadCardImageAsync(pic, thumb, seq);
+                    _ = pic.LoadThumbnailAsync(_services.Images, thumb);
                 }
             }
 
             cardsHost.ResumeLayout(true);
-            await Task.CompletedTask;
         }
 
-        async Task LoadCardImageAsync(PictureBox pic, string relativePath, int seq)
-        {
-            try
-            {
-                var abs = await _services.Images.ResolveAbsolutePathAsync(relativePath);
-                if (seq != loadSeq || _screenGeneration != generation || IsDisposed || pic.IsDisposed || abs is null) return;
-                var bmp = StoreServices.LoadBitmapNoLock(abs);
-                if (bmp is null) return;
-                loadedThumbs.Add(bmp);
-                pic.Image = bmp;
-                pic.Invalidate();
-            }
-            catch (Exception ex) { Diagnostics.Write("card-thumb", ex); }
-        }
-
-        cardsHost.Disposed += (_, _) => DisposeThumbs();
         grid.RowActivated += (_, _) => { if (canManageCatalog) EditSelected(); };
         grid.SelectionChanged += (_, _) => SyncButtons();
-        query.TextChanged += async (_, _) => await ReloadAsync();
+        pages.Navigate = n => ReloadAsync(n);
+        query.TextChanged += async (_, _) => await ReloadAsync(1, true);
         category.SelectedIndexChanged += async (_, _) => await ReloadAsync();
         stock.SelectedIndexChanged += async (_, _) => { _lowOnly = stock.SelectedIndex == 1; await ReloadAsync(); };
         sort.SelectedIndexChanged += async (_, _) => await ReloadAsync();

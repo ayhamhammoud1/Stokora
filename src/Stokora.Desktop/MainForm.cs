@@ -473,6 +473,8 @@ internal sealed partial class MainForm : Form
         _focusBarcodeAction = null;
         _posCart.Clear();
         _posPayments.Clear();
+        _posCustomerId = null;
+        _posDiscount = 0;
         _posRequestId = Guid.NewGuid();
         _returnRequestId = Guid.NewGuid();
         _storeSettings = null;
@@ -570,9 +572,11 @@ internal sealed partial class MainForm : Form
         };
         try
         {
-            _products = _store.Products().Select(item => _isDemo
-                ? item with { Name = SampleName(item.Name), Category = SampleName(item.Category) } : item).ToArray();
-            _categories = _store.Categories().Select(item => _isDemo ? item with { Name = SampleName(item.Name) } : item).ToArray();
+            if (page is Page.Overview or Page.Products or Page.Movements or Page.Forecast)
+                _products = _store.Products().Select(item => _isDemo
+                    ? item with { Name = SampleName(item.Name), Category = SampleName(item.Category) } : item).ToArray();
+            if (page is Page.Overview or Page.Products or Page.Pos)
+                _categories = _store.Categories().Select(item => _isDemo ? item with { Name = SampleName(item.Name) } : item).ToArray();
             nextScreen.Controls.Add(page switch
             {
                 Page.Overview => Overview(generation),

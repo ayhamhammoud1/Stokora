@@ -154,7 +154,7 @@ internal sealed partial class MainForm
                     bars: true);
 
                 expGrid.LoadRows(pnl.Expenses, e => [
-                    e.Day.ToString("dd.MM.yyyy"), SampleName(e.Title), SampleName(e.Category),
+                    e.Day.ToDateTime(TimeOnly.MinValue), SampleName(e.Title), SampleName(e.Category),
                     StoreServices.Money(e.Amount, symbol), e.Note ?? "—"
                 ]);
                 UpdateEmpty(expWrap, expGrid);

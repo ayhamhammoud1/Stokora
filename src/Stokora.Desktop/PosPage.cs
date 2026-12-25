@@ -64,7 +64,6 @@ internal sealed partial class MainForm
         var previewSeq = 0;
         CheckoutPreviewDto? latestPreview = null;
         var productCache = new Dictionary<int, ProductCardDto>();
-        var thumbs = new List<Bitmap>();
         var busy = false;
 
         var split = Theme.Layout(3, 1);
@@ -76,9 +75,10 @@ internal sealed partial class MainForm
         Theme.Rows(leftLayout, 42, 42, -100);
 
         FlowLayoutPanel cartList = null!;
-        SpinEdit payAmount = null!;
+        SpinEdit payAmount = null!, discSpin = null!;
+        LookUpEdit custLookup = null!;
         Label totalsText = null!;
-        StoreCommand completeBtn = null!;
+        StoreCommand completeBtn = null!, addPayBtn = null!, fullCashBtn = null!, fullCardBtn = null!;
 
         var scanRow = Theme.Layout(2, 1);
         Theme.Columns(scanRow, -100, 112);
@@ -115,7 +115,8 @@ internal sealed partial class MainForm
             BackColor = Theme.Surface,
             Padding = new Padding(2)
         };
-        leftLayout.Controls.Add(catalogFlow, 0, 2);
+        var catalogPages = new PageNavigator("Checkout", catalogFlow);
+        leftLayout.Controls.Add(catalogPages.View, 0, 2);
         leftCard.Controls.Add(leftLayout);
         split.Controls.Add(leftCard, 0, 0);
 
@@ -124,12 +125,23 @@ internal sealed partial class MainForm
         var rightLayout = Theme.Layout(1, 7);
         Theme.Rows(rightLayout, 32, -100, 42, 42, 74, 128, 44);
 
-        var clearCart = Button(Pick("تفريغ السلة", "Temizle", "Clear"), 110, "", () =>
+        // Also reset the fields shown to the cashier, not just the cart backing state.
+        void ClearSale()
         {
             _posCart.Clear();
             _posPayments.Clear();
+            _posCustomerId = null;
             _posDiscount = 0;
             _posRequestId = Guid.NewGuid();
+            latestPreview = null;
+            custLookup.EditValue = null;
+            discSpin.Value = 0;
+            payAmount.Value = 0.01m;
+        }
+
+        var clearCart = Button(Pick("تفريغ السلة", "Temizle", "Clear"), 110, "", () =>
+        {
+            ClearSale();
             RenderCart();
             _ = RefreshPreviewAsync();
         }, "link");
@@ -150,7 +162,7 @@ internal sealed partial class MainForm
         var custRow = Theme.Layout(3, 1);
         Theme.Columns(custRow, 70, -100, 96);
         custRow.Controls.Add(Theme.Label(Pick("العميل:", "Müşteri:", "Customer:"), 9f, true, ThemeTokens.TextMuted), 0, 0);
-        var custLookup = new LookUpEdit { Height = 32, Dock = DockStyle.Top };
+        custLookup = new LookUpEdit { Height = 32, Dock = DockStyle.Top };
         custLookup.Properties.AutoHeight = false;
         custLookup.Properties.Appearance.BackColor = ThemeTokens.SurfaceSubtle;
         custLookup.Properties.Appearance.ForeColor = Theme.Ink;
@@ -179,7 +191,7 @@ internal sealed partial class MainForm
         var discRow = Theme.Layout(2, 1);
         Theme.Columns(discRow, -46, -54);
         discRow.Controls.Add(Theme.Label(Pick($"الخصم ({symbol}):", $"İndirim ({symbol}):", $"Discount ({symbol}):"), 9f, true, ThemeTokens.TextMuted), 0, 0);
-        var discSpin = new SpinEdit { Height = 32, Dock = DockStyle.Top, Enabled = canDiscount, Value = _posDiscount };
+        discSpin = new SpinEdit { Height = 32, Dock = DockStyle.Top, Enabled = canDiscount, Value = _posDiscount };
         discSpin.Properties.AutoHeight = false;
         discSpin.Properties.IsFloatValue = true;
         discSpin.Properties.MinValue = 0;
@@ -209,10 +221,16 @@ internal sealed partial class MainForm
         payAmount.Properties.Appearance.ForeColor = Theme.Ink;
         payAmount.Properties.Appearance.Options.UseBackColor = true;
         payAmount.Properties.Appearance.Options.UseForeColor = true;
-        var addPayBtn = Button(Pick("+ دفعة", "+ Ekle", "+ Pay"), 84, "", async () =>
+        addPayBtn = Button(Pick("+ دفعة", "+ Ekle", "+ Pay"), 84, "", async () =>
         {
             var amount = decimal.Round(payAmount.Value, 2, MidpointRounding.AwayFromZero);
-            if (amount <= 0) return;
+            if (latestPreview == null || amount <= 0) return;
+            if (amount > latestPreview.RemainingCreditBalance)
+            {
+                MessageBox.Show(this, Pick("الدفعة أكبر من المبلغ المتبقي.", "Ödeme kalan tutarı aşıyor.", "Payment exceeds the remaining balance."),
+                    PagePos, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
             var method = Enum.GetValues<PaymentMethod>()[methodCombo.SelectedIndex];
             _posPayments.Add(new PaymentLineCommand(method, amount));
             await RefreshPreviewAsync();
@@ -224,14 +242,14 @@ internal sealed partial class MainForm
         payBox.Controls.Add(payInputRow, 0, 0);
 
         var payQuickRow = Theme.Flow();
-        var fullCashBtn = Button(Pick("نقدي كامل", "Tam nakit", "Full cash"), 102, "", async () =>
+        fullCashBtn = Button(Pick("نقدي كامل", "Tam nakit", "Full cash"), 102, "", async () =>
         {
             if (latestPreview is null) return;
             _posPayments.Clear();
             if (latestPreview.NetTotal > 0) _posPayments.Add(new PaymentLineCommand(PaymentMethod.Cash, latestPreview.NetTotal));
             await RefreshPreviewAsync();
         });
-        var fullCardBtn = Button(Pick("بطاقة كاملة", "Tam kart", "Full card"), 102, "", async () =>
+        fullCardBtn = Button(Pick("بطاقة كاملة", "Tam kart", "Full card"), 102, "", async () =>
         {
             if (latestPreview is null) return;
             _posPayments.Clear();
@@ -258,24 +276,37 @@ internal sealed partial class MainForm
 
         completeBtn = Button(Pick("إتمام البيع وطباعة الفاتورة", "Satışı tamamla ve yazdır", "Complete sale & print"), 260, "check", async () =>
         {
-            if (busy || _posCart.Count == 0) return;
+            if (busy || _posCart.Count == 0 || latestPreview == null) return;
             busy = true;
+            split.Enabled = false;
             completeBtn.Enabled = false;
             try
             {
                 var cmd = BuildCheckoutCommand();
                 var receipt = await _services.Pos.CompleteSaleAsync(cmd);
-                _posCart.Clear();
-                _posPayments.Clear();
-                _posDiscount = 0;
-                discSpin.Value = 0;
-                _posRequestId = Guid.NewGuid();
-                latestPreview = null;
+                if (cmd.RequestId != _posRequestId) return;
+                if (IsDisposed || split.IsDisposed)
+                {
+                    _posCart.Clear();
+                    _posPayments.Clear();
+                    _posRequestId = Guid.NewGuid();
+                    _posDiscount = 0;
+                    _posCustomerId = null;
+                    return;
+                }
+                ClearSale();
                 status.Text = Pick($"تم إصدار الفاتورة {receipt.InvoiceNumber}", $"{receipt.InvoiceNumber} kaydedildi", $"Invoice {receipt.InvoiceNumber} completed");
-                await LoadCatalogAsync();
+                await LoadCatalogAsync(catalogPages.Current);
+                if (IsDisposed || split.IsDisposed) return;
                 RenderCart();
                 await RefreshPreviewAsync();
-                await PrintInvoiceAsync(receipt);
+                try { await PrintInvoiceAsync(receipt); }
+                catch (Exception printError)
+                {
+                    Diagnostics.Write("sale-print", printError);
+                    MessageBox.Show(this, Pick("تم حفظ البيع. أعد الطباعة من سجل الفواتير.", "Satış kaydedildi. Fatura geçmişinden tekrar yazdırın.",
+                        "Sale saved. Reprint from invoice history."), receipt.InvoiceNumber, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
             }
             catch (RuleException ex) { MessageBox.Show(this, ex.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information); }
             catch (UnauthorizedAccessException) { MessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
@@ -284,7 +315,15 @@ internal sealed partial class MainForm
                 Diagnostics.Write("pos-complete", ex);
                 MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            finally { busy = false; if (!completeBtn.IsDisposed) completeBtn.Enabled = latestPreview is not null && _posCart.Count > 0; }
+            finally
+            {
+                busy = false;
+                if (!split.IsDisposed)
+                {
+                    split.Enabled = true;
+                    if (_posCart.Count > 0) await RefreshPreviewAsync();
+                }
+            }
         }, "receive");
         completeBtn.Dock = DockStyle.Fill;
         completeBtn.Enabled = false;
@@ -315,7 +354,9 @@ internal sealed partial class MainForm
                 var row = new Panel { Width = rowW, Height = 44, BackColor = ThemeTokens.Surface, Margin = new Padding(0, 0, 0, 4), Padding = new Padding(8, 4, 8, 4) };
                 var rl = Theme.Layout(4, 1);
                 Theme.Columns(rl, -100, 30, 36, 30);
-                var nm = Theme.Label($"{p?.Name ?? ("#" + line.ProductId)}  ({StoreServices.Money(p?.SalePrice ?? 0m, symbol)})", 8.8f, true);
+                var quoted = latestPreview?.Lines.FirstOrDefault(l => l.ProductId == line.ProductId);
+                var title = p?.Name ?? (quoted == null ? "…" : SampleName(quoted.ProductName));
+                var nm = Theme.Label($"{title}  ({StoreServices.Money(p?.SalePrice ?? quoted?.UnitSalePrice ?? 0m, symbol)})", 8.8f, true);
                 nm.AutoSize = false; nm.Dock = DockStyle.Fill; nm.AutoEllipsis = true;
                 var minus = Button("−", 28, "", async () =>
                 {
@@ -323,6 +364,7 @@ internal sealed partial class MainForm
                     if (idx < 0) return;
                     if (_posCart[idx].Quantity <= 1) _posCart.RemoveAt(idx);
                     else _posCart[idx] = _posCart[idx] with { Quantity = _posCart[idx].Quantity - 1 };
+                    if (_posCart.Count == 0) ClearSale();
                     RenderCart();
                     await RefreshPreviewAsync();
                 });
@@ -350,7 +392,9 @@ internal sealed partial class MainForm
 
         async Task RefreshPreviewAsync()
         {
+            if (IsDisposed || split.IsDisposed || _screenGeneration != generation) return;
             var seq = ++previewSeq;
+            completeBtn.Enabled = addPayBtn.Enabled = fullCardBtn.Enabled = fullCashBtn.Enabled = false;
             if (_posCart.Count == 0)
             {
                 latestPreview = null;
@@ -364,6 +408,8 @@ internal sealed partial class MainForm
                 var quote = await _services.Pos.PreviewCheckoutAsync(BuildCheckoutCommand());
                 if (seq != previewSeq || _screenGeneration != generation || IsDisposed || totalsText.IsDisposed) return;
                 latestPreview = quote;
+                // A cart can contain items outside the visible page or restored after changing language.
+                if (quote.Lines.Any(l => !productCache.ContainsKey(l.ProductId))) RenderCart();
                 payAmount.Value = quote.RemainingCreditBalance > 0 ? quote.RemainingCreditBalance : quote.NetTotal;
                 var lines = new List<string>
                 {
@@ -381,6 +427,8 @@ internal sealed partial class MainForm
 
                 totalsText.ForeColor = missingCustomer ? Theme.Amber : Theme.Ink;
                 totalsText.Text = string.Join(Environment.NewLine, lines);
+                addPayBtn.Enabled = !busy && quote.RemainingCreditBalance > 0;
+                fullCashBtn.Enabled = fullCardBtn.Enabled = !busy;
                 completeBtn.Enabled = !busy && !missingCustomer;
             }
             catch (RuleException ex)
@@ -405,10 +453,11 @@ internal sealed partial class MainForm
         async Task ScanBarcodeAsync()
         {
             var code = barcodeBox.Text.Trim();
-            if (code.Length == 0) return;
+            if (code.Length == 0 || busy) return;
             try
             {
                 var found = await _services.Catalog.FindByBarcodeOrSkuAsync(code);
+                if (busy || _screenGeneration != generation || barcodeBox.IsDisposed) return;
                 if (found is null)
                 {
                     MessageBox.Show(this, Pick("لم يُعثر على صنف بهذا الباركود أو SKU.", "Bu barkod veya SKU bulunamadı.", "No product found for that barcode or SKU."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -433,34 +482,29 @@ internal sealed partial class MainForm
         {
             try
             {
-                var result = await _services.Parties.GetCustomersAsync(null, 1, 100);
+                var customers = await PageNavigator.AllAsync(n => _services.Parties.GetCustomersAsync(null, n, 250));
                 if (_screenGeneration != generation || IsDisposed || custLookup.IsDisposed) return;
-                custLookup.Properties.DataSource = result.Items.ToArray();
-                if (selectId.HasValue)
-                {
-                    _posCustomerId = selectId;
-                    custLookup.EditValue = selectId;
-                }
+                var retainedId = selectId ?? _posCustomerId;
+                custLookup.Properties.DataSource = customers;
+                custLookup.EditValue = retainedId;
             }
             catch (Exception ex) { Diagnostics.Write("pos-customers", ex); }
         }
 
-        async Task LoadCatalogAsync()
+        async Task LoadCatalogAsync(int page = 1, bool typing = false)
         {
             try
             {
                 var catId = (catPicker.SelectedItem as CategoryView)?.Id;
-                var result = await _services.Catalog.QueryAsync(new ProductQuery(
+                var result = await catalogPages.ReadAsync(page, n => _services.Catalog.QueryAsync(new ProductQuery(
                     Search: string.IsNullOrWhiteSpace(searchBox.Text) ? null : searchBox.Text.Trim(),
                     CategoryId: catId is > 0 ? catId : null,
                     IncludeArchived: false,
-                    PageNumber: 1,
-                    PageSize: 100));
-                if (_screenGeneration != generation || IsDisposed || catalogFlow.IsDisposed) return;
+                    PageNumber: n, PageSize: 24)), typing);
+                if (result == null || _screenGeneration != generation || IsDisposed || catalogFlow.IsDisposed) return;
 
                 catalogFlow.SuspendLayout();
-                foreach (var b in thumbs) b.Dispose();
-                thumbs.Clear();
+                catalogFlow.AutoScrollPosition = Point.Empty;
                 ClearControls(catalogFlow);
 
                 foreach (var raw in result.Items)
@@ -502,7 +546,7 @@ internal sealed partial class MainForm
 
                     if (p.ThumbnailRelativePath is { Length: > 0 } thumb)
                     {
-                        _ = LoadTileThumbAsync(pic, thumb);
+                        _ = pic.LoadThumbnailAsync(_services.Images, thumb);
                     }
                 }
                 catalogFlow.ResumeLayout(true);
@@ -510,24 +554,9 @@ internal sealed partial class MainForm
             catch (Exception ex) { Diagnostics.Write("pos-catalog", ex); }
         }
 
-        async Task LoadTileThumbAsync(PictureBox pic, string rel)
-        {
-            try
-            {
-                var abs = await _services.Images.ResolveAbsolutePathAsync(rel);
-                if (_screenGeneration != generation || IsDisposed || pic.IsDisposed || abs is null) return;
-                var bmp = StoreServices.LoadBitmapNoLock(abs);
-                if (bmp is null) return;
-                thumbs.Add(bmp);
-                pic.Image = bmp;
-                pic.Invalidate();
-            }
-            catch { }
-        }
-
-        catalogFlow.Disposed += (_, _) => { foreach (var b in thumbs) b.Dispose(); thumbs.Clear(); };
         barcodeBox.KeyDown += async (_, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await ScanBarcodeAsync(); } };
-        searchBox.TextChanged += async (_, _) => await LoadCatalogAsync();
+        catalogPages.Navigate = n => LoadCatalogAsync(n);
+        searchBox.TextChanged += async (_, _) => await LoadCatalogAsync(1, true);
         catPicker.SelectedIndexChanged += async (_, _) => await LoadCatalogAsync();
         custLookup.EditValueChanged += async (_, _) => { _posCustomerId = custLookup.EditValue as int?; await RefreshPreviewAsync(); };
         discSpin.EditValueChanged += async (_, _) => { _posDiscount = discSpin.Value; await RefreshPreviewAsync(); };
@@ -536,7 +565,9 @@ internal sealed partial class MainForm
         {
             if (_screenGeneration != generation || IsDisposed) return;
             await LoadCustomersAsync();
+            if (split.IsDisposed || _screenGeneration != generation) return;
             await LoadCatalogAsync();
+            if (split.IsDisposed || _screenGeneration != generation) return;
             RenderCart();
             await RefreshPreviewAsync();
         }));
@@ -554,9 +585,11 @@ internal sealed partial class MainForm
         var filters = Theme.Layout(3, 1);
         Theme.Columns(filters, -100, 190, 120);
         var search = new DevExpress.XtraEditors.SearchControl { Height = 34, Dock = DockStyle.Top, Margin = new Padding(0, 2, 8, 0) };
+        search.Name = "InvoiceSearch";
         search.Properties.AutoHeight = false;
         search.Properties.NullValuePrompt = Pick("رقم الفاتورة أو اسم العميل...", "Fatura no veya müşteri ara...", "Invoice # or customer...");
         var mode = EditDialog.Choices(new[] { Pick("كل الفواتير", "Tüm faturalar", "All invoices"), Pick("الآجلة / غير المسددة", "Ödenmemiş / veresiye", "Unpaid / credit") });
+        mode.Name = "InvoiceMode";
         mode.Dock = DockStyle.Top;
         var countLbl = Theme.Label("", 9, true, Theme.Muted);
         countLbl.Anchor = AnchorStyles.Right;
@@ -566,15 +599,19 @@ internal sealed partial class MainForm
         rows.Controls.Add(filters, 0, 0);
 
         var grid = Table();
-        Column(grid, "no", Pick("رقم الفاتورة", "FATURA NO", "INVOICE #"), 18, 128);
-        Column(grid, "date", Words.Get("TARİH"), 16, 110);
+        grid.Name = "InvoiceGrid";
+        Column(grid, "no", Pick("رقم الفاتورة", "FATURA NO", "INVOICE #"), 21, 177);
+        grid.AddColumn("date", Words.Get("TARİH"), 17, 144, typeof(DateTime), "dd.MM.yyyy HH:mm");
+        grid.View.Columns["no"].AppearanceCell.Font = Theme.Font(9);
+        grid.View.Columns["date"].AppearanceCell.Font = Theme.Font(9);
         Column(grid, "customer", Pick("العميل", "MÜŞTERİ", "CUSTOMER"), 18, 96);
         Column(grid, "total", Pick("الإجمالي", "TOPLAM", "TOTAL"), 13, 82);
         Column(grid, "paid", Pick("المدفوع", "ÖDENEN", "PAID"), 13, 80);
         Column(grid, "debt", Pick("المتبقي", "KALAN", "DUE"), 13, 80);
         if (showProfit) Column(grid, "profit", Pick("مجمل الربح", "BRÜT KÂR", "GROSS PROFIT"), 14, 88);
         var wrap = WithEmpty(grid, 0, Pick("لا توجد فواتير مسجلة بعد.", "Henüz kayıtlı fatura yok.", "No invoices recorded yet."));
-        rows.Controls.Add(wrap, 0, 1);
+        var invoicePages = new PageNavigator("Invoice", wrap);
+        rows.Controls.Add(invoicePages.View, 0, 1);
 
         var actions = Theme.Flow();
         var printBtn = Button(Pick("معاينة وطباعة الفاتورة", "Faturayı görüntüle / yazdır", "View & print invoice"), 200, "file", async () =>
@@ -587,34 +624,37 @@ internal sealed partial class MainForm
             }
             catch (Exception ex) { Diagnostics.Write("invoice-print", ex); }
         }, "primary");
+        printBtn.Enabled = false;
         actions.Controls.Add(printBtn);
         rows.Controls.Add(actions, 0, 2);
 
-        async Task ReloadAsync()
+        async Task ReloadAsync(int page = 1, bool typing = false)
         {
             try
             {
-                var res = await _services.Pos.QueryInvoicesAsync(new InvoiceQuery(
+                printBtn.Enabled = false;
+                var res = await invoicePages.ReadAsync(page, n => _services.Pos.QueryInvoicesAsync(new InvoiceQuery(
                     Search: string.IsNullOrWhiteSpace(search.Text) ? null : search.Text.Trim(),
                     UnpaidOnly: mode.SelectedIndex == 1,
-                    PageNumber: 1,
-                    PageSize: 100));
-                if (_screenGeneration != generation || IsDisposed || grid.IsDisposed) return;
+                    PageNumber: n, PageSize: 30)), typing);
+                if (res == null || _screenGeneration != generation || IsDisposed || grid.IsDisposed) return;
                 grid.LoadRows(res.Items, i => showProfit
-                    ? [i.InvoiceNumber, i.CreatedAt.ToString("dd.MM.yyyy HH:mm"), i.CustomerName ?? "—",
+                    ? [i.InvoiceNumber, i.CreatedAt, i.CustomerName ?? "—",
                        StoreServices.Money(i.NetTotal, symbol), StoreServices.Money(i.PaidAmount, symbol),
                        StoreServices.Money(i.RemainingDebt, symbol), i.GrossProfit is decimal gp ? StoreServices.Money(gp, symbol) : "—"]
-                    : [i.InvoiceNumber, i.CreatedAt.ToString("dd.MM.yyyy HH:mm"), i.CustomerName ?? "—",
+                    : [i.InvoiceNumber, i.CreatedAt, i.CustomerName ?? "—",
                        StoreServices.Money(i.NetTotal, symbol), StoreServices.Money(i.PaidAmount, symbol),
                        StoreServices.Money(i.RemainingDebt, symbol)]);
-                countLbl.Text = $"{res.TotalCount:N0}";
+                var start = res.TotalCount == 0 ? 0 : (res.PageNumber - 1) * res.PageSize + 1;
+                countLbl.Text = res.TotalCount == 0 ? "0" : $"\u200E{start}–{start + res.Items.Count - 1} / {res.TotalCount}";
                 UpdateEmpty(wrap, grid);
                 printBtn.Enabled = res.Items.Count > 0;
             }
             catch (Exception ex) { Diagnostics.Write("invoices-query", ex); }
         }
 
-        search.TextChanged += async (_, _) => await ReloadAsync();
+        invoicePages.Navigate = n => ReloadAsync(n);
+        search.TextChanged += async (_, _) => await ReloadAsync(1, true);
         mode.SelectedIndexChanged += async (_, _) => await ReloadAsync();
         grid.RowActivated += (_, _) => printBtn.PerformClick();
         card.Controls.Add(rows);

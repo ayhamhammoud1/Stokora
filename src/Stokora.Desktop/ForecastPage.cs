@@ -214,11 +214,11 @@ internal sealed partial class MainForm
             }
             else if (key == "stock_value" && canCost)
             {
-                var page = await _services.Catalog.QueryAsync(new ProductQuery(IncludeArchived: false, PageSize: 200));
+                var items = await PageNavigator.AllAsync(n => _services.Catalog.QueryAsync(new ProductQuery(PageNumber: n, PageSize: 250)));
                 if (_screenGeneration != generation || IsDisposed || seq != activeSeq) return;
-                var byCat = page.Items
+                var byCat = items
                     .GroupBy(p => p.CategoryName)
-                    .Select(g => (Name: g.Key, Value: g.Sum(p => (p.WeightedCost ?? 0m) * p.Balance)))
+                    .Select(g => (Name: SampleName(g.Key), Value: g.Sum(p => (p.WeightedCost ?? 0m) * p.Balance)))
                     .OrderByDescending(x => x.Value)
                     .Take(8)
                     .ToArray();

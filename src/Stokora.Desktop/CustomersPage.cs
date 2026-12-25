@@ -39,7 +39,8 @@ internal sealed partial class MainForm
         Column(custGrid, "phone", Pick("الهاتف", "TELEFON", "PHONE"), 28, 86);
         Column(custGrid, "debt", Pick("الرصيد المستحق", "BORÇ", "BALANCE"), 30, 88);
         var custWrap = WithEmpty(custGrid, 0, Pick("لا يوجد عملاء بعد.", "Henüz müşteri kaydı yok.", "No customers yet."));
-        leftRows.Controls.Add(custWrap, 0, 1);
+        var pages = new PageNavigator("Customer", custWrap);
+        leftRows.Controls.Add(pages.View, 0, 1);
 
         var leftFooter = Theme.Flow();
         var editBtn = Button(Words.Get("Düzenle"), 98, "edit", () => { });
@@ -80,7 +81,8 @@ internal sealed partial class MainForm
                 try
                 {
                     var entries = await _services.Parties.GetLedgerAsync(PartyType.Customer, customer.Id);
-                    if (_screenGeneration != generation || IsDisposed || ledgerGrid.IsDisposed) return;
+                    if (_screenGeneration != generation || IsDisposed || ledgerGrid.IsDisposed ||
+                        custGrid.Selected<CustomerSummaryDto>()?.Id != customer.Id) return;
                     ledgerGrid.LoadRows(entries, e => [
                         e.Date.ToString("dd.MM.yyyy HH:mm"),
                         e.DocumentNumber,
@@ -118,12 +120,12 @@ internal sealed partial class MainForm
         rightCard.Controls.Add(rightRows);
         split.Controls.Add(rightCard, 2, 0);
 
-        async Task ReloadAsync(int? selectId = null)
+        async Task ReloadAsync(int? selectId = null, int page = 1, bool typing = false)
         {
             try
             {
-                var res = await _services.Parties.GetCustomersAsync(string.IsNullOrWhiteSpace(search.Text) ? null : search.Text.Trim(), 1, 150);
-                if (_screenGeneration != generation || IsDisposed || custGrid.IsDisposed) return;
+                var res = await pages.ReadAsync(page, n => _services.Parties.GetCustomersAsync(string.IsNullOrWhiteSpace(search.Text) ? null : search.Text.Trim(), n, 30), typing);
+                if (res == null || _screenGeneration != generation || IsDisposed || custGrid.IsDisposed) return;
                 custGrid.LoadRows(res.Items, c => [
                     c.Name,
                     c.Phone ?? "—",
@@ -157,14 +159,14 @@ internal sealed partial class MainForm
             if (!canPay || custGrid.Selected<CustomerSummaryDto>() is not { } cur) return;
             using var dlg = new CustomerDialog(_services, cur);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
-            await ReloadAsync(cur.Id);
+            await ReloadAsync(cur.Id, pages.Current);
         };
         payBtn.Click += async (_, _) =>
         {
             if (!canPay || custGrid.Selected<CustomerSummaryDto>() is not { DerivedReceivableBalance: > 0 } cur) return;
             using var dlg = new PaymentDialog(_services, cur, symbol);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
-            await ReloadAsync(cur.Id);
+            await ReloadAsync(cur.Id, pages.Current);
             status.Text = Pick("تم تسجيل الدفعة وتحديث الرصيد.", "Ödeme kaydedildi ve bakiye güncellendi.", "Payment recorded and balance updated.");
         };
 
@@ -174,7 +176,8 @@ internal sealed partial class MainForm
             "Customer accounts, credit balances, and payment collection"), false, [.. topActions]), 0, 0);
         root.Controls.Add(split, 0, 1);
 
-        search.TextChanged += async (_, _) => await ReloadAsync();
+        pages.Navigate = n => ReloadAsync(page: n);
+        search.TextChanged += async (_, _) => await ReloadAsync(typing: true);
         BeginInvoke(new Action(async () => { if (_screenGeneration == generation && !IsDisposed) await ReloadAsync(); }));
         return root;
     }
