@@ -1,33 +1,42 @@
 # Stokora | Canlı sunum akışı
 
-**AYHAM NAWAF HAMMOUD · 240541613**  
+**Stokora Market**
+
 Yapay Zeka Destekli Stok ve Envanter Takip Sistemi
 
-### 1. Açılış ve ihtiyaç · 45 sn
+## 1. Mağazayı tanıtma · 45 saniye
 
-Stokora’yı açın. Üst listeden Türkçe seçin ve **Demoyu aç** düğmesine basın. Tek mağazada ürün kayıtları, günlük giriş-çıkış ve alım kararları. Genel Bakış ekranında toplam stok, kritik ürünler ve günün hareketlerini gösterin. İlk açılıştaki etiket, verilerin sentetik olduğunu belirtir.
+Girişte TR seçin ve **Demo mağazayı keşfet** düğmesine basın. Bir esnafın günlük satışını, kârını ve hangi ürünü yenilemesi gerektiğini tek ekranda nasıl gördüğünü anlatın. Kayıtların örnek olduğunu belirtin. **Genel Bakış** sayfasında dönemi değiştirip grafiği gösterin.
 
-### 2. Stok kontrolü · 2 dk
+## 2. Ürün, satış ve iade · 2 dakika
 
-**Ürünler ve Kategoriler → Yeni ürün.** `Demo Kabul Ürünü`, SKU `KABUL-001`, alt sınır 5, güvenlik stoku 6 ve açılış 0. Aynı SKU’yu farklı harf ve boşlukla ikinci kez deneyin. Ardından 10 adet mal kabul ve 7 adet satış kaydedin. Ürün tablosunda bakiye 3 ve “Düşük stok” görülür. Satış olarak 4 adet daha deneyin. Uyarıyı ve hareket listesinde iki satır kaldığını gösterin.
+**Ürünler** sayfasında stokta en az iki adet bulunan fiyatlı bir ürünün kodunu ve miktarını not edin. **Hızlı Kasa** sayfasında aynı kodu aratın. İki adet satıp tam ödeme alın. Fatura numarasını kaydedin ve önizlemeyi gösterin.
 
-### 3. Tahmin ve alım önerisi · 1,5 dk
+**İadeler** sayfasında bu faturayı bulun. Bir adet iade edin. Ödenmiş faturada tutarın müşteriye geri ödeneceğini açıklayın. Veresiye satışta önce o faturanın açık borcu azalır. **Stok Hareketleri** ile iki adet çıkış ve bir adet girişin net etkisini gösterin. Başlangıç miktarı 10 ise sonuç 9 olmalı.
 
-**Alım asistanına sor** düğmesi tahmin sayfasını açıp seçili ürün için hesaplar. Manuel yol **Talep Tahmini → House Blend 1 kg → Tahmini hesapla.** Grafikte tamamlanmış günlük satışları, önümüzdeki yedi günü ve mevcut stoktan alım miktarına giden hesabı gösterin. `KHV-001` için sabit test tarihindeki sonuç beklenen 55,8 adet, elde 18, güvenlik 12 ve öneri 50 adettir. Bu ölçüm 11.12.2026 testine aittir. Canlı sonuç başlangıç gününe ve kayıtlara göre değişebilir. **Modeli değerlendir** dört geçmiş haftadaki MAE’yi açar. Ardından `EKP-117` için tahmin isteyin ve “Tahmin için yeterli veri yok” mesajını gösterin.
+## 3. Yapay zekâ · 1 dakika 15 saniye
 
-### 4. Kod ve veri modeli · 1,5 dk
+**Akıllı Asistan → Talep tahmini** bölümünde KHV-001 ürününü seçip **Tahmini hesapla** düğmesine basın. ML.NET SSA geçmiş satış verisinden yedi günlük talep tahmini üretir. Öneri için tahmini talep ve güvenlik stoku toplanır, mevcut miktar düşülür. Negatif öneri verilmez. Sonuç canlı kayıtlara bağlıdır.
 
-`Categories (1) ── (N) Products (1) ── (N) StockMovements`.  
-`MainForm → InventoryStore → InventoryDb`. Bir satış sırasında SQLite yazma kilidi önce alınır, kalan stok yeniden okunur ve hareket tek işlemle kaydedilir. `Product.Update` doğrulama ve kapsüllemeyi, `IDemandForecaster` ise SSA ile son yedi gün ortalamasının aynı sözleşmeyle çağrılmasını gösterir.
+Yeni bir ürünle en az 42 güvenilir gün şartını gösterin. Yeterli geçmiş varsa model değerlendirmesini açın. Ortalama mutlak hata günlük sapmayı adet cinsinden gösterir. Sabit soruların stok ve kâr yanıtları doğrudan mağaza kayıtlarından hesaplanır.
 
-### 5. Kapanış · 30 sn
+## 4. Yetkiler ve kod · 1 dakika 30 saniye
 
-Program yerel veritabanı, CSV ve yedekleme ile tek mağaza akışını çalıştırır. SSA sonuçları sentetik veriyle ölçüldü. Lisanslı DevExpress entegrasyonu ve öğretmen erişimi bekliyor. Geliştirmede Codex desteği kullanıldı.
+**Rol seç → Kasiyer** ile kâr ekranının gizlendiğini gösterin. İşlem izni veri hizmetinde de denetlenir. **Sahip** rolüne dönün.
 
-### Prova
+- Masaüstü arayüzü C# ve Windows Forms ile geliştirildi. DevExpress XtraForm, GridControl, ChartControl ve XtraReport örneklerini gösterin.
+- Bir satışın yolunu takip edin. PosPage, IPosCheckoutService üzerinden satış isteğini gönderir. CheckoutPricing satır paylarını hesaplar. PosCheckoutService, EF Core ve SQLite ile faturayı, kalemleri, stok hareketlerini ve ödemeleri aynı işlemde kaydeder.
+- Bir faturanın birden çok kalemi olabilir. Kalemler özgün fiyatı korur. İade satırı özgün satış kalemine bağlıdır. IDemandForecaster arayüzü tahmin yöntemini ekrandan ayırır.
 
-Ayrı bir veri klasörüyle başlatın. İkinci provada yeni bir boş klasör seçin. Süre yaklaşık 6 dakikadır ve ders süresi öğretmen tarafından onaylanmalıdır.
+## 5. Kapanış · 30 saniye
+
+**Raporlar** sayfasından bir raporun önizlemesini açın. **Mağaza ayarları** sayfasında ZIP yedeğine ürün görselleri ve logonun dahil olduğunu açıklayın. Geliştirme ve incelemede Codex ve Antigravity desteği kullanıldığını, tahminin ise bilgisayarda çalıştığını belirtin. DevExpress değerlendirme uyarısı görülebilir.
+
+## Ayrı verilerle prova
+
+Aşağıdaki komutu çözümün bulunduğu klasörde çalıştırın. Her çalıştırmada yeni bir deneme klasörü açılır. Kendi mağazanızın kayıtları değişmez.
 
 ```powershell
-dotnet run --project src/Stokora.Desktop -- --demo --data-dir "$env:TEMP\Stokora-Sunum-01"
+$prova = Join-Path $env:TEMP ("Stokora-Sunum-" + [guid]::NewGuid().ToString("N"))
+dotnet run --project src/Stokora.Desktop -c Release -- --data-dir $prova
 ```
