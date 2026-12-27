@@ -43,7 +43,11 @@ namespace Stokora.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Action");
+
                     b.HasIndex("EmployeeId");
+
+                    b.HasIndex("OccurredAt", "Id");
 
                     b.ToTable("AuditLogs");
                 });
@@ -155,6 +159,8 @@ namespace Stokora.Data.Migrations
 
                     b.HasIndex("RequestId")
                         .IsUnique();
+
+                    b.HasIndex("Day", "Id");
 
                     b.ToTable("Expenses", t =>
                         {
@@ -275,6 +281,8 @@ namespace Stokora.Data.Migrations
                     b.HasIndex("Sku")
                         .IsUnique();
 
+                    b.HasIndex("Archived", "Name");
+
                     b.ToTable("Products", t =>
                         {
                             t.HasCheckConstraint("CK_Product_Thresholds", "\"LowLimit\" >= 0 AND \"SafetyStock\" >= 0");
@@ -365,6 +373,8 @@ namespace Stokora.Data.Migrations
 
                     b.HasIndex("SupplierId");
 
+                    b.HasIndex("OrderedAt", "Id");
+
                     b.ToTable("PurchaseOrders");
                 });
 
@@ -449,6 +459,8 @@ namespace Stokora.Data.Migrations
 
                     b.HasIndex("RequestId")
                         .IsUnique();
+
+                    b.HasIndex("CreatedAt", "Id");
 
                     b.ToTable("SalesInvoices");
                 });
@@ -538,6 +550,8 @@ namespace Stokora.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
 
                     b.HasIndex("EmployeeId");
 
@@ -642,7 +656,11 @@ namespace Stokora.Data.Migrations
                     b.HasIndex("RequestId")
                         .IsUnique();
 
+                    b.HasIndex("Day", "Id");
+
                     b.HasIndex("ProductId", "Day", "Id");
+
+                    b.HasIndex("SourceDocumentType", "SourceDocumentId", "Kind");
 
                     b.ToTable("StockMovements", t =>
                         {

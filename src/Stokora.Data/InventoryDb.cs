@@ -14,6 +14,15 @@ public sealed partial class InventoryDb(DbContextOptions<InventoryDb> options) :
     protected override void OnModelCreating(ModelBuilder model)
     {
         ConfigureCommerce(model);
+        model.Entity<AuditLog>().HasIndex(a => a.Action);
+        model.Entity<AuditLog>().HasIndex(a => new { a.OccurredAt, a.Id });
+        model.Entity<StockMovement>().HasIndex(m => new { m.SourceDocumentType, m.SourceDocumentId, m.Kind });
+        model.Entity<StockMovement>().HasIndex(m => new { m.Day, m.Id });
+        model.Entity<SalesInvoice>().HasIndex(i => new { i.CreatedAt, i.Id });
+        model.Entity<SalesReturn>().HasIndex(r => r.CreatedAt);
+        model.Entity<Expense>().HasIndex(e => new { e.Day, e.Id });
+        model.Entity<PurchaseOrder>().HasIndex(o => new { o.OrderedAt, o.Id });
+        model.Entity<Product>().HasIndex(p => new { p.Archived, p.Name });
         model.Entity<Category>().HasIndex(category => category.NameKey).IsUnique();
         model.Entity<Category>().Property(category => category.Name).HasMaxLength(60);
         model.Entity<Product>().HasIndex(product => product.Sku).IsUnique();

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Stokora.Core;
 using Stokora.Core.Contracts;
 using static Stokora.Core.CheckoutPricing;
@@ -47,13 +48,17 @@ internal sealed class StoreArchive(InventoryStore store, CommerceSession scope, 
         if (check.ExecuteScalar() != null) throw Invalid();
     }
 
-    private static string[] Schema(SqliteConnection source)
+    private static string[] Schema(SqliteConnection source, HashSet<string>? omitIndexes = null)
     {
         using var query = source.CreateCommand();
-        query.CommandText = "SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type,name";
+        query.CommandText = "SELECT sql, type, name FROM sqlite_schema WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type,name";
         using var reader = query.ExecuteReader();
         var result = new List<string>();
-        while (reader.Read()) result.Add(reader.GetString(0));
+        while (reader.Read())
+        {
+            if (reader.GetString(1) == "index" && omitIndexes?.Contains(reader.GetString(2)) == true) continue;
+            result.Add(reader.GetString(0));
+        }
         return result.ToArray();
     }
 
@@ -65,6 +70,9 @@ internal sealed class StoreArchive(InventoryStore store, CommerceSession scope, 
             if (!Directory.Exists(dir)) continue;
             foreach (var path in Directory.EnumerateFiles(dir))
             {
+                // Ignore Explorer metadata and rollback remnants only while enumerating local files.
+                // Every entry supplied by a ZIP must still pass the strict Resolve check.
+                if (!StoreImageService.IsImageFileName(Path.GetFileName(path))) continue;
                 var key = $"images/{folder}/{Path.GetFileName(path)}";
                 images.Resolve(store, key);
                 yield return key;
@@ -206,17 +214,40 @@ internal sealed class StoreArchive(InventoryStore store, CommerceSession scope, 
             using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write);
             if (Copy(input, output, entry.Length) != expected) throw Invalid();
         }
-        using var source = Connect(Path.Combine(stage, Database), true);
+        var stagedFile = Path.Combine(stage, Database);
         using var live = Connect(store.DatabasePath, true);
+        if (info.SchemaVersion == 2)
+            UpgradeIndexOnlyBackup(stagedFile, live);
+        using var source = Connect(stagedFile, true);
         if (!Schema(live).SequenceEqual(Schema(source))) throw Invalid();
         Inspect(source);
         using var db = Context(source);
         if (db.StoreSettings.Single().StoreId != info.StoreId || db.StoreSettings.Single().StoreName != info.StoreName ||
             !db.Database.GetAppliedMigrations().SequenceEqual(db.Database.GetMigrations()) ||
-            info.SchemaVersion != db.Database.GetMigrations().Count()) throw Invalid();
+            (info.SchemaVersion != 2 && info.SchemaVersion != db.Database.GetMigrations().Count())) throw Invalid();
         scope.CheckAccess(db);
         if (node["SafetySnapshot"]?.GetValue<bool>() != true) CheckReferences(db, hashes);
         return info;
+    }
+
+    // Only upgrade a verified copy of the immediately preceding schema. Never migrate
+    // the original ZIP, a future schema, or a database containing unrecognised objects.
+    private void UpgradeIndexOnlyBackup(string stagedFile, SqliteConnection live)
+    {
+        using var staged = Connect(stagedFile, false);
+        var additions = new Migrations.CommerceQueryIndexes().UpOperations
+            .Cast<CreateIndexOperation>().Select(i => i.Name).ToHashSet(StringComparer.Ordinal);
+        if (!Schema(live, additions).SequenceEqual(Schema(staged))) throw Invalid();
+        Inspect(staged);
+        using var db = Context(staged);
+        if (!db.Database.GetAppliedMigrations().SequenceEqual(
+                new[] { "20261211164112_InitialInventory", "20261216111123_CommerceFoundation" }) ||
+            !db.Database.GetPendingMigrations().SequenceEqual(new[] { "20261227171616_CommerceQueryIndexes" }))
+            throw Invalid();
+        scope.CheckAccess(db);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(20));
+        db.Database.MigrateAsync(timeout.Token).GetAwaiter().GetResult();
     }
 
     private void Replace(string stage)
@@ -230,6 +261,19 @@ internal sealed class StoreArchive(InventoryStore store, CommerceSession scope, 
         try
         {
             var assets = Path.Combine(stage, "images");
+            // Move only application-generated images missing from the incoming set.
+            // The same rollback stack protects these and files overwritten below.
+            foreach (var key in ImageKeys().ToArray())
+            {
+                token.ThrowIfCancellationRequested();
+                var name = Path.GetFileName(key);
+                if (name.Length < 36 || !Guid.TryParseExact(name[..32], "N", out _) ||
+                    name[32..] is not (".png" or ".thumb.png") || File.Exists(Path.Combine(stage, key))) continue;
+                var file = images.Resolve(store, key);
+                var old = file + "." + Guid.NewGuid().ToString("N") + ".old";
+                File.Move(file, old);
+                replaced.Push((file, old));
+            }
             if (Directory.Exists(assets))
             {
                 foreach (var file in Directory.EnumerateFiles(assets, "*", SearchOption.AllDirectories))
