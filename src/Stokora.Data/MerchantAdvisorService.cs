@@ -9,6 +9,9 @@ public sealed class MerchantAdvisorService(AuthSessionService auth) : IMerchantA
 {
     private readonly CommerceSession scope = new(auth);
     private readonly FinanceService finance = new(auth);
+    private bool CanAnalyzeDemand => scope.Access.CanManageInventory || scope.Access.CanViewFinancialReports;
+    private bool CanViewAmounts => scope.Access.CanViewFinancialReports && scope.Access.CanViewCostAndProfit;
+    private static MerchantAnswerDto Restricted(string key) => new(key, W("Restricted"), "", "", true);
     private static string W(string key) => Words.Get("Advisor." + key);
     private static string F(string key, params object[] args) => Words.Format("Advisor." + key, args);
 
@@ -16,6 +19,7 @@ public sealed class MerchantAdvisorService(AuthSessionService auth) : IMerchantA
     {
         var data = await scope.Read(db =>
         {
+            CommerceSession.Require(CanAnalyzeDemand);
             var product = db.Products.AsNoTracking().SingleOrDefault(p => p.Id == productId && !p.Archived)
                 ?? throw new RuleException(Words.Get("Ürün bulunamadı."));
             var today = DateOnly.FromDateTime(DateTime.Today);
@@ -55,11 +59,13 @@ public sealed class MerchantAdvisorService(AuthSessionService auth) : IMerchantA
         var key = questionKey.Trim().ToLowerInvariant();
         if (key.Split(':') is ["forecast" or "restock", var code] && int.TryParse(code, out int id))
         {
+            if (!CanAnalyzeDemand)
+                return await scope.Read(_ => Restricted(key), cancellationToken).ConfigureAwait(false);
             var result = await ComputeProductForecastAsync(id, cancellationToken).ConfigureAwait(false);
             return new(key, result.ExplanationText, W("Formula"), W("Caveat"), false);
         }
 
-        if (key == "profit" && scope.Access.CanViewFinancialReports && scope.Access.CanViewCostAndProfit)
+        if (key == "profit" && CanViewAmounts)
         {
             var today = DateOnly.FromDateTime(DateTime.Today);
             var report = await finance.GetProfitLossAsync(today.AddDays(-6), today, cancellationToken).ConfigureAwait(false);
@@ -71,13 +77,30 @@ public sealed class MerchantAdvisorService(AuthSessionService auth) : IMerchantA
 
     private MerchantAnswerDto Answer(InventoryDb db, string key)
     {
-        if (key == "profit" || (key == "stock_value" && !scope.Access.CanViewCostAndProfit))
-            return new(key, W("Restricted"), "", "", true);
-        if (key is not ("stock_value" or "low_stock" or "dead_stock" or "top_sellers"))
+        var allowed = key switch
+        {
+            "profit" => false, // Authorized profit requests are handled by the finance service above.
+            "stock_value" => CanViewAmounts,
+            "top_sellers" => scope.Access.CanViewFinancialReports,
+            "dead_stock" => CanAnalyzeDemand,
+            "low_stock" => CanAnalyzeDemand || scope.Access.CanSellPos,
+            _ => (bool?)null
+        };
+        if (allowed is false) return Restricted(key);
+        if (allowed is null)
             return new(key, W("Help"), "", "", false);
 
         var today = DateOnly.FromDateTime(DateTime.Today);
         var active = db.Products.AsNoTracking().Where(p => !p.Archived);
+        if (key == "top_sellers")
+        {
+            var sold = WeeklySales.ByProduct(db, today, includeProfit: false);
+            var ranked = active.Select(p => new { p.Id, p.Name }).AsEnumerable()
+                .Select(p => (p.Id, p.Name, Units: sold.GetValueOrDefault(p.Id).Units))
+                .Where(p => p.Units > 0).OrderByDescending(p => p.Units).ThenBy(p => p.Id).ToArray();
+            return new(key, ListText(ranked.Length, ranked.Take(5).Select(p => (p.Name, (long)p.Units))),
+                W("Top"), W("Limit"), false);
+        }
         var products = active.Select(p => new
         {
             p.Id, p.Name, p.TrackedSince, p.LowLimit, p.WeightedCost,
@@ -97,19 +120,17 @@ public sealed class MerchantAdvisorService(AuthSessionService auth) : IMerchantA
             return new(key, F("Value", total, currency), W("ValueFormula"), F("UnknownCost", unknown), false);
         }
 
-        var since = today.AddDays(key == "top_sellers" ? -6 : -29);
+        var since = today.AddDays(-29);
         var sales = db.StockMovements.Where(m => m.Kind == MovementKind.Sale && m.Day >= since && m.Day <= today);
         var selected = key switch
         {
-            "top_sellers" => active.Select(p => new { p.Id, p.Name,
-                Units = sales.Where(m => m.ProductId == p.Id).Sum(m => (long)m.Quantity) }).Where(p => p.Units > 0),
             "low_stock" => products.Where(p => p.Balance <= p.LowLimit).Select(p => new { p.Id, p.Name, Units = p.Balance }),
             _ => products.Where(p => p.TrackedSince <= since && p.Balance > 0 && !sales.Any(m => m.ProductId == p.Id))
                 .Select(p => new { p.Id, p.Name, Units = p.Balance })
         };
         var ordered = key == "low_stock" ? selected.OrderBy(p => p.Units) : selected.OrderByDescending(p => p.Units);
         var top = ordered.ThenBy(p => p.Id).Take(5).ToArray();
-        var formula = key switch { "top_sellers" => "Top", "low_stock" => "Low", _ => "Dead" };
+        var formula = key == "low_stock" ? "Low" : "Dead";
         return new(key, ListText(selected.Count(), top.Select(p => (p.Name, p.Units))),
             W(formula), W("Limit"), false);
     }

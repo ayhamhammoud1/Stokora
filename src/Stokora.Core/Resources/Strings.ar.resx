@@ -979,7 +979,9 @@
   <data name="Advisor.Restricted" xml:space="preserve"><value>صلاحياتك لا تسمح بعرض هذه الأرقام.</value></data>
   <data name="Advisor.Low" xml:space="preserve"><value>الأصناف عند حد التنبيه أو تحته، بدءاً بالأصناف النافدة.</value></data>
   <data name="Advisor.Dead" xml:space="preserve"><value>أصناف متوفرة مضى على تتبّعها ٣٠ يوماً على الأقل ولم تُبع في آخر ٣٠ يوماً.</value></data>
-  <data name="Advisor.Top" xml:space="preserve"><value>إجمالي الوحدات المباعة خلال آخر سبعة أيام قبل خصم المرتجعات.</value></data>
+  <data name="Advisor.Top" xml:space="preserve"><value>الوحدات المباعة خلال آخر سبعة أيام بعد خصم المرتجعات الخاصة بهذه المبيعات.</value></data>
+  <data name="Forecast.InvalidHistory" xml:space="preserve"><value>تحقق من مدة التوقع ومن توفر سجل كافٍ بكميات صحيحة غير سالبة.</value></data>
+  <data name="Forecast.InvalidResult" xml:space="preserve"><value>تعذّر حساب توقع صالح من سجل الطلب المتاح.</value></data>
   <data name="Advisor.List" xml:space="preserve"><value>عدد الأصناف {0:N0}. {1}</value></data>
   <data name="Advisor.Limit" xml:space="preserve"><value>تُعرض خمسة أصناف نشطة كحد أقصى.</value></data>
   <data name="Advisor.Value" xml:space="preserve"><value>قيمة المخزون بالتكلفة {0:N2} {1}.</value></data>
@@ -1018,7 +1020,7 @@
   <data name="RptDue" xml:space="preserve"><value>لنا {0}    •    علينا {1}</value></data>
   <data name="RptFilter" xml:space="preserve"><value>هذا النوع من التقارير لا يدعم الفلتر المختار.</value></data>
   <data name="RptExTax" xml:space="preserve"><value>دون الضريبة</value></data>
-  <data name="Dashboard.Reorder" xml:space="preserve"><value>راجع الأصناف اللي وصلت لحد إعادة الطلب. {0}</value></data>
+  <data name="Dashboard.Reorder" xml:space="preserve"><value>راجع الأصناف التي وصلت إلى حد إعادة الطلب. {0}</value></data>
   <data name="Sample.Espresso 1 kg" xml:space="preserve"><value>إسبريسو ١ كغ</value></data>
   <data name="Sample.Kolombiya 250 g" xml:space="preserve"><value>قهوة كولومبية ٢٥٠ غ</value></data>
   <data name="Sample.Brezilya 250 g" xml:space="preserve"><value>قهوة برازيلية ٢٥٠ غ</value></data>

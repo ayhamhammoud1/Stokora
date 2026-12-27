@@ -979,7 +979,9 @@ SSA: {0:N2}   •   7 günlük ortalama: {1:N2}
   <data name="Advisor.Restricted" xml:space="preserve"><value>Bu bilgi için yetkiniz yok.</value></data>
   <data name="Advisor.Low" xml:space="preserve"><value>Stok alt sınıra eşit veya altında. Önce stokta olmayanlar.</value></data>
   <data name="Advisor.Dead" xml:space="preserve"><value>En az 30 gündür izlenen, stokta olup son 30 günde satılmayan ürünler.</value></data>
-  <data name="Advisor.Top" xml:space="preserve"><value>Son yedi günün brüt satış adetleri. İadeler düşülmez.</value></data>
+  <data name="Advisor.Top" xml:space="preserve"><value>Son yedi gündeki satışlardan bu satışlara ait iadeler düşülerek hesaplanan net adet.</value></data>
+  <data name="Forecast.InvalidHistory" xml:space="preserve"><value>Tahmin süresini ve geçmiş verileri kontrol edin. Yeterli sayıda geçerli ve negatif olmayan miktar gereklidir.</value></data>
+  <data name="Forecast.InvalidResult" xml:space="preserve"><value>Talep geçmişinden geçerli bir tahmin üretilemedi.</value></data>
   <data name="Advisor.List" xml:space="preserve"><value>{0:N0} ürün. {1}</value></data>
   <data name="Advisor.Limit" xml:space="preserve"><value>En fazla beş etkin ürün gösterilir.</value></data>
   <data name="Advisor.Value" xml:space="preserve"><value>Stok maliyeti {0:N2} {1}.</value></data>

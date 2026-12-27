@@ -979,7 +979,9 @@ Forecast: {0:N2}   •   Weekly average: {1:N2}
   <data name="Advisor.Restricted" xml:space="preserve"><value>Your role does not allow viewing these figures.</value></data>
   <data name="Advisor.Low" xml:space="preserve"><value>At or below the alert threshold, out-of-stock items first.</value></data>
   <data name="Advisor.Dead" xml:space="preserve"><value>Available items tracked for at least 30 days without sales in the last 30 days.</value></data>
-  <data name="Advisor.Top" xml:space="preserve"><value>Units sold in the last seven days, before returns.</value></data>
+  <data name="Advisor.Top" xml:space="preserve"><value>Units sold in the last seven days, net of returns on those sales.</value></data>
+  <data name="Forecast.InvalidHistory" xml:space="preserve"><value>Check the forecast horizon and provide sufficient history with valid nonnegative quantities.</value></data>
+  <data name="Forecast.InvalidResult" xml:space="preserve"><value>The available demand history did not yield a valid forecast.</value></data>
   <data name="Advisor.List" xml:space="preserve"><value>Items found {0:N0}. {1}</value></data>
   <data name="Advisor.Limit" xml:space="preserve"><value>Up to five active items are shown.</value></data>
   <data name="Advisor.Value" xml:space="preserve"><value>Stock at cost is {0:N2} {1}.</value></data>

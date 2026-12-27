@@ -46,30 +46,7 @@ public sealed class DashboardService(AuthSessionService auth) : IDashboardServic
                         !db.StockMovements.Any(m => m.ProductId == p.Id && m.Kind == MovementKind.Sale && m.Day >= cutoff)
                 }).ToArray();
 
-            // Rank only sales made in this seven-day window, net of returns against those lines.
-            var sold = new Dictionary<int,(int Units, decimal Profit)>();
-            if (storewide)
-            {
-                var start = today.AddDays(-6).ToDateTime(TimeOnly.MinValue);
-                var end = today.ToDateTime(TimeOnly.MaxValue);
-                var lines = from l in db.SalesInvoiceItems join i in db.SalesInvoices on l.InvoiceId equals i.Id
-                            where i.CreatedAt >= start && i.CreatedAt <= end
-                            select new
-                            {
-                                l.ProductId, l.Quantity, l.LineGrossProfit, l.UnitCostSnapshot,
-                                Returned = db.SalesReturnItems.Where(r => r.OriginalInvoiceItemId == l.Id).Sum(r => r.Quantity),
-                                Refund = db.SalesReturnItems.Where(r => r.OriginalInvoiceItemId == l.Id)
-                                    .Sum(r => r.LineRefundTotal - r.TaxShareRefund)
-                            };
-                static decimal Round(decimal n) => decimal.Round(n, 2, MidpointRounding.AwayFromZero);
-                foreach (var l in lines)
-                {
-                    var previous = sold.GetValueOrDefault(l.ProductId);
-                    decimal restored = Round(Round(l.UnitCostSnapshot * l.Quantity) * l.Returned / l.Quantity);
-                    sold[l.ProductId] = (checked(previous.Units + l.Quantity - l.Returned),
-                        previous.Profit + l.LineGrossProfit - l.Refund + restored);
-                }
-            }
+            var sold = storewide ? WeeklySales.ByProduct(db, today, costs) : [];
             var highlights = inventory.Select(p =>
             {
                 var s = sold.GetValueOrDefault(p.Id);
@@ -89,4 +66,37 @@ public sealed class DashboardService(AuthSessionService auth) : IDashboardServic
                 top.UnionBy(alerts, h => h.ProductId).ToArray(),
                 sales ? pos.QueryInvoices(db, new InvoiceQuery(PageSize: 5)).Items : [], recommendation);
         }, cancellationToken);
+}
+
+internal static class WeeklySales
+{
+    // Both the dashboard and the advisor count sales made in this seven-day
+    // window net of returns against the original invoice lines.
+    internal static Dictionary<int, (int Units, decimal Profit)> ByProduct(InventoryDb db, DateOnly today, bool includeProfit)
+    {
+        var start = today.AddDays(-6).ToDateTime(TimeOnly.MinValue);
+        var end = today.ToDateTime(TimeOnly.MaxValue);
+        var lines = from l in db.SalesInvoiceItems
+                    join i in db.SalesInvoices on l.InvoiceId equals i.Id
+                    where i.CreatedAt >= start && i.CreatedAt <= end
+                    select new
+                    {
+                        l.ProductId, l.Quantity,
+                        Profit = includeProfit ? l.LineGrossProfit : 0m,
+                        Cost = includeProfit ? l.UnitCostSnapshot : 0m,
+                        Returned = db.SalesReturnItems.Where(r => r.OriginalInvoiceItemId == l.Id).Sum(r => r.Quantity),
+                        Refund = includeProfit ? db.SalesReturnItems.Where(r => r.OriginalInvoiceItemId == l.Id)
+                            .Sum(r => r.LineRefundTotal - r.TaxShareRefund) : 0m
+                    };
+        static decimal Round(decimal n) => decimal.Round(n, 2, MidpointRounding.AwayFromZero);
+        var sold = new Dictionary<int, (int Units, decimal Profit)>();
+        foreach (var line in lines)
+        {
+            var previous = sold.GetValueOrDefault(line.ProductId);
+            var restored = Round(Round(line.Cost * line.Quantity) * line.Returned / line.Quantity);
+            sold[line.ProductId] = (checked(previous.Units + line.Quantity - line.Returned),
+                previous.Profit + line.Profit - line.Refund + restored);
+        }
+        return sold;
+    }
 }

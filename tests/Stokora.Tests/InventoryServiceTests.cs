@@ -34,7 +34,13 @@ public sealed partial class FoundationTests
         Assert.Equal(7.5m,row.UnitCostSnapshot);
         await t.Auth.SwitchDemoRoleAsync(EmployeeRole.Cashier);
         var cashier = new InventoryMovementService(t.Auth);
-        Assert.Null(Assert.Single((await cashier.QueryAsync(q)).Items).UnitCostSnapshot);
+        Assert.Empty((await cashier.QueryAsync(q)).Items);
+        var own = await t.Pos.CompleteSaleAsync(t.Cart());
+        var ownRows = await cashier.QueryAsync(new(t.Product));
+        Assert.Equal(1, ownRows.TotalCount);
+        var visible = Assert.Single(ownRows.Items);
+        Assert.Equal(own.InvoiceId, visible.SourceDocumentId);
+        Assert.Null(visible.UnitCostSnapshot);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => cashier.RecordAdjustmentAsync(count));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => new CategoryService(t.Auth).SaveAsync(cmd));
     }

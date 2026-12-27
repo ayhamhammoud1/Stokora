@@ -36,12 +36,16 @@ public static class CheckoutPricing
         var sum = weights.Sum();
         var result = new decimal[weights.Length];
         if (total == 0) return result;
-        decimal running = 0, previous = 0;
+        // Two validated Int64 cent amounts fit in an Int128 product. Divide
+        // only once so a repeating ratio cannot shift an exact half cent.
+        var sumCents = (long)(sum * 100);
+        var totalCents = (long)(total * 100);
+        long running = 0, previous = 0;
         for (int i = 0; i < weights.Length; ++i)
         {
-            running += weights[i];
-            var allocated = running == sum ? total : Round(running / sum * total);
-            result[i] = allocated - previous;
+            running += (long)(weights[i] * 100);
+            var allocated = (long)(((Int128)running * totalCents + sumCents / 2) / sumCents);
+            result[i] = (allocated - previous) / 100m;
             previous = allocated;
         }
         return result;

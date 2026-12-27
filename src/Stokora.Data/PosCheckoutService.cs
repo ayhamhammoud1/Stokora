@@ -141,7 +141,7 @@ public sealed class PosCheckoutService(AuthSessionService auth) : IPosCheckoutSe
         {
             var number = term.ToUpperInvariant();
             rows = rows.Where(x => x.Invoice.InvoiceNumber.Contains(number) ||
-                (x.Customer != null && (x.Customer.Contains(term) || x.Customer.ToUpper().Contains(number))));
+                InventoryDb.NameContains(x.Customer, term));
         }
         if (query.UnpaidOnly) rows = rows.Where(x => x.Invoice.NetTotal > x.Paid + x.Returned);
         var count = rows.Count();

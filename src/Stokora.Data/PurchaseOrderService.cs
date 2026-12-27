@@ -168,7 +168,7 @@ public sealed class PurchaseOrderService(AuthSessionService auth) : IPurchaseOrd
         int skip = Offset(pageNumber, pageSize);
         var query = db.Suppliers.AsNoTracking().AsQueryable();
         if (search?.Trim() is { Length: > 0 } term)
-            query = query.Where(s => s.Name.Contains(term) || (s.Phone != null && s.Phone.Contains(term)) || (s.Email != null && s.Email.Contains(term)));
+            query = query.Where(s => InventoryDb.NameContains(s.Name, term) || (s.Phone != null && s.Phone.Contains(term)) || (s.Email != null && s.Email.Contains(term)));
         var count = query.Count();
         var suppliers = query.OrderBy(s => s.Name).ThenBy(s => s.Id).Skip(skip).Take(pageSize).ToArray();
         var balances = SupplierBalances(db, suppliers.Select(s => s.Id).ToArray());

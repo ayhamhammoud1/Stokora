@@ -43,7 +43,11 @@ public sealed record UserSessionDto(
     string FullName,
     EmployeeRole Role,
     PermissionSet Permissions,
-    StoreSettingsDto Store);
+    StoreSettingsDto Store)
+{
+    // Refresh only the display settings. Identity and permissions stay bound to this login.
+    public StoreSettingsDto Store { get; internal set; } = Store;
+}
 
 // Paging & Queries
 public sealed record PagedResult<T>(
@@ -198,7 +202,11 @@ public sealed record SalesReturnLineReceiptDto(
 public sealed record SalesReturnReceiptDto(
     int ReturnId, string ReturnNumber, int OriginalInvoiceId, string OriginalInvoiceNumber,
     DateTime CreatedAt, string ProcessedByName, decimal RefundTotal, decimal? RestoredCogs, string? Reason,
-    IReadOnlyList<SalesReturnLineReceiptDto> Lines);
+    IReadOnlyList<SalesReturnLineReceiptDto> Lines)
+{
+    public decimal PayoutAmount { get; init; }
+    public decimal DebtReduction => RefundTotal - PayoutAmount;
+}
 
 // Suppliers, Purchases, Customers & Finance
 public sealed record SupplierSummaryDto(int Id, string Name, string? Phone, string? Email, int LeadTimeDays, decimal DerivedPayableBalance);

@@ -41,7 +41,20 @@ public sealed class InventoryMovementService(AuthSessionService auth) : IInvento
             Require(scope.Access.CanManageInventory || scope.Access.CanSellPos || scope.Access.CanProcessReturns);
             if (query.From > query.To) throw CheckoutPricing.Error("Dates");
             int skip = Offset(query.PageNumber,query.PageSize);
-            var rows = db.StockMovements.AsNoTracking().AsQueryable();
+            var rows = db.StockMovements.AsNoTracking();
+            if (!scope.Access.CanManageInventory)
+            {
+                // Apply ownership before Count/Skip/Take. A sale and a return can
+                // have the same numeric ID, so match the source type as well.
+                var employee = scope.User.EmployeeId;
+                var sales = scope.Access.CanSellPos;
+                var returns = scope.Access.CanProcessReturns;
+                rows = rows.Where(m =>
+                    (sales && m.Kind == MovementKind.Sale && m.SourceDocumentType == nameof(SalesInvoice) &&
+                     db.SalesInvoices.Any(i => i.Id == m.SourceDocumentId && i.EmployeeId == employee)) ||
+                    (returns && m.Kind == MovementKind.Return && m.SourceDocumentType == nameof(SalesReturn) &&
+                     db.SalesReturns.Any(r => r.Id == m.SourceDocumentId && r.EmployeeId == employee)));
+            }
             if (query.ProductId is int product) rows = rows.Where(m => m.ProductId == product);
             if (query.From is DateOnly from) rows = rows.Where(m => m.Day >= from);
             if (query.To is DateOnly to) rows = rows.Where(m => m.Day <= to);

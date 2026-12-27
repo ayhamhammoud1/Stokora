@@ -334,7 +334,9 @@ public sealed class InventoryStore(string path, Func<DateOnly>? clock = null)
     internal InventoryDb Open()
     {
         SessionAccess?.Invoke();
-        return new(_options);
+        var db = new InventoryDb(_options);
+        db.RegisterNameSearch();
+        return db;
     }
     private static Product FindProduct(InventoryDb db, int id) =>
         db.Products.Find(id) ?? throw new RuleException(Words.Get("Ürün bulunamadı."));

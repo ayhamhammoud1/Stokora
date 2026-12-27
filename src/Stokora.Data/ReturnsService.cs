@@ -113,15 +113,29 @@ public sealed class ReturnsService(AuthSessionService auth) : IReturnsService
         }, cancellationToken);
     }
 
+    // Settle the original invoice first. The excess leaves the till immediately
+    // and is not an incoming Payment or store credit against unrelated sales.
+    internal static decimal Payout(decimal refund, decimal outstanding) =>
+        Math.Max(0m, refund - Math.Max(0m, outstanding));
+
     private SalesReturnReceiptDto Receipt(InventoryDb db, SalesReturn header, SalesReturnItem[] lines)
     {
         var invoice = db.SalesInvoices.Find(header.OriginalInvoiceId)!;
         var sold = db.SalesInvoiceItems.Where(l => l.InvoiceId == invoice.Id).ToDictionary(l => l.Id);
+        // Request retries must reproduce the original split even after another
+        // payment or return. A preview (Id == 0) includes every posted return.
+        var paid = db.Payments.Where(p => p.SalesInvoiceId == invoice.Id && p.PaidAt <= header.CreatedAt)
+            .Sum(p => p.Amount);
+        var prior = db.SalesReturns.Where(r => r.OriginalInvoiceId == invoice.Id && (header.Id == 0 || r.Id < header.Id))
+            .Sum(r => r.RefundTotal);
         var costs = scope.Access.CanViewCostAndProfit;
         return new(header.Id, header.ReturnNumber, invoice.Id, invoice.InvoiceNumber, header.CreatedAt,
             scope.User.FullName, header.RefundTotal, costs ? header.RestoredCogs : null, header.Reason,
             lines.Select(l => new SalesReturnLineReceiptDto(l.ProductId, sold[l.OriginalInvoiceItemId].ProductNameSnapshot,
                 sold[l.OriginalInvoiceItemId].ProductSkuSnapshot, l.Quantity, l.DiscountShareRefund, l.TaxShareRefund,
-                l.LineRefundTotal, costs ? l.UnitCostSnapshot : null)).ToArray());
+                l.LineRefundTotal, costs ? l.UnitCostSnapshot : null)).ToArray())
+        {
+            PayoutAmount = Payout(header.RefundTotal, invoice.NetTotal - paid - prior)
+        };
     }
 }

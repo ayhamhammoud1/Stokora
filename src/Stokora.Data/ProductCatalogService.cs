@@ -7,39 +7,25 @@ using Stokora.Core.Contracts;
 namespace Stokora.Data;
 
 /// <summary>Create one instance per authenticated session, including after a demo role switch.</summary>
-public sealed class ProductCatalogService : IProductCatalogService
+public sealed class ProductCatalogService(AuthSessionService auth) : IProductCatalogService
 {
-    private readonly AuthSessionService auth;
-    private readonly UserSessionDto session;
+    private readonly CommerceSession scope = new(auth);
 
-    public ProductCatalogService(AuthSessionService auth)
-    {
-        this.auth = auth;
-        session = auth.CurrentSession ?? throw new UnauthorizedAccessException();
-    }
-
-    private Task<T> Read<T>(Func<InventoryDb, DateOnly, T> query, CancellationToken token) =>
-        auth.InSessionAsync(session, store =>
+    private Task<T> Write<T>(Func<InventoryDb, T> operation, CancellationToken token) =>
+        scope.Write(db =>
         {
-            using var db = store.Open();
-            return query(db, store.Today);
-        }, token);
-
-    private Task<T> Write<T>(Func<InventoryDb, DateOnly, T> operation, CancellationToken token) =>
-        auth.InSessionAsync(session, store =>
-        {
-            if (!session.Permissions.CanManageCatalogAndPrices) throw new UnauthorizedAccessException();
-            return store.Write(db => operation(db, store.Today));
+            CommerceSession.Require(scope.Access.CanManageCatalogAndPrices);
+            return operation(db);
         }, token);
 
     public Task<PagedResult<ProductCardDto>> QueryAsync(ProductQuery query, CancellationToken cancellationToken = default) =>
-        Read((db, today) => Query(db, today, query), cancellationToken);
+        scope.Read(db => Query(db, query), cancellationToken);
 
     public Task<ProductCardDto?> FindByBarcodeOrSkuAsync(string code, CancellationToken cancellationToken = default) =>
-        Read((db, today) => string.IsNullOrWhiteSpace(code) ? null :
-            Query(db, today, new ProductQuery(PageSize: 1), code.Trim().ToUpperInvariant()).Items.SingleOrDefault(), cancellationToken);
+        scope.Read(db => string.IsNullOrWhiteSpace(code) ? null :
+            Query(db, new ProductQuery(PageSize: 1), code.Trim().ToUpperInvariant()).Items.SingleOrDefault(), cancellationToken);
 
-    private PagedResult<ProductCardDto> Query(InventoryDb db, DateOnly today, ProductQuery query, string? exact = null)
+    private PagedResult<ProductCardDto> Query(InventoryDb db, ProductQuery query, string? exact = null)
     {
         if (query.PageSize is < 1 or > 250 || query.PageNumber < 1 || (long)(query.PageNumber - 1) * query.PageSize > int.MaxValue)
             throw new ArgumentOutOfRangeException(nameof(query));
@@ -52,16 +38,16 @@ public sealed class ProductCatalogService : IProductCatalogService
         {
             var key = search.ToUpperInvariant();
             // Resolve the small demo vocabulary in memory. Keep filtering and paging in SQLite.
-            string[] aliases = session.IsDemo
+            string[] aliases = scope.User.IsDemo
                 ? DemoItem.Items.Select(i => i.Name ?? DemoData.OriginalName(i.Sku))
                     .Where(n => Words.Sample(n).Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToArray()
                 : [];
-            products = products.Where(p => p.Name.ToUpper().Contains(key) || p.Name.Contains(search) ||
+            products = products.Where(p => InventoryDb.NameContains(p.Name, search) ||
                 p.Sku.Contains(key) || (p.Barcode != null && p.Barcode.Contains(key)) || aliases.Contains(p.Name));
         }
 
         // A new item is not considered dormant until it has been tracked for 30 days.
-        var cutoff = today.AddDays(-29);
+        var cutoff = DateOnly.FromDateTime(DateTime.Today).AddDays(-29);
         var rows = from p in products
                    join c in db.Categories on p.CategoryId equals c.Id
                    join s in db.Suppliers on p.DefaultSupplierId equals s.Id into suppliers
@@ -86,7 +72,7 @@ public sealed class ProductCatalogService : IProductCatalogService
             "NAME" => desc ? rows.OrderByDescending(r => r.Product.Name) : rows.OrderBy(r => r.Product.Name),
             _ => throw new ArgumentException(nameof(query.SortBy))
         };
-        var showCost = session.Permissions.CanViewCostAndProfit;
+        var showCost = scope.Access.CanViewCostAndProfit;
         var page = ordered.ThenBy(r => r.Product.Id).Skip((query.PageNumber - 1) * query.PageSize).Take(query.PageSize)
             .Select(r => new
             {
@@ -104,10 +90,10 @@ public sealed class ProductCatalogService : IProductCatalogService
     }
 
     public Task<int> SaveAsync(SaveProductCommand cmd, CancellationToken cancellationToken = default) =>
-        Write((db, today) =>
+        Write(db =>
         {
             if (cmd.RequestId == Guid.Empty) throw new RuleException(Words.Get("Catalog.Request"));
-            if (cmd.InitialCostPrice.HasValue && !session.Permissions.CanViewCostAndProfit)
+            if (cmd.InitialCostPrice.HasValue && !scope.Access.CanViewCostAndProfit)
                 throw new UnauthorizedAccessException();
 
             // An immediate SQLite write transaction serializes retries, including across app instances.
@@ -116,13 +102,13 @@ public sealed class ProductCatalogService : IProductCatalogService
             var previous = db.AuditLogs.SingleOrDefault(a => a.Action == action);
             if (previous != null)
             {
-                if (previous.EmployeeId != session.EmployeeId || !previous.Summary.EndsWith("/" + fingerprint, StringComparison.Ordinal))
+                if (previous.EmployeeId != scope.User.EmployeeId || !previous.Summary.EndsWith("/" + fingerprint, StringComparison.Ordinal))
                     throw new RuleException(Words.Get("Catalog.Request"));
                 return int.Parse(previous.Summary.Split('/')[0], System.Globalization.CultureInfo.InvariantCulture);
             }
 
             var input = new ProductInput(cmd.Name, cmd.Sku, cmd.CategoryId, cmd.LowLimit, cmd.SafetyStock);
-            var product = cmd.Id is int id ? Find(db, id) : new Product(input, today);
+            var product = cmd.Id is int id ? Find(db, id) : new Product(input, DateOnly.FromDateTime(DateTime.Today));
             var oldCost = product.WeightedCost;
             var oldPrice = product.SalePrice;
             if (cmd.Id.HasValue) product.Update(input);
@@ -143,13 +129,13 @@ public sealed class ProductCatalogService : IProductCatalogService
             if (!cmd.Id.HasValue || oldCost != product.WeightedCost || oldPrice != product.SalePrice)
                 db.ProductPriceHistory.Add(new ProductPriceHistory
                 {
-                    ProductId = product.Id, EmployeeId = session.EmployeeId, ChangedAt = now,
+                    ProductId = product.Id, EmployeeId = scope.User.EmployeeId, ChangedAt = now,
                     OldCost = oldCost, NewCost = product.WeightedCost, OldSalePrice = oldPrice,
                     NewSalePrice = product.SalePrice, Reason = cmd.PriceChangeReason?.Trim()
                 });
             db.AuditLogs.Add(new AuditLog
             {
-                EmployeeId = session.EmployeeId, Action = action, EntityName = nameof(Product),
+                EmployeeId = scope.User.EmployeeId, Action = action, EntityName = nameof(Product),
                 Summary = FormattableString.Invariant($"{product.Id}/{fingerprint}"), OccurredAt = now
             });
             db.SaveChanges();
@@ -157,7 +143,7 @@ public sealed class ProductCatalogService : IProductCatalogService
         }, cancellationToken);
 
     public Task ArchiveAsync(int productId, bool archived, CancellationToken cancellationToken = default) =>
-        Write((db, _) =>
+        Write(db =>
         {
             Find(db, productId).SetArchived(archived);
             return db.SaveChanges();
@@ -167,9 +153,9 @@ public sealed class ProductCatalogService : IProductCatalogService
         db.Products.Find(id) ?? throw new RuleException(Words.Get("Ürün bulunamadı."));
 
     public Task<IReadOnlyList<PriceHistoryDto>> GetPriceHistoryAsync(int productId, CancellationToken cancellationToken = default) =>
-        Read<IReadOnlyList<PriceHistoryDto>>((db, _) =>
+        scope.Read<IReadOnlyList<PriceHistoryDto>>(db =>
         {
-            if (!session.Permissions.CanViewCostAndProfit) throw new UnauthorizedAccessException();
+            if (!scope.Access.CanViewCostAndProfit) throw new UnauthorizedAccessException();
             return (from h in db.ProductPriceHistory.AsNoTracking()
                     join e in db.Employees on h.EmployeeId equals e.Id
                     where h.ProductId == productId

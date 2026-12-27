@@ -11,12 +11,18 @@ public sealed class StoreSettingsService(AuthSessionService auth) : IStoreSettin
     private readonly CommerceSession scope = new(auth);
     private readonly StoreImageService images = new(auth);
 
+    private static StoreSettingsDto Snapshot(StoreSettings s) =>
+        new(s.StoreId, s.StoreName, s.CurrencyCode, s.CurrencySymbol, s.DefaultTaxRate, s.LogoRelativePath, s.ReceiptFooter);
+
     public Task<StoreSettingsDto> GetSettingsAsync(CancellationToken cancellationToken = default) =>
-        scope.Read(db => db.StoreSettings.Select(s => new StoreSettingsDto(s.StoreId, s.StoreName, s.CurrencyCode,
-            s.CurrencySymbol, s.DefaultTaxRate, s.LogoRelativePath, s.ReceiptFooter)).Single(), cancellationToken);
+        scope.Read(db => Snapshot(db.StoreSettings.Single()), cancellationToken);
+
+    // Publish after a successful commit and before releasing the session gate.
+    private Task UpdateSettings(Func<InventoryStore, StoreSettingsDto> update, CancellationToken token) =>
+        auth.InSessionAsync(scope.User, store => scope.User.Store = update(store), token);
 
     public Task SaveSettingsAsync(StoreSettingsDto dto, CancellationToken cancellationToken = default) =>
-        auth.InSessionAsync(scope.User, store => store.Write(db =>
+        UpdateSettings(store => store.Write(db =>
         {
             scope.CheckAccess(db);
             Require(scope.Access.CanManageStoreSettings && dto.StoreId == scope.User.StoreId);
@@ -36,7 +42,8 @@ public sealed class StoreSettingsService(AuthSessionService auth) : IStoreSettin
             settings.DefaultTaxRate = dto.DefaultTaxRate;
             settings.LogoRelativePath = dto.LogoRelativePath;
             settings.ReceiptFooter = dto.ReceiptFooter?.Trim();
-            return db.SaveChanges();
+            db.SaveChanges();
+            return Snapshot(settings);
         }), cancellationToken);
 
     public Task<BackupManifestDto> BackupStoreAsync(string destinationZipPath, CancellationToken cancellationToken = default) =>
@@ -46,13 +53,21 @@ public sealed class StoreSettingsService(AuthSessionService auth) : IStoreSettin
         BackupAction(package => package.Read(sourceZipPath, restore: false), cancellationToken);
 
     public Task RestoreStoreAsync(string sourceZipPath, CancellationToken cancellationToken = default) =>
-        BackupAction(package => package.Read(sourceZipPath, restore: true), cancellationToken);
+        UpdateSettings(store =>
+        {
+            OpenArchive(store, cancellationToken).Read(sourceZipPath, restore: true);
+            using var db = store.Open();
+            return Snapshot(db.StoreSettings.Single());
+        }, cancellationToken);
 
     private Task<BackupManifestDto> BackupAction(Func<StoreArchive, BackupManifestDto> action, CancellationToken token) =>
-        auth.InSessionAsync(scope.User, store =>
-        {
-            Require(scope.Access.CanBackupAndRestore);
-            using (var db = store.Open()) scope.CheckAccess(db);
-            return action(new StoreArchive(store, scope, images, token));
-        }, token);
+        auth.InSessionAsync(scope.User, store => action(OpenArchive(store, token)), token);
+
+    private StoreArchive OpenArchive(InventoryStore store, CancellationToken token)
+    {
+        Require(scope.Access.CanBackupAndRestore);
+        using var db = store.Open();
+        scope.CheckAccess(db);
+        return new StoreArchive(store, scope, images, token);
+    }
 }

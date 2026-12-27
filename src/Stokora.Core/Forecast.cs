@@ -12,8 +12,13 @@ public sealed class SsaForecaster : IDemandForecaster
 {
     public IReadOnlyList<float> Predict(IReadOnlyList<float> history, int horizon)
     {
+        if (history is null || history.Count == 0 || horizon <= 0 ||
+            history.Any(value => !float.IsFinite(value) || value < 0))
+            throw new RuleException(Words.Get("Forecast.InvalidHistory"));
         if (history.All(value => value == history[0]))
             return Enumerable.Repeat(history[0], horizon).ToArray();
+        if (history.Count < 21)
+            throw new RuleException(Words.Get("Forecast.InvalidHistory"));
 
         var ml = new MLContext(seed: 103);
         var data = ml.Data.LoadFromEnumerable(history.Select(value => new Observation { Units = value }));
@@ -22,7 +27,7 @@ public sealed class SsaForecaster : IDemandForecaster
         using var engine = model.Fit(data).CreateTimeSeriesEngine<Observation, Prediction>(ml);
         var forecast = engine.Predict().Values;
         if (forecast.Length != horizon || forecast.Any(value => !float.IsFinite(value)))
-            throw new InvalidOperationException("Tahmin modeli geçerli değerler oluşturamadı.");
+            throw new RuleException(Words.Get("Forecast.InvalidResult"));
         return forecast.Select(value => Math.Max(0, value)).ToArray();
     }
 

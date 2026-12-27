@@ -24,6 +24,7 @@ public sealed class StoreImageService(AuthSessionService auth) : IStoreImageServ
         auth.InSessionAsync(scope.User, store =>
         {
             Require(cmd.IsLogo ? scope.Access.CanManageStoreSettings : scope.Access.CanManageCatalogAndPrices);
+            using (var db = store.Open()) scope.CheckAccess(db);
             if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
             var key = $"images/{(cmd.IsLogo ? "logo" : "products")}/{Guid.NewGuid():N}.png";
             var small = Thumbnail(key);
@@ -47,6 +48,7 @@ public sealed class StoreImageService(AuthSessionService auth) : IStoreImageServ
         auth.InSessionAsync<string?>(scope.User, store =>
         {
             if (string.IsNullOrWhiteSpace(relativePath)) return null;
+            using (var db = store.Open()) scope.CheckAccess(db);
             var file = Resolve(store, relativePath);
             return File.Exists(file) ? file : null;
         }, cancellationToken);
@@ -54,6 +56,7 @@ public sealed class StoreImageService(AuthSessionService auth) : IStoreImageServ
     public Task DeleteUnusedImageAsync(string relativePath, CancellationToken cancellationToken = default) =>
         auth.InSessionAsync(scope.User, store => store.Write(db =>
         {
+            scope.CheckAccess(db);
             var file = Resolve(store, relativePath);
             var logo = relativePath.StartsWith("images/logo/", StringComparison.Ordinal);
             Require(logo ? scope.Access.CanManageStoreSettings : scope.Access.CanManageCatalogAndPrices);
@@ -68,13 +71,15 @@ public sealed class StoreImageService(AuthSessionService auth) : IStoreImageServ
 
     internal string Resolve(InventoryStore store, string key) => Resolve(store.DatabasePath, scope.User.StoreId, key);
 
+    internal static bool IsImageFileName(string name) =>
+        name.Length is > 0 and <= 128 && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_') &&
+        !name.StartsWith('.') && !name.Contains("..") &&
+        Path.GetExtension(name).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".webp";
+
     internal static string Resolve(string dbPath, Guid storeId, string key)
     {
         var parts = key.Split('/');
-        if (parts is not ["images", "products" or "logo", var name] ||
-            name.Length > 128 || !name.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_') ||
-            name.StartsWith('.') || name.Contains("..") ||
-            Path.GetExtension(name).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg" or ".webp"))
+        if (parts is not ["images", "products" or "logo", var name] || !IsImageFileName(name))
             throw InvalidImage();
         var path = Path.GetDirectoryName(dbPath)!;
         foreach (var part in new[] { "stores", storeId.ToString("N"), parts[0], parts[1], name })

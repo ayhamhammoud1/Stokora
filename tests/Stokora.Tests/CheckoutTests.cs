@@ -98,6 +98,45 @@ public sealed partial class FoundationTests
     }
 
     [Fact]
+    public async Task PaidReturnDoesNotPreventCollectingLaterCreditSale()
+    {
+        await VerifyReturnSettlement(25m, 12.50m);
+    }
+
+    [Theory]
+    [InlineData(1700, 450)]
+    [InlineData(0, 0)]
+    [InlineData(500, 0)]
+    public Task PartialOrUnpaidInvoiceSettlesDebtBeforePayout(int paid, int payout) =>
+        VerifyReturnSettlement(paid / 100m, payout / 100m);
+
+    private async Task VerifyReturnSettlement(decimal paid, decimal payout)
+    {
+        var t = await OpenTill();
+        var sale = await t.Pos.CompleteSaleAsync(t.Cart(2, paid) with { CustomerId = t.Customer });
+        var service = new ReturnsService(t.Auth);
+        var cmd = new CreateReturnCommand(sale.InvoiceId, [new(sale.Lines.Single().InvoiceItemId, 1)], "Test", Guid.NewGuid());
+        var preview = await service.PreviewReturnAsync(cmd);
+        var posted = await service.CreateReturnAsync(cmd);
+        Assert.Equal(payout, preview.PayoutAmount);
+        Assert.Equal(payout, posted.PayoutAmount);
+        Assert.Equal(12.50m - payout, posted.DebtReduction);
+        var remaining = Math.Max(0m, 12.50m - paid);
+        Assert.Equal(remaining, (await t.Pos.GetInvoiceAsync(sale.InvoiceId))!.RemainingDebt);
+        Assert.Equal(remaining, (await t.Ledger.GetLedgerAsync(PartyType.Customer, t.Customer)).Last().RunningBalance);
+        var later = await t.Pos.CompleteSaleAsync(t.Cart(1, 0) with { CustomerId = t.Customer });
+        var balance = remaining + 12.50m;
+        Assert.Equal(balance, Assert.Single((await t.Ledger.GetCustomersAsync(null)).Items).DerivedReceivableBalance);
+        var payment = new RecordPaymentCommand(PartyType.Customer, t.Customer, null, null, PaymentMethod.Cash, balance, "", Guid.NewGuid());
+        await Assert.ThrowsAsync<RuleException>(() => t.Ledger.RecordPaymentAsync(payment with { Amount = balance + .01m }));
+        await t.Ledger.RecordPaymentAsync(payment);
+        Assert.Equal(0m, (await t.Pos.GetInvoiceAsync(later.InvoiceId))!.RemainingDebt);
+        Assert.Equal(0m, (await t.Ledger.GetLedgerAsync(PartyType.Customer, t.Customer)).Last().RunningBalance);
+        Assert.Equal(payout, (await service.CreateReturnAsync(cmd)).PayoutAmount);
+        Assert.Empty((await t.Pos.QueryInvoicesAsync(new(UnpaidOnly: true))).Items);
+    }
+
+    [Fact]
     public async Task InvalidSalesHaveNoSideEffects()
     {
         var t = await OpenTill();
