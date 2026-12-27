@@ -786,7 +786,7 @@ internal sealed partial class MainForm : Form
             var dimension = Math.Min(Width, Height);
             Theme.Fill(g, new Rectangle(0, (Height - dimension) / 2, dimension, dimension),
                 10 * DeviceDpi / 96f, ThemeTokens.AccentSolid);
-            Theme.Glyph(g, "box", dimension * .22f, (Height - dimension * .56f) / 2f, dimension * .56f, Color.White);
+            AtelierMark.Draw(g, 0, (Height - dimension) / 2f, dimension);
         }
     }
 }

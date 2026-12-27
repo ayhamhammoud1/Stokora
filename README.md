@@ -4,23 +4,25 @@
 
 [تحديث الدخول وخطة التطوير ١٫٢](docs/SHOP-AR.md)
 
-[شاشة الدخول النهارية](docs/Stokora-day.png) · [شاشة الدخول الليلية](docs/Stokora-night.png)
+[الدخول الجديد نهاراً](docs/Atelier-day.png) · [الدخول الجديد ليلاً](docs/Atelier-night.png) · [تعليمات التقييم](docs/DevExpress-Evaluation-AR.md)
+
+[شاشة الدخول السابقة نهاراً](docs/Stokora-day.png) · [شاشة الدخول السابقة ليلاً](docs/Stokora-night.png)
 
 ![Stokora • العربية](docs/Stokora-Onizleme.png)
 
 **Yapay Zeka Destekli Stok ve Envanter Takip Sistemi**
 
-Stokora 1.3.0, Windows x64 üzerinde tek mağaza ve tek depo için çevrimdışı çalışır. Ürün miktarları tam sayıdır. İlk açılışta dil listesinden Türkçe, العربية veya English seçin. İlk kullanımda Arapça ve açık tema seçilidir.
+Stokora 2.0.0-preview.4 (Atelier), Windows x64 üzerinde tek mağaza ve tek depo için çevrimdışı çalışır. Ürün miktarları tam sayıdır. İlk açılışta dil listesinden Türkçe, العربية veya English seçin. İlk kullanımda Arapça ve açık tema seçilidir.
 
-Girişte ve yan menüde ay düğmesiyle koyu tema daire şeklinde yayılır, güneş düğmesiyle geri çekilir. Seçim kaydedilir. Windows animasyonları kapalıyken tema doğrudan değişir. Giriş animasyonu `Login.html`, masaüstü geçişi `ThemeWave.cs` içindedir.
+Girişte ve yan menüde ay düğmesiyle koyu tema daire şeklinde yayılır, güneş düğmesiyle geri çekilir. Seçim kaydedilir. Windows animasyonları kapalıyken tema doğrudan değişir. Giriş animasyonu `Atelier.html`, masaüstü geçişi `ThemeWave.cs` içindedir.
 
-Animasyonlu mağaza girişi için Microsoft Edge WebView2 Runtime gerekir. Login.html uygulamaya gömülüdür ve ağ bağlantısı gerektirmez. Çalışma zamanı kullanılamazsa klasik Windows Forms giriş ekranı açılır.
+Animasyonlu mağaza girişi için Microsoft Edge WebView2 Runtime gerekir. Atelier.html ve üç arka plan görseli uygulamaya gömülüdür ve ağ bağlantısı gerektirmez. Çalışma zamanı kullanılamazsa klasik Windows Forms giriş ekranı açılır.
 
-Mağazayı sürükleyerek döndürün, çift tıklayarak başlangıç açısına dönün. WebGL kullanılamadığında veya kare hızı sürekli düşük kaldığında klasik animasyon açılır. Doğrudan hafif görünümü başlatmak için `Stokora.exe --lightweight` komutunu kullanın.
+Alt bölümdeki küçük resimlerden birini seçin. Seçiminiz cihazda saklanır. Oynat düğmesi resimleri sırayla gösterir. Hareketleri kapatmak için `--lightweight`, eski üç boyutlu giriş için `--classic-shop` seçeneğini kullanın. Bu sürümün varsayılan veri dizini `%LOCALAPPDATA%\Stokora-Atelier-Evaluation` olarak ayrılmıştır. Eski hesaplar otomatik taşınmaz.
 
 **Sınıf sunumu** için Türkçe dilini seçip **Demoyu aç** düğmesine basın. Ürün ekle, Teslim aldım, Satış yaptım ve Alım asistanına sor işlemleri ana ekrandadır. Örnek ürünler ve işlemler sentetiktir. Demo değişiklikleri sonraki açılışta korunur.
 
-**Kendi mağazanız** için Yeni hesap → Hesap aç yolunu izleyin. Bir sonraki açılışta kullanıcı adı ve parola ile giriş yapın. İlk hesap mevcut mağazayı açar. Sonraki her hesap ayrı bir mağaza dosyası alır. Hesaplar bilgisayarda yereldir. Dosya erişimi Windows hesabına bağlıdır. Uygulama içi parola, SQLite dosyalarını şifrelemez.
+**Kendi mağazanız** için Hesap oluştur yolunu izleyin. Bir sonraki açılışta kullanıcı adı ve parola ile giriş yapın. İlk hesap mevcut mağazayı açar. Sonraki her hesap ayrı bir mağaza dosyası alır. Hesaplar bilgisayarda yereldir. Dosya erişimi Windows hesabına bağlıdır. Uygulama içi parola, SQLite dosyalarını şifrelemez.
 
 [Arapça kullanım ve teknik devir raporu](docs/HANDOFF-AR.md)
 
@@ -84,7 +86,7 @@ dotnet publish src/Stokora.Desktop -c Release -r win-x64 --self-contained true -
 
 ## Teslim durumu
 
-Bu çalışma standart Windows Forms bileşenleriyle çalışır. DevExpress 26.1 kurulu bulundu. Lisans kapsamı doğrulandığında ürün ve hareket gridleri ile veri giriş kontrolleri lisanslı WinForms bileşenlerine geçirilmeli ve lisanslı yapı aynı senaryolarla yeniden çalıştırılmalıdır. Föy §2.2 bu aşamayı zorunlu tutar. [DevExpress WinForms lisans koşulları](https://www.devexpress.com/Support/EULAs/winforms-controls.xml)
+Bu yerel değerlendirme sürümünde DevExpress 26.1.7 bileşenleri kullanılır. Ürün tabloları GridControl, grafikler ChartControl, fiş ve raporlar XtraReport ile hazırlanır. Deneme bileşenlerini dağıtmayın. [DevExpress WinForms lisans koşulları](https://www.devexpress.com/Support/EULAs/winforms-controls.xml)
 
 [GitHub deposu](https://github.com/ayhamhammoud1/Stokora) özeldir. Öğretmen ve geliştirme araçları için ayrı erişim gerekir. Veritabanı, günlük, müşteri dosyası, kimlik bilgisi ve lisans dosyaları paylaşılmaz.
 

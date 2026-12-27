@@ -8,6 +8,9 @@ namespace Stokora.Desktop;
 
 internal sealed partial class WelcomeForm
 {
+    private static readonly string[] Scenes = ["counter.jpg", "shop.jpg", "stock.jpg"];
+    private static bool _playedIntro;
+    private readonly bool _classic = Environment.GetCommandLineArgs().Contains("--classic-shop", StringComparer.Ordinal);
     private WebView2? _shop;
     private bool _shown, _fallingBack;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -19,6 +22,7 @@ internal sealed partial class WelcomeForm
         public bool Dark { get; set; }
         public string Name { get; set; } = "";
         public string Password { get; set; } = "";
+        public int Scene { get; set; }
         public bool Matches { get; set; }
     }
 
@@ -68,6 +72,12 @@ internal sealed partial class WelcomeForm
                     UseNative(new InvalidOperationException());
             };
             browser.WebMessageReceived += Receive;
+            if (!_classic)
+            {
+                browser.NavigateToString(ReadResource("Atelier.html")
+                    .Replace("__BACK__", ColorTranslator.ToHtml(Theme.Canvas)));
+                return;
+            }
             if (!Environment.GetCommandLineArgs().Contains("--lightweight", StringComparer.Ordinal))
             {
                 try { await browser.AddScriptToExecuteOnDocumentCreatedAsync(ReadResource("three.min.js")); }
@@ -87,6 +97,28 @@ internal sealed partial class WelcomeForm
         using var stream = typeof(WelcomeForm).Assembly.GetManifestResourceStream("Stokora." + name);
         using var reader = new StreamReader(stream!);
         return reader.ReadToEnd();
+    }
+
+    private static byte[] Photo(string name)
+    {
+        using var stream = typeof(WelcomeForm).Assembly.GetManifestResourceStream("Stokora." + name)
+            ?? throw new InvalidOperationException("Missing login image.");
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
+    private int SavedScene()
+    {
+        var path = Path.Combine(_folder, "login-scene.txt");
+        try
+        {
+            if (File.Exists(path) && int.TryParse(File.ReadAllText(path), out var index)
+                && (uint)index < Scenes.Length) return index;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { Diagnostics.Write("scene-load", ex); }
+        return 0;
     }
 
     private async void WatchStartup()
@@ -127,10 +159,22 @@ internal sealed partial class WelcomeForm
             {
                 case "ready":
                     Send(new { type = "init", language = current.Language, dark = current.Dark,
-                        existing = File.Exists(Path.Combine(_folder, "magaza.db")) });
+                        existing = File.Exists(Path.Combine(_folder, "magaza.db")),
+                        animate = ThemeTokens.AnimationsEnabled, intro = !_playedIntro, scene = SavedScene(),
+                        photos = _classic ? null : Scenes.Select(Photo).ToArray() });
+                    return;
+                case "scene" when _shown && !_classic && (uint)request.Scene < Scenes.Length:
+                    try
+                    {
+                        Directory.CreateDirectory(_folder);
+                        File.WriteAllText(Path.Combine(_folder, "login-scene.txt"), request.Scene.ToString());
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    { Diagnostics.Write("scene-save", ex); }
                     return;
                 case "shown":
                     _shown = true;
+                    _playedIntro = true;
                     return;
                 case "style" when request.Language != null && Appearance.Languages.Contains(request.Language):
                     try

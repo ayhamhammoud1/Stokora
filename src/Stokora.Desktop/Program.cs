@@ -22,7 +22,7 @@ internal static class Program
 
             var folder = dataOption >= 0
                 ? Path.GetFullPath(args[dataOption + 1])
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora-DX-Evaluation");
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora-Atelier-Evaluation");
 
             Diagnostics.Folder = folder;
             ThemeTokens.Configure(lightweight);

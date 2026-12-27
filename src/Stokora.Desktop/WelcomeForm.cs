@@ -21,7 +21,8 @@ internal sealed partial class WelcomeForm : Form
         AutoScaleMode = AutoScaleMode.Dpi;
         Font = Theme.Font();
         StartPosition = FormStartPosition.CenterScreen;
-        ClientSize = new Size(930, 675);
+        ClientSize = new Size(1200, 760);
+        WindowState = FormWindowState.Maximized;
         MinimumSize = new Size(780, 635);
         Text = Words.Get("Stokora | Envanter Yönetimi");
         BackColor = Theme.Canvas;
@@ -165,7 +166,7 @@ internal sealed partial class WelcomeForm : Form
             var size = Math.Min(Width, Height);
             e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
             Theme.Fill(e.Graphics, new Rectangle(0, 0, size, size), size * .22f, Theme.Primary);
-            Theme.Glyph(e.Graphics, "box", size * .2f, size * .2f, size * .6f, Color.White);
+            AtelierMark.Draw(e.Graphics, 0, 0, size);
         }
     }
 }
