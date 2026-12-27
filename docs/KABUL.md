@@ -1,6 +1,6 @@
 # Kabul matrisi
 
-Föy, dersin resmî koşullarını belirler. Ayham için hazırlanan plan, SQLite, EF Core, ML.NET, tek depo ve Türkçe arayüz gibi uygulama kararlarını açıklar.
+Föy, dersin resmî koşullarını belirler. Proje planı, SQLite, EF Core, ML.NET, tek depo ve Türkçe arayüz gibi uygulama kararlarını açıklar.
 
 | Föy / kapsam | Kabul ölçütü | Doğrulama ve sonuç |
 | --- | --- | --- |
@@ -14,9 +14,9 @@ Föy, dersin resmî koşullarını belirler. Ayham için hazırlanan plan, SQLit
 | Ürün pilotu | Tutarlı yedek, eskisini ezmeme ve veriyi tekrar açma | Gerçek SQLite ile yedeği yeni veritabanı olarak açma ve stok karşılaştırması geçti. |
 | §2.5, §5, §7 / AI (+10 gösterimi) | Yerel SSA, 7 günlük tahmin, yetersiz geçmiş, zaman sıralı MAE | 120 günlük iki demo SKU, dört değerlendirme ve seyrek tarihli üçüncü SKU geçti. Puanlandırma, §5 ile §2.5’in farklı ifadeleri nedeniyle öğretmen onayı bekliyor. |
 | §2.4, §6.1, §7 / GitHub (10) | Kaynak, artımlı gerçek commit’ler, README, öğretmen erişimi | [Özel GitHub deposu](https://github.com/ayhamhammoud1/Stokora), Git geçmişi ve README hazır. Öğretmen erişimi bekliyor. |
-| §6.2, §7 / rapor (10) | Sekiz zorunlu içerik, gerçek görseller, kaynaklar ve repo bağlantısı | Önceki PDF taslaktır. Market ekranları, DevExpress, satış ve iade akışı, güncel veri modeli ve yapay zekâ kullanım beyanı ile yenilenmeli. |
+| §6.2, §7 / rapor (10) | Sekiz zorunlu içerik, gerçek görseller, kaynaklar ve repo bağlantısı | Güncel teknik rapor ve örnek PDF eklendi. Kişisel kapak bilgileri yalnızca ayrı teslim dosyasında bulunur. |
 | §6.3, §7 / sunum (10) | Canlı senaryo, mimari, OOP ve AI gösterimi | Canlı demo akışı ve tekrarlanabilir sentetik veri hazır. Öğretmen ortamı ve süre teyidi bekliyor. |
-| §4, §8 | Konu kaydı, bireysel çalışma, AI açıklaması | Konu kaydı doğrulanmadı. Codex ve Antigravity kullanımı README’de açıklandı. Öğrenci raporunda da belirtilmeli. |
+| §4, §8 | Konu kaydı, bireysel çalışma, AI açıklaması | Konu kaydı doğrulanmadı. Codex ve Antigravity kullanımı README’de açıklandı. Raporun önsözünde de belirtildi. |
 | Teknik sınır | Kompakt pencere ile %125 DPI, öngörü sırasında UI yanıtı | Bu Windows cihazında 1000×680 istemci alanı ve 120 DPI denendi. Ayrı cihaz ve diğer ölçekler bekliyor. |
 
 ## Market değerlendirmesi
@@ -26,7 +26,7 @@ Release derlemesinde hata yok. 75 otomatik test geçti. Yerel Windows denemesind
 - Ödenmiş, kısmen ödenmiş ve açık satışların iadesi ayrı ayrı denendi. İade sonrası başka bir veresiye satışın tahsilatı, fazla ödeme engeli ve hesap özeti doğrulandı.
 - Kasiyerin başkasının stok hareketlerine ve yetkisiz tahminlere erişemediği kontrol edildi. Çok satanlar hesabında iadeler düşülüyor.
 - Önceki ZIP yedeğinden dönüş, görsel kurtarma, mağaza ayarlarının yenilenmesi ve dokuz indeks için SQLite sorgu planları kontrol edildi.
-- Bu kontroller her donanımda çalışmayı veya fiziksel yazıcı çıktısını garanti etmez. GitHub erişimi, son rapor ve sınıfta canlı gösterim ayrıca doğrulanmalıdır.
+- Bu kontroller her donanımda çalışmayı veya fiziksel yazıcı çıktısını garanti etmez. Dersi veren öğretim elemanının erişimi ve sınıfta canlı gösterim ayrıca doğrulanmalıdır.
 
 ## Sürüm 1.1 doğrulaması
 
@@ -42,4 +42,3 @@ Release derlemesinde hata yok. 75 otomatik test geçti. Yerel Windows denemesind
 - Demo ve mağaza dosyalarını ayrı klasörler/isimlerle açın. Ürün formunu, stok akışını, tarih filtresini ve satın alma önerisini canlı deneyin.
 
 Belirtilmesi beklenen ders bilgileri teslim tarihi, rapor biçimi ve dili, sunum süresi, konunun sınıf listesine kaydı, repo bağlantısı ve DevExpress lisansı. Ticari saha kurulumu için ayrı bir Windows cihazında başlatma, güncelleme ve yedekten çalışma kabulü gerekir.
-
