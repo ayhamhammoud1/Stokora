@@ -81,7 +81,11 @@ internal sealed partial class MainForm : Form
         };
         if (initializeStore)
         {
-            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            var windowIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Icon = windowIcon;
+            // Close followed by Dispose can run cleanup twice. Form.Icon can then
+            // return WinForms' shared default, which the application does not own.
+            Disposed += (_, _) => windowIcon?.Dispose();
             _store = _openStore(Session);
             _services = StoreServices.Create(_authSession);
             LoadCurrentStoreSettingsSafe();
@@ -780,13 +784,7 @@ internal sealed partial class MainForm : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
-        {
-            _sidebarTips.Dispose();
-            var icon = Icon;
-            Icon = null;
-            icon?.Dispose();
-        }
+        if (disposing && !IsDisposed) _sidebarTips.Dispose();
         base.Dispose(disposing);
     }
 

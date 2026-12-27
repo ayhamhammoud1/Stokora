@@ -24,7 +24,9 @@ internal sealed partial class WelcomeForm : Form
         _folder = folder;
         _authSession = authSession;
         _prepareDashboard = prepareDashboard;
-        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        var windowIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Icon = windowIcon;
+        Disposed += (_, _) => windowIcon?.Dispose();
         AutoScaleMode = AutoScaleMode.None;
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(1200,730);
@@ -195,14 +197,9 @@ internal sealed partial class WelcomeForm : Form
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing)
+        if (disposing && !_face.IsDisposed)
         {
-            var faceRegion = _face.Region;
             _face.Region = null;
-            faceRegion?.Dispose();
-            var icon = Icon;
-            Icon = null;
-            icon?.Dispose();
         }
         base.Dispose(disposing);
     }
