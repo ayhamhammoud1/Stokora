@@ -48,6 +48,7 @@ internal sealed partial class MainForm
         aiTipLbl.Name = "OverviewAiTip";
         aiTipLbl.Dock = DockStyle.Fill;
         aiTipLbl.AutoSize = false;
+        aiTipLbl.AutoEllipsis = true;
         aiTipLbl.TextAlign = ContentAlignment.MiddleLeft;
         aiTipLbl.Cursor = Cursors.Hand;
         var aiGoBtn = Button(Pick("عرض المساعد", "Asistana git", "Open Advisor"), 148, "spark", () => { _askAssistant = true; Display(Page.Forecast); }, "link");
@@ -201,7 +202,15 @@ internal sealed partial class MainForm
             var view = Button(Pick("عرض الكل", "Tümünü gör", "View all"), 126, "right",
                 () => { _lowOnly = true; _categoriesTab = false; Display(Page.Products); }, "link");
             view.Name = "ViewLow";
-            hRows.Controls.Add(SectionTitle(Pick("الأكثر مبيعاً والتنبيهات", "Çok satanlar ve uyarılar", "Top sellers & alerts"), view), 0, 0);
+            var fullTitle = Pick("الأكثر مبيعاً والتنبيهات", "Çok satanlar ve uyarılar", "Top sellers & alerts");
+            var compactTitle = Pick("أبرز الأصناف", "Öne çıkanlar", "Highlights");
+            var heading = SectionTitle(fullTitle, out var label, view);
+            label.AutoSize = false;
+            label.AutoEllipsis = true;
+            label.SizeChanged += (_, _) => label.Text =
+                TextRenderer.MeasureText(fullTitle, label.Font, Size.Empty, TextFormatFlags.NoPrefix).Width
+                    > label.ClientSize.Width ? compactTitle : fullTitle;
+            hRows.Controls.Add(heading, 0, 0);
             if (items.Count == 0)
                 hRows.Controls.Add(Theme.Label(Pick("لا توجد تنبيهات حالياً.", "Şu an uyarı yok.", "No alerts right now."), 9.5f, color: Theme.Muted), 0, 1);
 
