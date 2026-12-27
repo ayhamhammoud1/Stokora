@@ -393,7 +393,7 @@ internal sealed class PriceHistoryDialog : XtraForm
             catch (Exception ex)
             {
                 Diagnostics.Write("price-history", ex);
-                MessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                DevExpress.XtraEditors.XtraMessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 Close();
             }
         };

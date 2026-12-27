@@ -37,7 +37,7 @@ internal sealed partial class MainForm
         var root = PageLayout(154, 0, 108, 12, -100);
         var storeName = _isDemo ? Pick("المتجر التجريبي", "Demo mağaza", "Demo store") : CurrentStore.StoreName;
         root.Controls.Add(new WorkspaceBanner(Words.Get("Mağaza özeti"),
-            storeName + "   •   " + today.ToString(Appearance.Arabic ? "dddd، d MMMM yyyy" : "dddd, d MMMM yyyy", Locale),
+            storeName + "   •   " + today.ToString(Desktop.Appearance.Arabic ? "dddd، d MMMM yyyy" : "dddd, d MMMM yyyy", Locale),
             true, [.. shortcuts]), 0, 0);
 
         // Optional AI recommendation strip (visible when TopAiRecommendationText is non-empty)

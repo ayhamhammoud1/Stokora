@@ -386,7 +386,7 @@ internal sealed partial class MainForm
                     if (IsDisposed) return;
                     ResetSessionWorkspaceState(Session);
                     status.Text = Pick("تمت استعادة النسخة الاحتياطية بنجاح.", "Yedek başarıyla geri yüklendi.", "Backup restored successfully.");
-                    MessageBox.Show(this, Pick("تمت استعادة بيانات المتجر وصوره وشعاره بنجاح.", "Mağaza verileri, görseller ve logo geri yüklendi.", "Store data, images, and logo were restored successfully."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    DevExpress.XtraEditors.XtraMessageBox.Show(this, Pick("تمت استعادة بيانات المتجر وصوره وشعاره بنجاح.", "Mağaza verileri, görseller ve logo geri yüklendi.", "Store data, images, and logo were restored successfully."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 catch (RuleException ex) { manifestLbl.ForeColor = ThemeTokens.Rose; manifestLbl.Text = ex.Message; }
                 catch (Exception ex) { Diagnostics.Write("zip-restore", ex); manifestLbl.ForeColor = ThemeTokens.Rose; manifestLbl.Text = Pick("تعذرت الاستعادة. لم تتغير بيانات المتجر.", "Geri yükleme başarısız. Mevcut veriler korundu.", "Restore failed. Existing store data was preserved."); }
@@ -397,7 +397,7 @@ internal sealed partial class MainForm
         stack.Controls.Add(SimpleSettingCard(
             Pick("اللغة والمظهر", "Dil ve görünüm", "Language and appearance"),
             Pick("تُحفظ اختياراتك على هذا الجهاز.", "Seçimleriniz bu bilgisayara kaydedilir.", "Your preferences are saved on this computer."),
-            Appearance.Picker(_folder, RefreshAppearance)), 0, 2);
+            Desktop.Appearance.Picker(_folder, RefreshAppearance)), 0, 2);
 
         stack.Controls.Add(SimpleSettingCard(
             Pick("الحساب الحالي", "Geçerli hesap", "Current account"),

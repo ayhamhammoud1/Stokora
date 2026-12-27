@@ -176,7 +176,7 @@ internal sealed partial class MainForm
             }
             catch (UnauthorizedAccessException)
             {
-                MessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                DevExpress.XtraEditors.XtraMessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 Display(Page.Overview);
             }
             catch (Exception ex) { Diagnostics.Write("finance-load", ex); }

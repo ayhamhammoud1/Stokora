@@ -81,7 +81,7 @@ internal sealed partial class MainForm
         var restrictedBadge = new Badge(RestrictedSectionNotice, Theme.Amber, Theme.AmberTint)
         {
             Name = "AdvisorRestrictedBadge",
-            Dock = Appearance.Arabic ? DockStyle.Right : DockStyle.Left,
+            Dock = Desktop.Appearance.Arabic ? DockStyle.Right : DockStyle.Left,
             Width = 380,
             Height = 26,
             Visible = false
@@ -467,7 +467,7 @@ internal sealed partial class MainForm
 
                 var pts = result.Points;
                 var sep = pts.TakeWhile(p => p.HistoricalDemand.HasValue).Count();
-                chart.Set(pts.Select(p => p.Day.ToString(Appearance.Arabic ? "dd/MM" : "dd MMM", Locale)).ToArray(),
+                chart.Set(pts.Select(p => p.Day.ToString(Desktop.Appearance.Arabic ? "dd/MM" : "dd MMM", Locale)).ToArray(),
                 [
                     new PlotSeries(Words.Get("Gerçek satış"), Theme.Teal, pts.Select(p => (float?)p.HistoricalDemand).ToArray()),
                     new PlotSeries(Words.Get("Tahmin"), Theme.Primary, pts.Select(p => (float?)p.PredictedDemand).ToArray(), Dashed: true)

@@ -198,7 +198,7 @@ internal sealed partial class MainForm
         {
             if (cachedSuppliers.Count == 0)
             {
-                MessageBox.Show(this, Pick("أضف مورداً واحداً على الأقل من تبويب الموردين أولاً.", "Önce Tedarikçiler sekmesinden bir tedarikçi ekleyin.", "Add at least one supplier first from the Suppliers tab."), PagePurchases, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                DevExpress.XtraEditors.XtraMessageBox.Show(this, Pick("أضف مورداً واحداً على الأقل من تبويب الموردين أولاً.", "Önce Tedarikçiler sekmesinden bir tedarikçi ekleyin.", "Add at least one supplier first from the Suppliers tab."), PagePurchases, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             using var dlg = new CreatePurchaseOrderDialog(_services, cachedSuppliers, symbol, _isDemo);

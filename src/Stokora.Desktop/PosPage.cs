@@ -232,7 +232,7 @@ internal sealed partial class MainForm
             if (latestPreview == null || amount <= 0) return;
             if (amount > latestPreview.RemainingCreditBalance)
             {
-                MessageBox.Show(this, Pick("الدفعة أكبر من المبلغ المتبقي.", "Ödeme kalan tutarı aşıyor.", "Payment exceeds the remaining balance."),
+                DevExpress.XtraEditors.XtraMessageBox.Show(this, Pick("الدفعة أكبر من المبلغ المتبقي.", "Ödeme kalan tutarı aşıyor.", "Payment exceeds the remaining balance."),
                     PagePos, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -309,16 +309,16 @@ internal sealed partial class MainForm
                 catch (Exception printError)
                 {
                     Diagnostics.Write("sale-print", printError);
-                    MessageBox.Show(this, Pick("تم حفظ البيع. أعد الطباعة من سجل الفواتير.", "Satış kaydedildi. Fatura geçmişinden tekrar yazdırın.",
+                    DevExpress.XtraEditors.XtraMessageBox.Show(this, Pick("تم حفظ البيع. أعد الطباعة من سجل الفواتير.", "Satış kaydedildi. Fatura geçmişinden tekrar yazdırın.",
                         "Sale saved. Reprint from invoice history."), receipt.InvoiceNumber, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
-            catch (RuleException ex) { MessageBox.Show(this, ex.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information); }
-            catch (UnauthorizedAccessException) { MessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (RuleException ex) { DevExpress.XtraEditors.XtraMessageBox.Show(this, ex.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+            catch (UnauthorizedAccessException) { DevExpress.XtraEditors.XtraMessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             catch (Exception ex)
             {
                 Diagnostics.Write("pos-complete", ex);
-                MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                DevExpress.XtraEditors.XtraMessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
@@ -465,12 +465,12 @@ internal sealed partial class MainForm
                 if (busy || _screenGeneration != generation || barcodeBox.IsDisposed) return;
                 if (found is null)
                 {
-                    MessageBox.Show(this, Pick("لم يُعثر على صنف بهذا الباركود أو SKU.", "Bu barkod veya SKU bulunamadı.", "No product found for that barcode or SKU."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    DevExpress.XtraEditors.XtraMessageBox.Show(this, Pick("لم يُعثر على صنف بهذا الباركود أو SKU.", "Bu barkod veya SKU bulunamadı.", "No product found for that barcode or SKU."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
                 if (found.Archived || found.SalePrice <= 0 || found.Balance <= 0)
                 {
-                    MessageBox.Show(this, Pick("هذا الصنف غير جاهز للبيع (تحقق من السعر والرصيد).", "Bu ürün satışa hazır değil (fiyat ve stoğu kontrol edin).", "This product is not ready for sale (check price and stock)."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    DevExpress.XtraEditors.XtraMessageBox.Show(this, Pick("هذا الصنف غير جاهز للبيع (تحقق من السعر والرصيد).", "Bu ürün satışa hazır değil (fiyat ve stoğu kontrol edin).", "This product is not ready for sale (check price and stock)."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
                 productCache[found.Id] = found with { Name = SampleName(found.Name) };
@@ -545,7 +545,7 @@ internal sealed partial class MainForm
                     {
                         if (!ready)
                         {
-                            MessageBox.Show(this, Pick("هذا الصنف يحتاج سعراً ورصيداً متاحاً قبل البيع.", "Satış için fiyat ve stok gerekir.", "Product needs a price and available stock before selling."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            DevExpress.XtraEditors.XtraMessageBox.Show(this, Pick("هذا الصنف يحتاج سعراً ورصيداً متاحاً قبل البيع.", "Satış için fiyat ve stok gerekir.", "Product needs a price and available stock before selling."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
                             return;
                         }
                         AddItemToPosCart(p.Id, 1);

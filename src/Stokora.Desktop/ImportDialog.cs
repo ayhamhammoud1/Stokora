@@ -16,7 +16,7 @@ internal sealed partial class MainForm
             var preview = _store.PreviewImport(source);
             using var dialog = new DevExpress.XtraEditors.XtraForm
             {
-                RightToLeft = Appearance.Direction, RightToLeftLayout = Appearance.Arabic,
+                RightToLeft = Desktop.Appearance.Direction, RightToLeftLayout = Desktop.Appearance.Arabic,
                 Text = Words.Get("Ürün aktarım önizlemesi | Stokora"),
                 ClientSize = new Size(770, 470), MinimumSize = new Size(570, 335),
                 AutoScaleDimensions = new SizeF(96, 96), AutoScaleMode = AutoScaleMode.Dpi, Font = Theme.Font(),

@@ -77,7 +77,7 @@ internal sealed class PageNavigator
         catch (Exception ex)
         {
             Diagnostics.Write("page-query", ex);
-            MessageBox.Show(host.FindForm(), Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."),
+            DevExpress.XtraEditors.XtraMessageBox.Show(host.FindForm(), Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."),
                 "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return null;
         }

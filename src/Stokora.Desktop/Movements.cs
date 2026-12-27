@@ -271,7 +271,7 @@ internal sealed partial class MainForm
                 var active = _products.Where(p => !p.Archived).ToArray();
                 if (active.Length == 0)
                 {
-                    MessageBox.Show(this, Words.Get("Önce etkin bir ürün oluşturun."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    DevExpress.XtraEditors.XtraMessageBox.Show(this, Words.Get("Önce etkin bir ürün oluşturun."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
                 using var dlg = new StockAdjustmentDialog(_services.Movements, active, _movementProduct, _store.Today);

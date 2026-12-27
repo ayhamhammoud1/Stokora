@@ -112,7 +112,7 @@ internal sealed partial class MainForm
         {
             var badge = new Badge(CostHiddenBadge, Theme.Amber, Theme.AmberTint)
             {
-                Dock = Appearance.Arabic ? DockStyle.Right : DockStyle.Left,
+                Dock = Desktop.Appearance.Arabic ? DockStyle.Right : DockStyle.Left,
                 Width = 340,
                 Height = 26,
                 Margin = new Padding(0, 0, 0, 4)

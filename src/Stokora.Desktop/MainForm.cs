@@ -7,7 +7,7 @@ using Stokora.Desktop.Design;
 
 namespace Stokora.Desktop;
 
-internal sealed partial class MainForm : Form
+internal sealed partial class MainForm : XtraForm
 {
     private enum Page { Overview, Products, Pos, Returns, Customers, Movements, Forecast, Purchases, Reports, Finance, Settings }
 
@@ -70,7 +70,7 @@ internal sealed partial class MainForm : Form
         InitializeComponent();
         // Mirror the layout, never the top-level HWND. Changing Form.RightToLeftLayout
         // at runtime destroys the window and recreates every native child handle.
-        _shellRoot.RightToLeft = Appearance.Direction;
+        _shellRoot.RightToLeft = Desktop.Appearance.Direction;
         KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.F2 && _page == Page.Pos && _focusBarcodeAction is not null)
@@ -234,7 +234,7 @@ internal sealed partial class MainForm : Form
             bar.Controls.Add(roleBadge, nextCol++, 0);
         }
 
-        bar.Controls.Add(Appearance.CreateTopBarControls(_folder, RefreshAppearance), nextCol++, 0);
+        bar.Controls.Add(Desktop.Appearance.CreateTopBarControls(_folder, RefreshAppearance), nextCol++, 0);
 
         var refresh = new ActionButton("", 34, "refresh", "secondary")
         {
@@ -251,7 +251,7 @@ internal sealed partial class MainForm : Form
 
     private Control BuildBrand(bool collapsed)
     {
-        var collapseIcon = collapsed ? (Appearance.Arabic ? "collapse" : "expand") : (Appearance.Arabic ? "expand" : "collapse");
+        var collapseIcon = collapsed ? (Desktop.Appearance.Arabic ? "collapse" : "expand") : (Desktop.Appearance.Arabic ? "expand" : "collapse");
         var toggleTip = collapsed ? UiCopy.ExpandSidebar : UiCopy.CollapseSidebar;
         if (collapsed)
         {
@@ -400,7 +400,7 @@ internal sealed partial class MainForm : Form
         catch (Exception ex)
         {
             Diagnostics.Write("demo-role-switch", ex);
-            MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            DevExpress.XtraEditors.XtraMessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally { _sessionBusy = false; }
     }
@@ -414,7 +414,7 @@ internal sealed partial class MainForm : Form
             return;
         }
         var destination = Words.Get("Sentetik demo verileri");
-        if (MessageBox.Show(this, Words.Format("{0} açılacak. Veriler ayrı dosyalarda saklanır.", destination),
+        if (DevExpress.XtraEditors.XtraMessageBox.Show(this, Words.Format("{0} açılacak. Veriler ayrı dosyalarda saklanır.", destination),
             Words.Get("Çalışma alanını değiştir"), MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
             return;
 
@@ -427,7 +427,7 @@ internal sealed partial class MainForm : Form
         catch (Exception ex)
         {
             Diagnostics.Write("demo-switch", ex);
-            MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            DevExpress.XtraEditors.XtraMessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally { _sessionBusy = false; }
     }
@@ -512,16 +512,16 @@ internal sealed partial class MainForm : Form
         ResumeLayout(true);
     }
 
-    private bool _displayedDark = Appearance.Current.Dark;
+    private bool _displayedDark = Desktop.Appearance.Current.Dark;
 
     private void RefreshAppearance()
     {
-        if (_displayedDark != Appearance.Current.Dark)
+        if (_displayedDark != Desktop.Appearance.Current.Dark)
         {
             // Keep controls, input, selection, scroll position and data bindings alive.
-            Appearance.EnsureSkin();
+            Desktop.Appearance.EnsureSkin();
             ThemePalette.Apply(this);
-            _displayedDark = Appearance.Current.Dark;
+            _displayedDark = Desktop.Appearance.Current.Dark;
             return;
         }
 
@@ -537,7 +537,7 @@ internal sealed partial class MainForm : Form
             _focusBarcodeAction = null;
             _currentScreen?.Dispose();
             _currentScreen = null;
-            _shellRoot.RightToLeft = Appearance.Direction;
+            _shellRoot.RightToLeft = Desktop.Appearance.Direction;
             Text = Words.Get("Stokora | Envanter Yönetimi");
             BackColor = content.BackColor = ThemeTokens.Canvas;
             toolbar.BackColor = ThemeTokens.Surface;
@@ -578,7 +578,7 @@ internal sealed partial class MainForm : Form
         content.SuspendLayout();
         var nextScreen = new UserControl
         {
-            RightToLeft = Appearance.Direction,
+            RightToLeft = Desktop.Appearance.Direction,
             Dock = DockStyle.Fill,
             Margin = Padding.Empty,
             BackColor = ThemeTokens.Canvas,
@@ -702,7 +702,7 @@ internal sealed partial class MainForm : Form
     {
         if (!Permissions.CanManageCatalogAndPrices)
         {
-            MessageBox.Show(this, UiCopy.RestrictedSectionNotice, UiCopy.UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            DevExpress.XtraEditors.XtraMessageBox.Show(this, UiCopy.RestrictedSectionNotice, UiCopy.UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         try
@@ -721,12 +721,12 @@ internal sealed partial class MainForm : Form
         }
         catch (UnauthorizedAccessException)
         {
-            MessageBox.Show(this, UiCopy.RestrictedSectionNotice, UiCopy.UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            DevExpress.XtraEditors.XtraMessageBox.Show(this, UiCopy.RestrictedSectionNotice, UiCopy.UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         catch (Exception exception)
         {
             Diagnostics.Write("new-product", exception);
-            MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            DevExpress.XtraEditors.XtraMessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -756,7 +756,7 @@ internal sealed partial class MainForm : Form
                 $"تم إنشاء النسخة الاحتياطية (صور: {manifest.IncludedImageCount}).",
                 $"Yedek oluşturuldu (görsel: {manifest.IncludedImageCount}).",
                 $"Backup created (images: {manifest.IncludedImageCount}).");
-            MessageBox.Show(this,
+            DevExpress.XtraEditors.XtraMessageBox.Show(this,
                 UiCopy.Pick(
                     $"تم حفظ النسخة الاحتياطية والتحقق من سلامتها.\nالمتجر: {manifest.StoreName}\nالإصدار: {manifest.AppVersion} (المخطط {manifest.SchemaVersion})\nالصور المرفقة: {manifest.IncludedImageCount}",
                     $"Yedek kaydedildi ve doğrulandı.\nMağaza: {manifest.StoreName}\nSürüm: {manifest.AppVersion} (Şema {manifest.SchemaVersion})\nGörseller: {manifest.IncludedImageCount}",
@@ -765,16 +765,16 @@ internal sealed partial class MainForm : Form
         }
         catch (RuleException exception)
         {
-            MessageBox.Show(this, exception.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            DevExpress.XtraEditors.XtraMessageBox.Show(this, exception.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (UnauthorizedAccessException)
         {
-            MessageBox.Show(this, UiCopy.RestrictedSectionNotice, UiCopy.UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            DevExpress.XtraEditors.XtraMessageBox.Show(this, UiCopy.RestrictedSectionNotice, UiCopy.UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         catch (Exception exception)
         {
             Diagnostics.Write("backup", exception);
-            MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            DevExpress.XtraEditors.XtraMessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 

@@ -6,7 +6,7 @@ using static Stokora.Desktop.Design.UiCopy;
 
 namespace Stokora.Desktop;
 
-internal sealed partial class WelcomeForm : Form
+internal sealed partial class WelcomeForm : XtraForm
 {
     private readonly string _folder;
     private readonly IAuthSessionService _authSession;
@@ -39,11 +39,11 @@ internal sealed partial class WelcomeForm : Form
         _scene = new MarketScene(_face);
         Controls.Add(_scene);
         _face.SizeChanged += (_,_) => Arrange();
-        _mode.Click += (_,_) => Change(Appearance.Current with { Dark = !LoginPalette.Dark });
+        _mode.Click += (_,_) => Change(Desktop.Appearance.Current with { Dark = !LoginPalette.Dark });
         foreach (var button in _langs)
         {
             button.Text = button.Name == "ar" ? "ع" : button.Name.ToUpperInvariant();
-            button.Click += (_,_) => Change(Appearance.Current with { Language = button.Name });
+            button.Click += (_,_) => Change(Desktop.Appearance.Current with { Language = button.Name });
         }
         _eye.Click += (_,_) => { Mask(!_password.Properties.UseSystemPasswordChar); _password.Focus(); };
         _toggle.Click += (_,_) =>
@@ -82,13 +82,13 @@ internal sealed partial class WelcomeForm : Form
 
     private void Change(Appearance next)
     {
-        if (_busy || next == Appearance.Current) return;
+        if (_busy || next == Desktop.Appearance.Current) return;
         Mask(true);
         using var wave = next.Dark != LoginPalette.Dark && ThemeTokens.AnimationsEnabled ? ThemeWave.Capture(_mode) : null;
         try
         {
-            Appearance.Save(_folder,next);
-            Appearance.EnsureSkin();
+            Desktop.Appearance.Save(_folder,next);
+            Desktop.Appearance.EnsureSkin();
             _face.Message = "";
             Arrange();
             wave?.Reveal(next.Dark);
@@ -139,7 +139,7 @@ internal sealed partial class WelcomeForm : Form
         if (_register) _face.Place(_confirm,Row(start+116,46),Words.Get("Parolayı doğrula"),body);
         else _confirm.Tag = null;
         int eye = P(39);
-        _eye.Bounds = new(Appearance.Arabic ? password.Left+P(10) : password.Right-eye-P(10),password.Top+P(4),eye,eye);
+        _eye.Bounds = new(Desktop.Appearance.Arabic ? password.Left+P(10) : password.Right-eye-P(10),password.Top+P(4),eye,eye);
         _eye.BackColor = LoginPalette.Well;
         Mask(_password.Properties.UseSystemPasswordChar);
         int y = _register ? 348 : 335;
@@ -209,7 +209,7 @@ internal sealed partial class WelcomeForm : Form
     {
 
         await Task.Yield();
-        Appearance.Load(_folder);
+        Desktop.Appearance.Load(_folder);
         MainForm? dashboard = null;
         try
         {

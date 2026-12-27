@@ -58,7 +58,7 @@ internal static class Program
         catch (Exception exception)
         {
             Diagnostics.Write("startup", exception);
-            MessageBox.Show(Words.Get("Stokora başlatılamadı. Veri klasörüne yazma iznini kontrol edin."),
+            DevExpress.XtraEditors.XtraMessageBox.Show(Words.Get("Stokora başlatılamadı. Veri klasörüne yazma iznini kontrol edin."),
                 "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }

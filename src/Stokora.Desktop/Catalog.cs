@@ -536,7 +536,7 @@ internal sealed partial class MainForm
             if (!canManage || Selected() is not { } current) return;
             if (current.ProductCount > 0)
             {
-                MessageBox.Show(this, Words.Get("Önce kategoriye bağlı ürünlerin kategorisini değiştirin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                DevExpress.XtraEditors.XtraMessageBox.Show(this, Words.Get("Önce kategoriye bağlı ürünlerin kategorisini değiştirin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             if (!Confirm(this, Words.Get("Kategoriyi sil"), Words.Format("{0} silinsin mi?", current.Name))) return;
@@ -546,8 +546,8 @@ internal sealed partial class MainForm
                 status.Text = Words.Get("Kategori silindi.");
                 await ReloadAsync();
             }
-            catch (RuleException ex) { MessageBox.Show(this, ex.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information); }
-            catch (Exception ex) { Diagnostics.Write("category-delete", ex); MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+            catch (RuleException ex) { DevExpress.XtraEditors.XtraMessageBox.Show(this, ex.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+            catch (Exception ex) { Diagnostics.Write("category-delete", ex); DevExpress.XtraEditors.XtraMessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error); }
         });
         if (canManage) actions.Controls.AddRange([edit, delete]);
         rows.Controls.Add(actions, 0, 2);
