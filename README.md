@@ -4,11 +4,13 @@
 
 Stokora, küçük bir mağazanın satış, satın alma, stok ve müşteri hesaplarını aynı Windows uygulamasında tutar. Kasada bir ürün satıldığında fatura, ödeme ve stok hareketi birlikte kaydedilir. İade, ilgili faturanın açık borcunu azaltır ve kalan tutarı kasiyere geri ödeme olarak gösterir.
 
-[Kurulum](#kurulum) · [Ekranlar](#ekranlar) · [Teknik rapor](docs/Stokora-Proje-Raporu.pdf) · [Sunum akışı](docs/SUNUM.md) · [Kabul testleri](docs/KABUL.md)
+[Bir dakikada Stokora](docs/OZET.md) · [Ders ölçütleri ve kod bağlantıları](docs/KABUL.md) · [Yazılım mimarisi](docs/MIMARI.md) · [Teknik rapor](docs/Stokora-Proje-Raporu.pdf)
+
+**İncelenecek sürüm** — Bu sayfadaki `main` dalı güncel Stokora Market kaynak kodunu içerir. Releases bölümündeki `v1.2.0` ve `v1.1.0` önceki sürümlerdir. Güncel uygulama için [kurulum kılavuzunu](docs/KURULUM.md) izleyin.
 
 ![Türkçe mağaza özeti, satış ve kâr grafiği, kritik stoklar ve son faturalar](docs/gorseller/genel-bakis.png)
 
-> **Yerel değerlendirme sürümü.** Görseller yalnızca örnek mağaza verisi içerir. Uygulama tek mağaza ve tek depo üzerinden çalışır. Arayüz Türkçe, Arapça ve İngilizceyi, açık ve koyu görünümü destekler.
+Görseller yalnızca örnek mağaza verisi içerir. Uygulama tek mağaza ve tek depo üzerinden çalışır. Arayüz Türkçe, Arapça ve İngilizceyi, açık ve koyu görünümü destekler.
 
 ## Kurulum
 
@@ -51,6 +53,8 @@ Deneme lisansı kullanıldığında DX1000 uyarısı ve çıktı bildirimi gör�
 | ![Yedi günlük tahmin](docs/gorseller/tahmin.png) | ![Kâr ve giderler](docs/gorseller/kar.png) |
 
 ### Beş dakikalık deneme
+
+[Canlı sunum akışı](docs/SUNUM.md) · [Test senaryoları](docs/KABUL.md#4-tekrarlanabilir-doğrulama)
 
 1. **Ürünler** sayfasında `KHV-001` kodunu aratın. Mevcut miktarı not edin.
 2. **Hızlı Kasa** ekranında **F2** ile barkod alanına geçin. Kodu yazıp Enter tuşuna basın, iki adet seçin ve tam ödeme alın.
