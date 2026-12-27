@@ -35,7 +35,7 @@ internal sealed class LoginButton : Button
         DoubleBuffered = true;
         FlatStyle = FlatStyle.Flat;
         FlatAppearance.BorderSize = 0;
-        BackColor = Color.Transparent;
+        SetStyle(ControlStyles.Opaque | ControlStyles.ResizeRedraw, true);
         UseVisualStyleBackColor = false;
         MouseEnter += (_, _) => { _hover = true; Invalidate(); };
         MouseLeave += (_, _) => { _hover = false; Invalidate(); };
@@ -45,6 +45,19 @@ internal sealed class LoginButton : Button
     {
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
+        // Owner-drawn buttons share a reusable WinForms buffer. Paint every pixel
+        // before compositing hover, focus and glyphs, even on a partial repaint.
+        if (Name == "Eye")
+            g.Clear(LoginPalette.Well);
+        else if (Parent is LoginSurface surface)
+        {
+            var state = g.Save();
+            g.TranslateTransform(-Left, -Top);
+            surface.PaintBackdrop(g);
+            g.Restore(state);
+        }
+        else g.Clear(LoginPalette.Canvas);
+
         var bounds = new RectangleF(1,1,Width-2,Height-2);
         if (bounds.Width <= 0 || bounds.Height <= 0) return;
         var primary = Name == "Submit";
@@ -133,7 +146,8 @@ internal sealed class LoginSurface : Panel
         field.Properties.MaxLength = tab == 0 ? 40 : 256;
         field.Properties.BorderStyle = BorderStyles.NoBorder;
         field.Properties.UseSystemPasswordChar = tab != 0;
-        field.Properties.ShowNullValuePrompt = ShowNullValuePromptOptions.EmptyValue | ShowNullValuePromptOptions.EditorFocused;
+        field.Properties.ShowNullValuePrompt = ShowNullValuePromptOptions.NullValue |
+            ShowNullValuePromptOptions.EmptyValue | ShowNullValuePromptOptions.EditorFocused;
         field.Properties.Appearance.TextOptions.VAlignment = VertAlignment.Center;
         field.Enter += (_,_) => Invalidate();
         field.Leave += (_,_) => Invalidate();
@@ -152,17 +166,17 @@ internal sealed class LoginSurface : Panel
         field.Properties.AppearanceFocused.BackColor = LoginPalette.Well;
         field.Properties.AppearanceFocused.ForeColor = LoginPalette.Ink;
         field.Properties.Appearance.TextOptions.HAlignment = HorzAlignment.Near;
+        field.Properties.NullValuePromptForeColor = LoginPalette.Muted;
         field.Properties.NullValuePrompt = field.AccessibleName = hint;
         slot.Inflate(-slot.Height,-3);
         field.Bounds = slot;
     }
 
-    protected override void OnPaint(PaintEventArgs e)
+    internal void PaintBackdrop(Graphics g)
     {
-        base.OnPaint(e);
-        if (Brand.Height <= 0) return;
-        var g = e.Graphics;
-        g.SmoothingMode = SmoothingMode.AntiAlias;
+        if (Width == 0 || Height == 0) return;
+        using var canvas = new SolidBrush(LoginPalette.Canvas);
+        g.FillRectangle(canvas, ClientRectangle);
         using var shade = new LinearGradientBrush(ClientRectangle, LoginPalette.Accent, LoginPalette.Canvas, 148f);
         shade.InterpolationColors = new ColorBlend
         {
@@ -177,6 +191,15 @@ internal sealed class LoginSurface : Panel
             g.DrawEllipse(arc,-r,Height-r,2*r,2*r);
             g.DrawEllipse(arc,Width-r,-r,2*r,2*r);
         }
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        if (Brand.Height <= 0) return;
+        var g = e.Graphics;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        PaintBackdrop(g);
         var side = Brand.Height * .76f;
         using var font = new Font("Segoe UI Black",side*.96f,FontStyle.Regular,GraphicsUnit.Pixel);
         const TextFormatFlags flags = TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter;
