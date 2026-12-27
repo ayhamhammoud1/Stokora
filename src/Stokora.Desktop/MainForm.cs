@@ -1,4 +1,5 @@
 using System.Globalization;
+using DevExpress.XtraEditors;
 using Stokora.Core;
 using Stokora.Core.Contracts;
 using Stokora.Data;
@@ -434,8 +435,14 @@ internal sealed partial class MainForm : Form
         try
         {
             await _authSession.SignOutAsync();
+            if (IsDisposed) return;
             ReturnToLogin = true;
             Close();
+        }
+        catch (Exception ex)
+        {
+            Diagnostics.Write("sign-out", ex);
+            if (!IsDisposed) ShowInfoError(Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."));
         }
         finally { _sessionBusy = false; }
     }
@@ -493,6 +500,7 @@ internal sealed partial class MainForm : Form
     private void RebuildShell()
     {
         SuspendLayout();
+        _sidebarTips.RemoveAll();
         ClearControls(sidebar);
         ClearControls(toolbar);
         _navigation.Clear();
@@ -650,6 +658,9 @@ internal sealed partial class MainForm : Form
         return button;
     }
 
+    private void ShowInfoError(string message) =>
+        XtraMessageBox.Show(this, message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+
     private void Run(Action action, bool refresh = false, string? success = null)
     {
         try
@@ -660,17 +671,16 @@ internal sealed partial class MainForm : Form
         }
         catch (RuleException exception)
         {
-            MessageBox.Show(this, exception.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            XtraMessageBox.Show(this, exception.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (UnauthorizedAccessException)
         {
-            MessageBox.Show(this, UiCopy.RestrictedSectionNotice, UiCopy.UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            XtraMessageBox.Show(this, UiCopy.RestrictedSectionNotice, UiCopy.UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         catch (Exception exception)
         {
             Diagnostics.Write("operation", exception);
-            MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            ShowInfoError(Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."));
         }
     }
 
@@ -765,8 +775,20 @@ internal sealed partial class MainForm : Form
     }
 
     private static bool Confirm(IWin32Window owner, string title, string message) =>
-        MessageBox.Show(owner, message, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
+        XtraMessageBox.Show(owner, message, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
             == DialogResult.Yes;
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _sidebarTips.Dispose();
+            var icon = Icon;
+            Icon = null;
+            icon?.Dispose();
+        }
+        base.Dispose(disposing);
+    }
 
     private static bool Match(string source, string query) => Locale.CompareInfo.IndexOf(source, query,
         CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0 ||

@@ -21,7 +21,7 @@ internal sealed partial class MainForm
         var root = PageLayout(88, -100);
 
         var split = Theme.Layout(3, 1);
-        Theme.Columns(split, -46, 14, -54);
+        Theme.Columns(split, -40, 14, -60);
 
         // LEFT: Customers list
         var leftCard = new Card();
@@ -59,12 +59,14 @@ internal sealed partial class MainForm
         if (canLedger)
         {
             var ledgerGrid = Table(compact: true);
-            Column(ledgerGrid, "date", Words.Get("TARİH"), 18, 96);
-            Column(ledgerGrid, "doc", Pick("المستند", "BELGE", "DOCUMENT"), 22, 108);
-            Column(ledgerGrid, "type", Pick("النوع", "TÜR", "TYPE"), 18, 88);
-            Column(ledgerGrid, "debit", Pick("مدين", "BORÇ", "DEBIT"), 14, 72);
-            Column(ledgerGrid, "credit", Pick("دائن", "ALACAK", "CREDIT"), 14, 72);
-            Column(ledgerGrid, "bal", Pick("الرصيد", "BAKİYE", "BALANCE"), 16, 76);
+            Column(ledgerGrid, "date", Words.Get("TARİH"), 21, 128);
+            Column(ledgerGrid, "doc", Pick("المستند", "BELGE", "DOCUMENT"), 27, 152);
+            Column(ledgerGrid, "type", Pick("النوع", "TÜR", "TYPE"), 14, 82);
+            Column(ledgerGrid, "debit", Pick("مدين", "BORÇ", "DEBIT"), 12, 70);
+            Column(ledgerGrid, "credit", Pick("دائن", "ALACAK", "CREDIT"), 12, 70);
+            Column(ledgerGrid, "bal", Pick("الرصيد", "BAKİYE", "BALANCE"), 14, 76);
+            ledgerGrid.View.Columns["date"].AppearanceCell.Font = Theme.Font(8.5f);
+            ledgerGrid.View.Columns["doc"].AppearanceCell.Font = Theme.Font(8.5f);
             var ledgerWrap = WithEmpty(ledgerGrid, 0, Pick("اختر عميلاً لعرض كشف حسابه.", "Ekstre için bir müşteri seçin.", "Select a customer to view statement."));
             rightRows.Controls.Add(ledgerWrap, 0, 1);
 
@@ -237,12 +239,13 @@ internal sealed class CustomerDialog : XtraForm
                 SavedCustomerId = await services.Parties.SaveCustomerAsync(new SaveCustomerCommand(
                     existing?.Id, name.Text, string.IsNullOrWhiteSpace(phone.Text) ? null : phone.Text.Trim(),
                     string.IsNullOrWhiteSpace(note.Text) ? null : note.Text.Trim(), _requestId));
+                if (IsDisposed) return;
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (RuleException ex) { err.Text = ex.Message; }
-            catch (UnauthorizedAccessException) { err.Text = RestrictedSectionNotice; }
-            catch (Exception ex) { Diagnostics.Write("customer-save", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            catch (RuleException ex) { if (!IsDisposed) err.Text = ex.Message; }
+            catch (UnauthorizedAccessException) { if (!IsDisposed) err.Text = RestrictedSectionNotice; }
+            catch (Exception ex) { Diagnostics.Write("customer-save", ex); if (!IsDisposed) err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
             finally { if (!IsDisposed) save.Enabled = true; }
         };
 
@@ -318,12 +321,13 @@ internal sealed class PaymentDialog : XtraForm
                     PartyType.Customer, customer.Id, null, null, chosen,
                     decimal.Round(amount.Value, 2, MidpointRounding.AwayFromZero),
                     string.IsNullOrWhiteSpace(note.Text) ? null : note.Text.Trim(), _requestId));
+                if (IsDisposed) return;
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (RuleException ex) { err.Text = ex.Message; }
-            catch (UnauthorizedAccessException) { err.Text = RestrictedSectionNotice; }
-            catch (Exception ex) { Diagnostics.Write("record-payment", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            catch (RuleException ex) { if (!IsDisposed) err.Text = ex.Message; }
+            catch (UnauthorizedAccessException) { if (!IsDisposed) err.Text = RestrictedSectionNotice; }
+            catch (Exception ex) { Diagnostics.Write("record-payment", ex); if (!IsDisposed) err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
             finally { if (!IsDisposed) save.Enabled = true; }
         };
 

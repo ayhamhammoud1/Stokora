@@ -54,7 +54,7 @@ internal sealed class StoreGrid : GridControl
         View.OptionsMenu.EnableColumnMenu = false;
         View.OptionsSelection.EnableAppearanceFocusedCell = false;
         View.OptionsSelection.EnableAppearanceHideSelection = false;
-        View.OptionsClipboard.AllowCopy = DefaultBoolean.False;
+        View.OptionsClipboard.AllowCopy = DefaultBoolean.True;
         View.RowHeight = compact ? 33 : 44;
         View.ColumnPanelRowHeight = 39;
         View.Appearance.Row.Font = Theme.Font(compact ? 9 : 10);

@@ -62,14 +62,18 @@ internal sealed record Appearance(string Language = "ar", bool Dark = false)
     {
         var row = Theme.Layout(3, 1);
         Theme.Columns(row, -54, -23, -23);
-        var language = EditDialog.Select(new[] { "العربية", "English", "Türkçe" });
+        var language = EditDialog.Choices(new[] { "العربية", "English", "Türkçe" });
         language.Name = "Language";
         language.AccessibleName = Words.Get("Dil");
         language.SelectedIndex = Array.IndexOf(Languages, Current.Language);
         language.Anchor = AnchorStyles.Left | AnchorStyles.Right;
-        language.Margin = new Padding(3);
+        language.Margin = new Padding(3, 6, 3, 6);
         row.Controls.Add(language, 0, 0);
-        language.SelectionChangeCommitted += (_, _) => Update(row, folder, redraw, Current with { Language = Languages[language.SelectedIndex] });
+        language.SelectedIndexChanged += (_, _) =>
+        {
+            if (language.SelectedIndex >= 0 && language.SelectedIndex < Languages.Length)
+                Update(row, folder, redraw, Current with { Language = Languages[language.SelectedIndex] });
+        };
         foreach (var night in new[] { false, true })
         {
             var button = new ActionButton("", 36, night ? "moon" : "sun", Current.Dark == night ? "primary" : "secondary")
@@ -155,7 +159,7 @@ internal sealed record Appearance(string Language = "ar", bool Dark = false)
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             Diagnostics.Write("preferences-save", error);
-            MessageBox.Show(host, Words.Get("Tercihler kaydedilemedi."), "Stokora");
+            DevExpress.XtraEditors.XtraMessageBox.Show(host, Words.Get("Tercihler kaydedilemedi."), "Stokora");
             return;
         }
         // A role or language change can recreate the toolbar before a queued click finishes.

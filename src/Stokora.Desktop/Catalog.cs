@@ -181,13 +181,17 @@ internal sealed partial class MainForm
             if (!canManageCatalog || CurrentSelection() is not { } item) return;
             try
             {
-                var orig = _isDemo ? _store.Products().Single(r => r.Id == item.Id).Name : item.Name;
+                var orig = _isDemo ? (_store.Products().FirstOrDefault(r => r.Id == item.Id)?.Name ?? item.Name) : item.Name;
                 using var dlg = new ProductDialog(_services, _categories, item, canViewCost, symbol, orig);
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 await ReloadAsync(pages.Current);
-                status.Text = Words.Get("Ürün güncellendi.");
+                if (_screenGeneration == generation && !IsDisposed) status.Text = Words.Get("Ürün güncellendi.");
             }
-            catch (Exception ex) { Diagnostics.Write("edit-product", ex); }
+            catch (Exception ex)
+            {
+                Diagnostics.Write("edit-product", ex);
+                if (!IsDisposed) ShowInfoError(Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."));
+            }
         }
 
         editBtn = Button(Words.Get("Düzenle"), 97, "edit", EditSelected);
@@ -204,14 +208,18 @@ internal sealed partial class MainForm
             _movementProduct = item.Id;
             Display(Page.Movements);
         });
+        var archiveBusy = false;
         archiveBtn = Button(Words.Get("Arşivle / sil"), 128, "", async () =>
         {
-            if (!canManageCatalog || CurrentSelection() is not { } item) return;
+            if (archiveBusy || !canManageCatalog || CurrentSelection() is not { } item) return;
+            archiveBusy = true;
+            archiveBtn.Enabled = false;
             try
             {
                 if (item.Archived)
                 {
                     await _services.Catalog.ArchiveAsync(item.Id, archived: false);
+                    if (_screenGeneration != generation || IsDisposed) return;
                     stock.SelectedIndex = 0;
                     _lowOnly = false;
                     await ReloadAsync(pages.Current);
@@ -220,12 +228,23 @@ internal sealed partial class MainForm
                 }
                 if (!Confirm(this, Words.Get("Ürünü arşivle"), Words.Format("{0} arşivlensin mi? Hareket geçmişi korunur.", item.Name))) return;
                 await _services.Catalog.ArchiveAsync(item.Id, archived: true);
+                if (_screenGeneration != generation || IsDisposed) return;
                 await ReloadAsync(pages.Current);
                 status.Text = Words.Get("Ürün arşivlendi.");
             }
-            catch (RuleException ex) { MessageBox.Show(this, ex.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information); }
-            catch (UnauthorizedAccessException) { MessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
-            catch (Exception ex) { Diagnostics.Write("archive-product", ex); }
+            catch (RuleException ex) { if (!IsDisposed) DevExpress.XtraEditors.XtraMessageBox.Show(this, ex.Message, "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+            catch (UnauthorizedAccessException) { if (!IsDisposed) DevExpress.XtraEditors.XtraMessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (Exception ex)
+            {
+                Diagnostics.Write("archive-product", ex);
+                if (!IsDisposed) ShowInfoError(Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."));
+            }
+            finally
+            {
+                archiveBusy = false;
+                if (_screenGeneration == generation && !IsDisposed && !archiveBtn.IsDisposed)
+                    archiveBtn.Enabled = CurrentSelection() is not null;
+            }
         });
 
         if (canManageCatalog) actions.Controls.Add(editBtn);
@@ -235,9 +254,13 @@ internal sealed partial class MainForm
         if (canManageCatalog) actions.Controls.Add(archiveBtn);
         if (Permissions.CanExportReports)
         {
-            var reportBtn = Button(Pick("تقرير المخزون", "Stok raporu", "Stock report"), 138, "file", async () =>
+            var reportBusy = false;
+            StoreCommand reportBtn = null!;
+            reportBtn = Button(Pick("تقرير المخزون", "Stok raporu", "Stock report"), 138, "file", async () =>
             {
-                if (activeQuery is not { } filter) return;
+                if (reportBusy || activeQuery is not { } filter) return;
+                reportBusy = true;
+                reportBtn.Enabled = false;
                 try
                 {
                     var catalog = _services.Catalog;
@@ -251,8 +274,13 @@ internal sealed partial class MainForm
                 {
                     Diagnostics.Write("catalog-report", ex);
                     if (_screenGeneration == generation && !IsDisposed)
-                        MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora",
-                            MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        ShowInfoError(Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."));
+                }
+                finally
+                {
+                    reportBusy = false;
+                    if (_screenGeneration == generation && !IsDisposed && !reportBtn.IsDisposed)
+                        reportBtn.Enabled = true;
                 }
             });
             reportBtn.Name = "InventoryReport";
@@ -587,11 +615,12 @@ internal sealed class CategoryDialog : DevExpress.XtraEditors.XtraForm
             try
             {
                 await categories.SaveAsync(new SaveCategoryCommand(existing?.Id, nameBox.Text.Trim(), requestId));
+                if (IsDisposed) return;
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (RuleException ex) { err.Text = ex.Message; }
-            catch (Exception ex) { Diagnostics.Write("category-save", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            catch (RuleException ex) { if (!IsDisposed) err.Text = ex.Message; }
+            catch (Exception ex) { Diagnostics.Write("category-save", ex); if (!IsDisposed) err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
             finally { if (!IsDisposed) save.Enabled = true; }
         };
     }

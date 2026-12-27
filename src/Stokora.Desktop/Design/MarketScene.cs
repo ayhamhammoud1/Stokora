@@ -73,7 +73,12 @@ internal sealed class MarketScene : Panel
         catch (Exception ex) { Diagnostics.Write("intro", ex); Finish(); }
     }
 
-    internal void SkipIntro() { if (_intro) Finish(); }
+    internal bool SkipIntro()
+    {
+        if (!_intro) return false;
+        Finish();
+        return true;
+    }
 
     internal Task OpenAsync(Bitmap dashboard)
     {

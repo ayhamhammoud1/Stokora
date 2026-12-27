@@ -99,16 +99,30 @@ internal sealed partial class MainForm
 
         var expFoot = Theme.Flow();
         StoreCommand delBtn = null!;
+        var delBusy = false;
         delBtn = Button(Pick("حذف المصروف", "Gideri sil", "Delete expense"), 142, "", async () =>
         {
-            if (!canExpenses || expGrid.Selected<ExpenseDto>() is not { } exp) return;
+            if (delBusy || !canExpenses || expGrid.Selected<ExpenseDto>() is not { } exp) return;
             if (!Confirm(this, Pick("حذف المصروف", "Gideri sil", "Delete expense"), $"{SampleName(exp.Title)} ({StoreServices.Money(exp.Amount, symbol)})")) return;
+            delBusy = true;
+            delBtn.Enabled = false;
             try
             {
                 await _services.Finance.DeleteExpenseAsync(exp.Id);
                 await LoadFinanceAsync();
             }
-            catch (Exception ex) { Diagnostics.Write("delete-expense", ex); }
+            catch (RuleException ex) { if (!IsDisposed) XtraMessageBox.Show(this, ex.Message, PageFinance, MessageBoxButtons.OK, MessageBoxIcon.Information); }
+            catch (Exception ex)
+            {
+                Diagnostics.Write("delete-expense", ex);
+                if (!IsDisposed) XtraMessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                delBusy = false;
+                if (_screenGeneration == generation && !IsDisposed && !delBtn.IsDisposed)
+                    delBtn.Enabled = canExpenses && expGrid.RowCount > 0;
+            }
         });
         if (canExpenses) expFoot.Controls.Add(delBtn);
         expRows.Controls.Add(expFoot, 0, 2);
@@ -271,12 +285,13 @@ internal sealed class ExpenseDialog : XtraForm
                     DateOnly.FromDateTime(day.DateTime),
                     string.IsNullOrWhiteSpace(note.Text) ? null : note.Text.Trim(),
                     _requestId));
+                if (IsDisposed) return;
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (RuleException ex) { err.Text = ex.Message; }
-            catch (UnauthorizedAccessException) { err.Text = RestrictedSectionNotice; }
-            catch (Exception ex) { Diagnostics.Write("add-expense", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            catch (RuleException ex) { if (!IsDisposed) err.Text = ex.Message; }
+            catch (UnauthorizedAccessException) { if (!IsDisposed) err.Text = RestrictedSectionNotice; }
+            catch (Exception ex) { Diagnostics.Write("add-expense", ex); if (!IsDisposed) err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
             finally { if (!IsDisposed) save.Enabled = true; }
         };
 

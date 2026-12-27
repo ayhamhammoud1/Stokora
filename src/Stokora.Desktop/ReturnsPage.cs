@@ -15,12 +15,22 @@ internal sealed partial class MainForm
     internal async Task<ReturnReport> BuildReturnReportAsync(SalesReturnReceiptDto receipt)
     {
         Bitmap? logo = null;
-        if (CurrentStore.LogoRelativePath is { Length: > 0 } rel)
+        try
         {
-            var abs = await _services.Images.ResolveAbsolutePathAsync(rel);
-            logo = StoreServices.LoadBitmapNoLock(abs);
+            if (CurrentStore.LogoRelativePath is { Length: > 0 } rel)
+            {
+                var abs = await _services.Images.ResolveAbsolutePathAsync(rel);
+                logo = StoreServices.LoadBitmapNoLock(abs);
+            }
+            if (_isDemo)
+                receipt = receipt with { Lines = receipt.Lines.Select(l => l with { ProductNameSnapshot = SampleName(l.ProductNameSnapshot) }).ToArray() };
+            return new ReturnReport(receipt, CurrentStore, logo);
         }
-        return new ReturnReport(receipt, CurrentStore, logo);
+        catch
+        {
+            logo?.Dispose();
+            throw;
+        }
     }
 
     private async Task PrintReturnReceiptAsync(SalesReturnReceiptDto receipt)
@@ -114,7 +124,7 @@ internal sealed partial class MainForm
         sumRows.Controls.Add(reasonGroup, 0, 1);
 
         var breakdownBox = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = ThemeTokens.SurfaceSubtle, Padding = new Padding(12), Margin = new Padding(0, 6, 0, 8) };
-        var breakdownLbl = Theme.Label(Pick("حدد الكميات المرتجعة لعرض حساب الاسترداد من الخادم.", "İade adetlerini seçtiğinizde tutar hesaplanır.", "Select return quantities to preview the official refund."), 9.25f, false, ThemeTokens.TextMuted);
+        var breakdownLbl = Theme.Label(Pick("حدد الكميات المرتجعة لعرض حساب الاسترداد الرسمي.", "İade adetlerini seçtiğinizde resmi tutar hesaplanır.", "Select return quantities to preview the official refund."), 9.25f, false, ThemeTokens.TextMuted);
         breakdownLbl.Dock = DockStyle.Fill;
         breakdownLbl.AutoSize = false;
         breakdownBox.Controls.Add(breakdownLbl);
@@ -154,6 +164,7 @@ internal sealed partial class MainForm
         // State
         ReturnableInvoiceDto? currentInvoice = null;
         SalesReturnReceiptDto? lastReceipt = null;
+        SalesReturnReceiptDto? latestPreview = null;
         var qtyInputs = new Dictionary<int, SpinEdit>();
         var previewSeq = 0;
         var busy = false;
@@ -164,9 +175,23 @@ internal sealed partial class MainForm
             .Where(l => l.Quantity > 0)
             .ToArray();
 
+        string SettlementNote(SalesReturnReceiptDto dto)
+        {
+            var rule = Pick(
+                "يُخصم مبلغ المرتجع من المتبقي على الفاتورة أولاً، ويُرد أي مبلغ زائد للعميل.",
+                "İade tutarı önce faturanın kalan borcundan düşülür, fazlası müşteriye iade edilir.",
+                "The return reduces any remaining invoice balance first, and any excess is refunded to the customer.");
+            var detail = Pick(
+                $"تخفيض المتبقي: {StoreServices.Money(dto.DebtReduction, symbol)}  •  يُرد للعميل: {StoreServices.Money(dto.PayoutAmount, symbol)}",
+                $"Kalan borçtan düşülen: {StoreServices.Money(dto.DebtReduction, symbol)}  •  Müşteriye iade: {StoreServices.Money(dto.PayoutAmount, symbol)}",
+                $"Balance reduction: {StoreServices.Money(dto.DebtReduction, symbol)}  •  Customer payout: {StoreServices.Money(dto.PayoutAmount, symbol)}");
+            return $"{detail}\n{rule}";
+        }
+
         async Task RefreshPreviewAsync()
         {
             var seq = ++previewSeq;
+            latestPreview = null;
             if (currentInvoice is null)
             {
                 totalValue.Text = StoreServices.Money(0m, symbol);
@@ -187,13 +212,15 @@ internal sealed partial class MainForm
                 var preview = await _services.Returns.PreviewReturnAsync(
                     new CreateReturnCommand(currentInvoice.InvoiceId, lines, reasonBox.Text.Trim(), _returnRequestId));
                 if (_screenGeneration != generation || IsDisposed || seq != previewSeq) return;
+                latestPreview = preview;
                 totalValue.Text = StoreServices.Money(preview.RefundTotal, symbol);
                 breakdownLbl.ForeColor = ThemeTokens.TextPrimary;
                 breakdownLbl.Text = string.Join("\n\n", preview.Lines.Select(l =>
                     $"{SampleName(l.ProductNameSnapshot)} ({l.ProductSkuSnapshot}) × {l.Quantity}\n" +
                     Pick($"   خصم مسترد: {StoreServices.Money(l.DiscountShareRefund, symbol)}  •  ضريبة: {StoreServices.Money(l.TaxShareRefund, symbol)}  •  الصافي: {StoreServices.Money(l.LineRefundTotal, symbol)}",
                          $"   İndirim: {StoreServices.Money(l.DiscountShareRefund, symbol)}  •  KDV: {StoreServices.Money(l.TaxShareRefund, symbol)}  •  Tutar: {StoreServices.Money(l.LineRefundTotal, symbol)}",
-                         $"   Discount: {StoreServices.Money(l.DiscountShareRefund, symbol)}  •  Tax: {StoreServices.Money(l.TaxShareRefund, symbol)}  •  Net: {StoreServices.Money(l.LineRefundTotal, symbol)}")));
+                         $"   Discount: {StoreServices.Money(l.DiscountShareRefund, symbol)}  •  Tax: {StoreServices.Money(l.TaxShareRefund, symbol)}  •  Net: {StoreServices.Money(l.LineRefundTotal, symbol)}")))
+                    + "\n\n" + SettlementNote(preview);
                 confirmBtn.Enabled = !busy;
             }
             catch (RuleException ex)
@@ -361,6 +388,16 @@ internal sealed partial class MainForm
             if (busy || currentInvoice is null) return;
             var lines = SelectedLines();
             if (lines.Length == 0) return;
+
+            var preConfirm = latestPreview is { } p
+                ? Pick($"سيتم تسجيل مرتجع للفاتورة {currentInvoice.InvoiceNumber}.\nإجمالي المرتجع: {StoreServices.Money(p.RefundTotal, symbol)}\n{SettlementNote(p)}\n\nهل تريد تأكيد المرتجع؟",
+                       $"{currentInvoice.InvoiceNumber} faturası için iade kaydedilecek.\nToplam iade: {StoreServices.Money(p.RefundTotal, symbol)}\n{SettlementNote(p)}\n\nİadeyi onaylıyor musunuz?",
+                       $"Record return for invoice {currentInvoice.InvoiceNumber}?\nTotal return: {StoreServices.Money(p.RefundTotal, symbol)}\n{SettlementNote(p)}")
+                : Pick("يُخصم مبلغ المرتجع من المتبقي على الفاتورة أولاً، ويُرد أي مبلغ زائد للعميل.\n\nهل تريد تأكيد المرتجع؟",
+                       "İade tutarı önce faturanın kalan borcundan düşülür, fazlası müşteriye iade edilir.\n\nİadeyi onaylıyor musunuz?",
+                       "The return reduces the remaining invoice balance first, and any excess is refunded to the customer.\n\nConfirm return?");
+            if (!Confirm(this, PageReturns, preConfirm)) return;
+
             busy = true;
             confirmBtn.Enabled = false;
             try
@@ -380,30 +417,40 @@ internal sealed partial class MainForm
                 if (_screenGeneration != generation || IsDisposed) return;
                 RenderInvoiceLines(refreshed);
                 await RefreshPreviewAsync();
-                if (MessageBox.Show(this,
-                    Pick($"تم تأكيد المرتجع {receipt.ReturnNumber}.\nالمبلغ المسترد: {StoreServices.Money(receipt.RefundTotal, symbol)}\n\nهل تريد طباعة إيصال المرتجع الآن؟",
-                         $"İade {receipt.ReturnNumber} onaylandı.\nİade tutarı: {StoreServices.Money(receipt.RefundTotal, symbol)}\n\nİade makbuzunu şimdi yazdırmak ister misiniz?",
-                         $"Return {receipt.ReturnNumber} confirmed.\nRefund total: {StoreServices.Money(receipt.RefundTotal, symbol)}\n\nPrint the return receipt now?"),
+                if (XtraMessageBox.Show(this,
+                    Pick($"تم تأكيد المرتجع {receipt.ReturnNumber}.\nإجمالي المرتجع: {StoreServices.Money(receipt.RefundTotal, symbol)}\n{SettlementNote(receipt)}\n\nهل تريد طباعة إيصال المرتجع الآن؟",
+                         $"İade {receipt.ReturnNumber} onaylandı.\nToplam iade: {StoreServices.Money(receipt.RefundTotal, symbol)}\n{SettlementNote(receipt)}\n\nİade makbuzunu şimdi yazdırmak ister misiniz?",
+                         $"Return {receipt.ReturnNumber} confirmed.\nTotal return: {StoreServices.Money(receipt.RefundTotal, symbol)}\n{SettlementNote(receipt)}\n\nPrint the return receipt now?"),
                     PageReturns, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                 {
-                    await PrintReturnReceiptAsync(receipt);
+                    try { await PrintReturnReceiptAsync(receipt); }
+                    catch (Exception printEx)
+                    {
+                        Diagnostics.Write("return-print-after-save", printEx);
+                        if (!IsDisposed)
+                            XtraMessageBox.Show(this, Pick(
+                                "تم حفظ المرتجع بنجاح، لكن تعذّرت الطباعة الآن. يمكنك إعادة الطباعة من زر طباعة إيصال المرتجع.",
+                                "İade kaydedildi ancak makbuz şu an yazdırılamadı. Makbuzu tekrar yazdırmayı deneyin.",
+                                "Return was saved, but printing failed. Use the Print return receipt button to try again."),
+                                receipt.ReturnNumber, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    }
                 }
             }
             catch (RuleException ex)
             {
                 if (_screenGeneration != generation || IsDisposed) return;
-                MessageBox.Show(this, ex.Message, PageReturns, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                XtraMessageBox.Show(this, ex.Message, PageReturns, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (UnauthorizedAccessException)
             {
                 if (_screenGeneration != generation || IsDisposed) return;
-                MessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                XtraMessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
                 Diagnostics.Write("return-confirm", ex);
                 if (_screenGeneration != generation || IsDisposed) return;
-                MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                XtraMessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
@@ -413,12 +460,19 @@ internal sealed partial class MainForm
         };
         printBtn.Click += async (_, _) =>
         {
-            if (lastReceipt is null) return;
+            if (lastReceipt is null || !printBtn.Enabled) return;
+            printBtn.Enabled = false;
             try { await PrintReturnReceiptAsync(lastReceipt); }
             catch (Exception ex)
             {
                 Diagnostics.Write("return-print", ex);
-                MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!IsDisposed)
+                    XtraMessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                if (_screenGeneration == generation && !IsDisposed && !printBtn.IsDisposed)
+                    printBtn.Enabled = lastReceipt is not null;
             }
         };
 

@@ -10,26 +10,30 @@ internal sealed partial class MainForm
 {
     private Control Forecast(int generation)
     {
-        if (_askAssistant)
+        var canForecastTab = Permissions.CanManageInventory || Permissions.CanViewFinancialReports;
+        if (_askAssistant || !canForecastTab)
         {
             _advisorForecastTab = false;
             _askAssistant = false;
         }
 
-        var root = PageLayout(88, 46, -100);
+        var root = PageLayout(88, canForecastTab ? 46 : 0, -100);
         root.Controls.Add(new WorkspaceBanner(PageAdvisor, Pick(
-            "إجابات مبنية على بيانات متجرك الحقيقية وتوقعات الطلب لمدة 7 أيام باستخدام ML.NET",
-            "Gerçek mağaza verilerine dayalı yanıtlar ve ML.NET ile 7 günlük talep tahmini",
-            "Answers backed by live store data plus 7-day ML.NET demand forecasting")), 0, 0);
+            "إجابات مبنية على بيانات متجرك الحقيقية وتوقعات الطلب المحلية لمدة 7 أيام",
+            "Gerçek mağaza verilerine dayalı yanıtlar ve yerel 7 günlük talep tahmini",
+            "Answers backed by live store data plus local 7-day demand forecasting")), 0, 0);
 
-        var tabs = Theme.Flow();
-        tabs.Controls.Add(Button(Pick("المساعد الذكي", "Akıllı asistan", "AI Advisor"), 168, "spark",
-            () => { _advisorForecastTab = false; Display(Page.Forecast); }, _advisorForecastTab ? "secondary" : "primary"));
-        tabs.Controls.Add(Button(Pick("توقع الطلب (ML.NET)", "Talep tahmini (ML.NET)", "Demand forecast (ML.NET)"), 204, "trend",
-            () => { _advisorForecastTab = true; Display(Page.Forecast); }, _advisorForecastTab ? "primary" : "secondary"));
-        root.Controls.Add(tabs, 0, 1);
+        if (canForecastTab)
+        {
+            var tabs = Theme.Flow();
+            tabs.Controls.Add(Button(Pick("المساعد الذكي", "Akıllı asistan", "AI Advisor"), 168, "spark",
+                () => { _advisorForecastTab = false; Display(Page.Forecast); }, _advisorForecastTab ? "secondary" : "primary"));
+            tabs.Controls.Add(Button(Pick("توقع الطلب", "Talep tahmini", "Demand forecast"), 178, "trend",
+                () => { _advisorForecastTab = true; Display(Page.Forecast); }, _advisorForecastTab ? "primary" : "secondary"));
+            root.Controls.Add(tabs, 0, 1);
+        }
 
-        root.Controls.Add(_advisorForecastTab ? DemandForecastTab(generation) : MerchantAdvisorTab(generation), 0, 2);
+        root.Controls.Add(_advisorForecastTab && canForecastTab ? DemandForecastTab(generation) : MerchantAdvisorTab(generation), 0, 2);
         return root;
     }
 
@@ -37,8 +41,9 @@ internal sealed partial class MainForm
     {
         var symbol = CurrentStore.CurrencySymbol;
         var activeProducts = _products.Where(p => !p.Archived).OrderBy(p => p.Sku).ToArray();
-        var canFinancial = Permissions.CanViewFinancialReports && Permissions.CanViewCostAndProfit;
-        var canCost = Permissions.CanViewCostAndProfit;
+        var canInventoryOrFinancial = Permissions.CanManageInventory || Permissions.CanViewFinancialReports;
+        var canFinancial = Permissions.CanViewFinancialReports;
+        var canFinancialAndCost = Permissions.CanViewFinancialReports && Permissions.CanViewCostAndProfit;
 
         var split = Theme.Layout(3, 1);
         Theme.Columns(split, -38, 14, -62);
@@ -73,11 +78,11 @@ internal sealed partial class MainForm
         aRows.Controls.Add(answerHeader, 0, 0);
 
         var badgeHost = new Panel { Dock = DockStyle.Fill, BackColor = ThemeTokens.Surface, Margin = Padding.Empty };
-        var restrictedBadge = new Badge(CostHiddenBadge, Theme.Amber, Theme.AmberTint)
+        var restrictedBadge = new Badge(RestrictedSectionNotice, Theme.Amber, Theme.AmberTint)
         {
             Name = "AdvisorRestrictedBadge",
-            Dock = DockStyle.Left,
-            Width = 340,
+            Dock = Appearance.Arabic ? DockStyle.Right : DockStyle.Left,
+            Width = 380,
             Height = 26,
             Visible = false
         };
@@ -89,6 +94,7 @@ internal sealed partial class MainForm
             Name = "AdvisorAnswerText",
             Dock = DockStyle.Fill,
             AutoSize = false,
+            UseMnemonic = false,
             Font = Typography.Get(10.25f, false),
             ForeColor = ThemeTokens.TextPrimary,
             BackColor = ThemeTokens.Surface,
@@ -117,8 +123,7 @@ internal sealed partial class MainForm
         var chartCard = new Card { Padding = new Padding(16, 10, 16, 10) };
         var cRows = Theme.Layout(1, 2);
         Theme.Rows(cRows, 30, -100);
-        var chartTitle = SectionTitle(Pick("التصوّر البياني المرتبط بالإجابة", "Yanıta bağlı grafik", "Contextual chart"));
-        cRows.Controls.Add(chartTitle, 0, 0);
+        cRows.Controls.Add(SectionTitle(Pick("التصوّر البياني المرتبط بالإجابة", "Yanıta bağlı grafik", "Contextual chart"), out var chartTitleLabel), 0, 0);
         var chart = new StockChart { Name = "AdvisorChart", AccessibleName = Pick("رسم بياني للمساعد الذكي", "Asistan grafiği", "Advisor chart") };
         cRows.Controls.Add(chart, 0, 1);
         chartCard.Controls.Add(cRows);
@@ -161,12 +166,21 @@ internal sealed partial class MainForm
 
                 if (answer.RestrictedByPermissions)
                 {
-                    chartTitle.Text = Pick("البيانات المالية محجوبة حسب الصلاحيات", "Finansal veriler rolünüz için gizli", "Financial data restricted by role");
+                    chartTitleLabel.Text = Pick("هذه البيانات محجوبة حسب صلاحيات دورك", "Bu veriler rolünüz için gizli", "Data restricted for your role");
                     chart.Set([], []);
                     return;
                 }
 
                 await RenderContextChartAsync(questionKey, seq);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                if (_screenGeneration != generation || IsDisposed || seq != activeSeq) return;
+                answerBody.Text = RestrictedSectionNotice;
+                answerBody.ForeColor = ThemeTokens.Amber;
+                restrictedBadge.Visible = true;
+                chartTitleLabel.Text = Pick("هذه البيانات محجوبة حسب صلاحيات دورك", "Bu veriler rolünüz için gizli", "Data restricted for your role");
+                chart.Set([], []);
             }
             catch (Exception ex)
             {
@@ -182,37 +196,38 @@ internal sealed partial class MainForm
             var today = _store.Today;
             if (key == "low_stock")
             {
-                var items = activeProducts.Where(p => p.IsLow).OrderBy(p => p.Balance).Take(8).ToArray();
+                var page = await _services.Catalog.QueryAsync(new ProductQuery(LowOnly: true, IncludeArchived: false, SortBy: "Balance", Descending: false, PageSize: 8));
                 if (_screenGeneration != generation || IsDisposed || seq != activeSeq) return;
-                chartTitle.Text = Pick("الأصناف الناقصة مقابل الحد الأدنى", "Düşük stok vs alt limit", "Low stock vs minimum limit");
-                chart.Set(items.Select(p => ShortName(p.Name)).ToArray(),
+                var items = page.Items;
+                chartTitleLabel.Text = Pick("الأصناف الناقصة مقابل الحد الأدنى", "Düşük stok vs alt sınır", "Low stock vs minimum limit");
+                chart.Set(items.Select(p => ShortName(SampleName(p.Name))).ToArray(),
                     [new PlotSeries(Words.Get("STOK"), Theme.Amber, items.Select(p => (float?)p.Balance).ToArray()),
-                     new PlotSeries(Words.Get("Alt limit"), Theme.Primary, items.Select(p => (float?)p.LowLimit).ToArray())], bars: true);
+                     new PlotSeries(Words.Get("Alt sınır"), Theme.Primary, items.Select(p => (float?)p.LowLimit).ToArray())], bars: true);
             }
-            else if (key == "dead_stock")
+            else if (key == "dead_stock" && canInventoryOrFinancial)
             {
                 var page = await _services.Catalog.QueryAsync(new ProductQuery(DeadStockOnly: true, IncludeArchived: false, SortBy: "Balance", Descending: true, PageSize: 8));
                 if (_screenGeneration != generation || IsDisposed || seq != activeSeq) return;
                 var items = page.Items;
-                chartTitle.Text = Pick("الرصيد المتبقي للأصناف الراكدة", "Durgun ürün stokları", "Dead stock balances");
-                chart.Set(items.Select(p => ShortName(p.Name)).ToArray(),
+                chartTitleLabel.Text = Pick("الرصيد المتبقي للأصناف الراكدة", "Durgun ürün stokları", "Dead stock balances");
+                chart.Set(items.Select(p => ShortName(SampleName(p.Name))).ToArray(),
                     [new PlotSeries(Words.Get("STOK"), Theme.Amber, items.Select(p => (float?)p.Balance).ToArray())], bars: true);
             }
-            else if (key == "top_sellers")
+            else if (key == "top_sellers" && canFinancial)
             {
-                var sales = _store.Movements(from: today.AddDays(-6), through: today)
-                    .Where(m => m.Kind == MovementKind.Sale)
-                    .GroupBy(m => m.Product)
-                    .Select(g => (Name: SampleName(g.Key), Qty: g.Sum(x => (long)x.Quantity)))
-                    .OrderByDescending(x => x.Qty)
+                // Use DashboardService's net top-sellers (already adjusted for returns), never raw InventoryStore movements.
+                var dash = await _services.Dashboard.GetSummaryAsync(ChartRange.Daily);
+                if (_screenGeneration != generation || IsDisposed || seq != activeSeq) return;
+                var sales = dash.BestSellersAndAlerts
+                    .Where(x => x.SoldUnits7d > 0)
+                    .OrderByDescending(x => x.SoldUnits7d)
                     .Take(8)
                     .ToArray();
-                if (_screenGeneration != generation || IsDisposed || seq != activeSeq) return;
-                chartTitle.Text = Pick("الأكثر مبيعاً (آخر 7 أيام)", "En çok satanlar (son 7 gün)", "Top sellers (last 7 days)");
-                chart.Set(sales.Select(x => ShortName(x.Name)).ToArray(),
-                    [new PlotSeries(Pick("الوحدات المباعة", "Satılan adet", "Units sold"), Theme.Teal, sales.Select(x => (float?)x.Qty).ToArray())], bars: true);
+                chartTitleLabel.Text = Pick("الأكثر مبيعاً بعد المرتجعات (آخر 7 أيام)", "İade sonrası en çok satanlar (son 7 gün)", "Net top sellers (last 7 days)");
+                chart.Set(sales.Select(x => ShortName(SampleName(x.Name))).ToArray(),
+                    [new PlotSeries(Pick("الوحدات المباعة", "Satılan adet", "Net units sold"), Theme.Teal, sales.Select(x => (float?)x.SoldUnits7d).ToArray())], bars: true);
             }
-            else if (key == "stock_value" && canCost)
+            else if (key == "stock_value" && canFinancialAndCost)
             {
                 var items = await PageNavigator.AllAsync(n => _services.Catalog.QueryAsync(new ProductQuery(PageNumber: n, PageSize: 250)));
                 if (_screenGeneration != generation || IsDisposed || seq != activeSeq) return;
@@ -222,15 +237,15 @@ internal sealed partial class MainForm
                     .OrderByDescending(x => x.Value)
                     .Take(8)
                     .ToArray();
-                chartTitle.Text = Pick($"قيمة المخزون حسب الفئة ({symbol})", $"Kategoriye göre stok değeri ({symbol})", $"Stock value by category ({symbol})");
+                chartTitleLabel.Text = Pick($"قيمة المخزون حسب الفئة ({symbol})", $"Kategoriye göre stok değeri ({symbol})", $"Stock value by category ({symbol})");
                 chart.Set(byCat.Select(x => ShortName(x.Name)).ToArray(),
                     [new PlotSeries(symbol, Theme.Primary, byCat.Select(x => (float?)x.Value).ToArray())], bars: true);
             }
-            else if (key == "profit" && canFinancial)
+            else if (key == "profit" && canFinancialAndCost)
             {
                 var pl = await _services.Finance.GetProfitLossAsync(today.AddDays(-6), today);
                 if (_screenGeneration != generation || IsDisposed || seq != activeSeq) return;
-                chartTitle.Text = Pick($"ملخص الأرباح والخسائر — آخر 7 أيام ({symbol})", $"Kâr/Zarar özeti — son 7 gün ({symbol})", $"P&L summary — last 7 days ({symbol})");
+                chartTitleLabel.Text = Pick($"ملخص الأرباح والخسائر — آخر 7 أيام ({symbol})", $"Kâr/Zarar özeti — son 7 gün ({symbol})", $"P&L summary — last 7 days ({symbol})");
                 chart.Set(
                     [Pick("صافي المبيعات", "Net satış", "Net sales"),
                      Pick("التكلفة", "Maliyet", "COGS"),
@@ -240,11 +255,11 @@ internal sealed partial class MainForm
                     [new PlotSeries(symbol, Theme.Teal, [(float?)pl.NetSales, (float?)(pl.TotalCogs ?? 0m), (float?)(pl.GrossProfit ?? 0m), (float?)pl.OperatingExpenses, (float?)(pl.NetProfit ?? 0m)])],
                     bars: true);
             }
-            else if (key.StartsWith("restock:", StringComparison.OrdinalIgnoreCase) && int.TryParse(key["restock:".Length..], out var pid))
+            else if (key.StartsWith("restock:", StringComparison.OrdinalIgnoreCase) && canInventoryOrFinancial && int.TryParse(key["restock:".Length..], out var pid))
             {
                 var fc = await _services.Advisor.ComputeProductForecastAsync(pid);
                 if (_screenGeneration != generation || IsDisposed || seq != activeSeq) return;
-                chartTitle.Text = Pick($"توقع الطلب — {fc.ProductName}", $"Talep tahmini — {fc.ProductName}", $"Demand forecast — {fc.ProductName}");
+                chartTitleLabel.Text = Pick($"توقع الطلب — {SampleName(fc.ProductName)}", $"Talep tahmini — {SampleName(fc.ProductName)}", $"Demand forecast — {SampleName(fc.ProductName)}");
                 var pts = fc.Points;
                 var sep = pts.TakeWhile(p => p.HistoricalDemand.HasValue).Count();
                 chart.Set(
@@ -252,6 +267,11 @@ internal sealed partial class MainForm
                     [new PlotSeries(Words.Get("Gerçek satış"), Theme.Teal, pts.Select(p => (float?)p.HistoricalDemand).ToArray()),
                      new PlotSeries(Words.Get("Tahmin"), Theme.Primary, pts.Select(p => (float?)p.PredictedDemand).ToArray(), Dashed: true)],
                     separateAt: fc.HasEnoughHistory && sep > 0 ? sep : -1);
+            }
+            else
+            {
+                chartTitleLabel.Text = Pick("هذه البيانات محجوبة حسب صلاحيات دورك", "Bu veriler rolünüz için gizli", "Data restricted for your role");
+                chart.Set([], []);
             }
         }
 
@@ -264,7 +284,7 @@ internal sealed partial class MainForm
                 Dock = DockStyle.Fill,
                 Margin = new Padding(0, 0, 0, 4)
             };
-            if (locked) btn.ToolTip = CostHiddenBadge;
+            if (locked) btn.ToolTip = RestrictedSectionNotice;
             var mapKey = key.StartsWith("restock:", StringComparison.Ordinal) ? "restock" : key;
             qButtons[mapKey] = btn;
             btn.Click += async (_, _) =>
@@ -285,10 +305,10 @@ internal sealed partial class MainForm
         }
 
         AddQ(1, "low_stock", "alert");
-        AddQ(2, "dead_stock", "box");
-        AddQ(3, "top_sellers", "trend");
-        AddQ(4, "stock_value", "stack", locked: !canCost);
-        AddQ(5, "profit", "wallet", locked: !canFinancial);
+        AddQ(2, "dead_stock", "box", locked: !canInventoryOrFinancial);
+        AddQ(3, "top_sellers", "trend", locked: !canFinancial);
+        AddQ(4, "stock_value", "stack", locked: !canFinancialAndCost);
+        AddQ(5, "profit", "wallet", locked: !canFinancialAndCost);
 
         var prodLblWrap = Theme.Layout(1, 2);
         prodLblWrap.Margin = new Padding(0, 6, 0, 2);
@@ -297,7 +317,7 @@ internal sealed partial class MainForm
         prodLblWrap.Controls.Add(productPick, 0, 1);
         qLayout.Controls.Add(prodLblWrap, 0, 6);
 
-        var restockBtn = AddQ(7, "restock:0", "spark");
+        var restockBtn = AddQ(7, "restock:0", "spark", locked: !canInventoryOrFinancial);
         restockBtn.Enabled = activeProducts.Length > 0;
 
         qCard.Controls.Add(qLayout);
@@ -352,7 +372,7 @@ internal sealed partial class MainForm
         plotRows.Controls.Add(SectionTitle(Words.Get("Satış ve tahmin")), 0, 0);
         var legend = Theme.Flow();
         legend.Controls.Add(Legend(Words.Get("Gerçek satış"), Theme.Teal));
-        legend.Controls.Add(Legend(Words.Get("ML.NET SSA"), Theme.Primary));
+        legend.Controls.Add(Legend(Words.Get("Tahmin"), Theme.Primary));
         plotRows.Controls.Add(legend, 0, 1);
         var chart = new StockChart { AccessibleName = Words.Get("Günlük satış ve tahmin grafiği") };
         plotRows.Controls.Add(chart, 0, 2);
@@ -458,6 +478,14 @@ internal sealed partial class MainForm
                 hint.Text = result.ExplanationText;
                 Empty(Words.Get("Tahmin için yeterli veri yok."));
             }
+            catch (UnauthorizedAccessException)
+            {
+                if (_screenGeneration != generation || IsDisposed) return;
+                DrawMetrics(selected, null);
+                chart.Set([], []);
+                hint.Text = RestrictedSectionNotice;
+                Empty(RestrictedSectionNotice);
+            }
             catch (Exception exception)
             {
                 Diagnostics.Write("forecast", exception);
@@ -491,7 +519,7 @@ internal sealed partial class MainForm
                     Words.Format("Ortalama mutlak hata (adet/gün)\nSSA: {0:N2}   •   7 günlük ortalama: {1:N2}\n\n", evaluation.SsaMae, evaluation.AverageMae) +
                     string.Join("\n", evaluation.Rounds.Select(item =>
                         Words.Format("{0:dd.MM.yyyy}   |   Eğitim: {1} gün   |   SSA: {2:N2}   |   Ortalama: {3:N2}", item.Start, item.TrainingCount, item.SsaMae, item.AverageMae)));
-                MessageBox.Show(this, message, Words.Get("Zaman sıralı model değerlendirmesi"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                XtraMessageBox.Show(this, message, Words.Get("Zaman sıralı model değerlendirmesi"), MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception exception)
             {

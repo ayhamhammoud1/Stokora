@@ -83,9 +83,12 @@ internal sealed partial class MainForm
         foreach (var r in new[] { ChartRange.Daily, ChartRange.Weekly, ChartRange.Monthly })
             rangePicker.Properties.Items.Add(new RangeChoice(r));
         rangePicker.SelectedIndex = _dashboardRange switch { ChartRange.Weekly => 1, ChartRange.Monthly => 2, _ => 0 };
-        chartRows.Controls.Add(SectionTitle(showSalesList
-            ? Pick("المبيعات والأرباح", "Satış ve kâr", "Sales & profit")
-            : Words.Get("Stok akışı"), rangePicker), 0, 0);
+        var chartHeading = !showSalesList
+            ? Words.Get("Stok akışı")
+            : canCost
+                ? Pick("المبيعات والأرباح", "Satış ve kâr", "Sales & profit")
+                : Pick("المبيعات", "Satışlar", "Sales");
+        chartRows.Controls.Add(SectionTitle(chartHeading, rangePicker), 0, 0);
 
         var legend = Theme.Flow();
         chartRows.Controls.Add(legend, 0, 1);
@@ -152,7 +155,7 @@ internal sealed partial class MainForm
         }
         else
         {
-            if (IsPageAllowed(Page.Movements, Permissions)) middle.Controls.Add(RecentCard(), 0, 2);
+            if (IsPageAllowed(Page.Movements, Permissions)) middle.Controls.Add(RecentCard(generation), 0, 2);
             else middle.SetRowSpan(chartCard, 3);
             rangePicker.SelectedIndexChanged += async (_, _) =>
             {
@@ -165,9 +168,25 @@ internal sealed partial class MainForm
 
         root.Controls.Add(middle, 0, 4);
 
-        var viewport = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty };
-        root.MinimumSize = new Size(0, 748);
+        const int minOverviewHeight = 820;
+        var viewport = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Margin = Padding.Empty, BackColor = ThemeTokens.Canvas };
+        void SyncOverviewViewport()
+        {
+            if (viewport.IsDisposed || root.IsDisposed) return;
+            var needScroll = viewport.ClientSize.Height > 0 && viewport.ClientSize.Height < minOverviewHeight;
+            if (needScroll)
+            {
+                if (root.Dock != DockStyle.Top) root.Dock = DockStyle.Top;
+                root.Height = minOverviewHeight;
+            }
+            else if (root.Dock != DockStyle.Fill)
+            {
+                root.Dock = DockStyle.Fill;
+            }
+        }
+        viewport.SizeChanged += (_, _) => SyncOverviewViewport();
         viewport.Controls.Add(root);
+        SyncOverviewViewport();
         return viewport;
 
         void AddMetric(int col, string title, string value, string note, string icon, Color tone, Color tint, Action? onClick) =>
@@ -318,7 +337,7 @@ internal sealed partial class MainForm
         public override string ToString() => ChartRangeLabel(Range);
     }
 
-    private Control RecentCard()
+    private Control RecentCard(int generation)
     {
         var card = new Card { Padding = new Padding(16, 10, 16, 10) };
         var rows = Theme.Layout(1, 2);
@@ -326,21 +345,39 @@ internal sealed partial class MainForm
         rows.Controls.Add(SectionTitle(Pick("آخر الحركات", "Son hareketler", "Recent movements"),
             Button(Pick("عرض الكل", "Tümünü gör", "View all"), 136, "right", () =>
                 { _movementProduct = null; Display(Page.Movements); }, "link")), 0, 0);
-        var grid = MovementGrid(compact: true);
+        var grid = Table(compact: true);
+        Column(grid, "day", Words.Get("TARİH"), 16, 78);
+        Column(grid, "product", Words.Get("Header.ÜRÜN"), 40, 88);
+        Column(grid, "type", Words.Get("Header.HAREKET TÜRÜ"), 26, 86);
+        Column(grid, "quantity", Words.Get("Header.ADET"), 18, 55, number: true);
+        grid.Tint("type", value => value switch
+        {
+            var v when v == MovementKindLabel(StockMovementKind.Sale) || v == MovementKindLabel(StockMovementKind.Decrease) => (Theme.Amber, Theme.AmberTint),
+            var v when v == MovementKindLabel(StockMovementKind.Opening) || v == MovementKindLabel(StockMovementKind.Increase) => (Theme.Primary, Theme.VioletTint),
+            _ => (Theme.Teal, Theme.TealTint)
+        });
         grid.View.OptionsView.ShowColumnHeaders = false;
         grid.View.OptionsSelection.EnableAppearanceFocusedRow = false;
-        grid.View.Columns["note"].Visible = false;
-        grid.View.Columns["quantity"].MinWidth = 55;
-        grid.View.Columns["product"].MinWidth = 88;
-        var latest = _store.Movements(limit: 8);
-        FillMovements(grid, latest);
-        rows.Controls.Add(WithEmpty(grid, latest.Count, Words.Get("Seçilen filtrelerde stok hareketi bulunamadı.")), 0, 1);
+        var wrap = WithEmpty(grid, 0, Words.Get("Seçilen filtrelerde stok hareketi bulunamadı."));
+        rows.Controls.Add(wrap, 0, 1);
         grid.RowActivated += (_, _) =>
         {
-            if (grid.Selected<MovementView>() is not { } move) return;
+            if (grid.Selected<InventoryMovementRowDto>() is not { } move) return;
             _movementProduct = move.ProductId;
             Display(Page.Movements);
         };
+        BeginInvoke(new Action(async () =>
+        {
+            try
+            {
+                var latest = await _services.Movements.QueryAsync(new MovementQuery(PageNumber: 1, PageSize: 8));
+                if (_screenGeneration != generation || IsDisposed || grid.IsDisposed) return;
+                grid.LoadRows(latest.Items, m =>
+                    [m.Day.ToDateTime(TimeOnly.MinValue), SampleName(m.ProductName), MovementKindLabel(m.Kind), (long)m.Delta]);
+                UpdateEmpty(wrap, grid);
+            }
+            catch (Exception ex) { Diagnostics.Write("overview-recent-moves", ex); }
+        }));
         card.Controls.Add(rows);
         return card;
     }
@@ -400,14 +437,17 @@ internal sealed partial class MainForm
         return card;
     }
 
-    private static Control SectionTitle(string title, Control? action = null)
+    private static Control SectionTitle(string title, Control? action = null) =>
+        SectionTitle(title, out _, action);
+
+    private static Control SectionTitle(string title, out Label titleLabel, Control? action = null)
     {
         var header = Theme.Layout(2, 1);
         Theme.Columns(header, -100, action is null ? 1 : action.Width + 2);
-        var label = Theme.Label(title, 13.5f, true);
-        label.Dock = DockStyle.Fill;
-        label.TextAlign = ContentAlignment.TopLeft;
-        header.Controls.Add(label, 0, 0);
+        titleLabel = Theme.Label(title, 13.5f, true);
+        titleLabel.Dock = DockStyle.Fill;
+        titleLabel.TextAlign = ContentAlignment.TopLeft;
+        header.Controls.Add(titleLabel, 0, 0);
         if (action is not null)
         {
             action.Margin = Padding.Empty;

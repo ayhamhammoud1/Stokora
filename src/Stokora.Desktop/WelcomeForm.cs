@@ -56,15 +56,22 @@ internal sealed partial class WelcomeForm : Form
         _demo.Click += async (_,_) => await EnterStore(true);
         AcceptButton = _submit;
         KeyPreview = true;
-        KeyDown += (_,_) => _scene.SkipIntro();
         Arrange();
         _scene.Start();
         Shown += (_,_) => { _scene.Play(); if (_face.Visible) _user.Focus(); };
     }
 
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+    {
+        // Consume only the key press that skips the opening intro so Enter never submits an empty form.
+        if (_scene.SkipIntro()) return true;
+        return base.ProcessCmdKey(ref msg, keyData);
+    }
+
     private void Mask(bool hide)
     {
         _password.Properties.UseSystemPasswordChar = hide;
+        _confirm.Properties.UseSystemPasswordChar = hide;
         _eye.Tag = !hide;
         _eye.AccessibleName = hide ? Pick("إظهار كلمة المرور","Parolayı göster","Show password")
             : Pick("إخفاء كلمة المرور","Parolayı gizle","Hide password");
@@ -99,7 +106,9 @@ internal sealed partial class WelcomeForm : Form
         _face.SuspendLayout();
         _face.BackColor = _scene.BackColor = LoginPalette.Canvas;
         using var shape = Theme.Rounded(_face.ClientRectangle,h*.025f);
+        var previousRegion = _face.Region;
         _face.Region = new Region(shape);
+        previousRegion?.Dispose();
         float s = Math.Min(h/578f,w/620f);
         int P(float value) => (int)Math.Round(value*s);
         int width = Math.Min(w-P(54),Math.Max(P(442),(int)(w*.535)));
@@ -182,6 +191,20 @@ internal sealed partial class WelcomeForm : Form
     {
         if (_busy) e.Cancel = true;
         base.OnFormClosing(e);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            var faceRegion = _face.Region;
+            _face.Region = null;
+            faceRegion?.Dispose();
+            var icon = Icon;
+            Icon = null;
+            icon?.Dispose();
+        }
+        base.Dispose(disposing);
     }
     // Build the authorized dashboard only once. The transition uses the current
     // role's actual client area, in memory, without capturing any other window.

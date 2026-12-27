@@ -167,14 +167,14 @@ internal sealed class ProductDialog : XtraForm
                 removePhoto.Enabled = true;
                 await LoadPreviewAsync(stored.ThumbnailRelativePath ?? stored.RelativePath, previewBox);
             }
-            catch (RuleException ex) { warning.Text = ex.Message; }
-            catch (UnauthorizedAccessException) { warning.Text = RestrictedSectionNotice; }
+            catch (RuleException ex) { if (!IsDisposed) warning.Text = ex.Message; }
+            catch (UnauthorizedAccessException) { if (!IsDisposed) warning.Text = RestrictedSectionNotice; }
             catch (Exception ex)
             {
                 Diagnostics.Write("product-image-upload", ex);
-                warning.Text = Pick("تعذّر حفظ الصورة. جرّب ملف PNG أو JPG صالح.", "Görsel kaydedilemedi. Geçerli bir PNG veya JPG seçin.", "Could not save image. Choose a valid PNG or JPG.");
+                if (!IsDisposed) warning.Text = Pick("تعذّر حفظ الصورة. جرّب ملف PNG أو JPG صالح.", "Görsel kaydedilemedi. Geçerli bir PNG veya JPG seçin.", "Could not save image. Choose a valid PNG or JPG.");
             }
-            finally { _busy = false; choosePhoto.Enabled = saveBtn.Enabled = true; }
+            finally { _busy = false; if (!IsDisposed) choosePhoto.Enabled = saveBtn.Enabled = true; }
         };
 
         removePhoto.Click += (_, _) =>
@@ -211,15 +211,16 @@ internal sealed class ProductDialog : XtraForm
 
                 await _services.Catalog.SaveAsync(cmd);
                 _saved = true;
+                if (IsDisposed) return;
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (RuleException ex) { warning.Text = ex.Message; }
-            catch (UnauthorizedAccessException) { warning.Text = RestrictedSectionNotice; }
+            catch (RuleException ex) { if (!IsDisposed) warning.Text = ex.Message; }
+            catch (UnauthorizedAccessException) { if (!IsDisposed) warning.Text = RestrictedSectionNotice; }
             catch (Exception ex)
             {
                 Diagnostics.Write("product-save", ex);
-                warning.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin.");
+                if (!IsDisposed) warning.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin.");
             }
             finally { _busy = false; if (!IsDisposed) saveBtn.Enabled = true; }
         };

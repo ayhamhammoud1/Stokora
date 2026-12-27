@@ -21,9 +21,9 @@ internal sealed partial class MainForm
         if (canStaff)
         {
             var tabs = Theme.Flow();
-            tabs.Controls.Add(Button(Pick("إعدادات المتجر والنسخ الاحتياطي", "Mağaza ve yedekleme", "Store & Backup"), 238, "settings",
+            tabs.Controls.Add(Button(Pick("إعدادات المتجر والنسخ الاحتياطي", "Mağaza ve yedekleme", "Store && Backup"), 238, "settings",
                 () => { _settingsStaffTab = false; Display(Page.Settings); }, _settingsStaffTab ? "secondary" : "primary"));
-            tabs.Controls.Add(Button(Pick("الموظفون وسجل النشاط", "Personel ve kayıtlar", "Staff & Audit"), 210, "users",
+            tabs.Controls.Add(Button(Pick("الموظفون وسجل النشاط", "Personel ve kayıtlar", "Staff && Audit"), 210, "users",
                 () => { _settingsStaffTab = true; Display(Page.Settings); }, _settingsStaffTab ? "primary" : "secondary"));
             root.Controls.Add(tabs, 0, 1);
         }
@@ -72,7 +72,7 @@ internal sealed partial class MainForm
         else
         {
             var body = Theme.Layout(3, 1);
-            Theme.Columns(body, -100, 20, 220);
+            Theme.Columns(body, -100, 18, 268);
 
             var fields = Theme.Layout(2, 3);
             Theme.Columns(fields, -55, -45);
@@ -151,12 +151,12 @@ internal sealed partial class MainForm
             };
             logoPanel.Controls.Add(logoPic, 0, 1);
             var logoBtns = Theme.Layout(2, 1);
-            Theme.Columns(logoBtns, -60, -40);
-            var uploadLogoBtn = Button(Pick("رفع شعار", "Logo yükle", "Upload logo"), 120, "plus", () => { }, "secondary");
+            Theme.Columns(logoBtns, -54, -46);
+            var uploadLogoBtn = Button(Pick("رفع شعار", "Logo yükle", "Upload logo"), 136, "plus", () => { }, "secondary");
             uploadLogoBtn.Name = "UploadLogoButton";
             uploadLogoBtn.Dock = DockStyle.Fill;
             uploadLogoBtn.Margin = new Padding(0, 0, 4, 0);
-            var removeLogoBtn = Button(Pick("إزالة", "Kaldır", "Remove"), 78, "close", () => { }, "secondary");
+            var removeLogoBtn = Button(Pick("إزالة", "Kaldır", "Remove"), 112, "close", () => { }, "secondary");
             removeLogoBtn.Name = "RemoveLogoButton";
             removeLogoBtn.Dock = DockStyle.Fill;
             logoBtns.Controls.Add(uploadLogoBtn, 0, 0);
@@ -220,9 +220,14 @@ internal sealed partial class MainForm
 
             removeLogoBtn.Click += async (_, _) =>
             {
-                await ShowLogoAsync(null);
-                settingsMsg.ForeColor = ThemeTokens.TextMuted;
-                settingsMsg.Text = Pick("ستتم إزالة الشعار عند الحفظ.", "Logo kaydettiğinizde kaldırılacak.", "Logo will be removed when saved.");
+                try
+                {
+                    await ShowLogoAsync(null);
+                    if (_screenGeneration != generation || IsDisposed) return;
+                    settingsMsg.ForeColor = ThemeTokens.TextMuted;
+                    settingsMsg.Text = Pick("ستتم إزالة الشعار عند الحفظ.", "Logo kaydettiğinizde kaldırılacak.", "Logo will be removed when saved.");
+                }
+                catch (Exception ex) { Diagnostics.Write("logo-remove", ex); }
             };
 
             saveSettingsBtn.Click += async (_, _) =>
@@ -479,15 +484,16 @@ internal sealed partial class MainForm
 
         var auditPage = 1;
         var auditTotal = 0;
+        var auditBusy = false;
         const int auditPageSize = 30;
         var auditPager = Theme.Layout(3, 1);
         Theme.Columns(auditPager, 120, -100, 120);
         StoreCommand auditPrev = null!;
         StoreCommand auditNext = null!;
         Label auditPageLbl = null!;
-        auditPrev = Button(Pick("السابق", "Önceki", "Previous"), 110, "", async () => { if (auditPage > 1) { auditPage--; await LoadAuditAsync(); } });
+        auditPrev = Button(Pick("السابق", "Önceki", "Previous"), 110, "", async () => { if (!auditBusy && auditPage > 1) { auditPage--; await LoadAuditAsync(); } });
         auditPrev.Name = "AuditPrevBtn";
-        auditNext = Button(Pick("التالي", "Sonraki", "Next"), 110, "", async () => { if (auditPage * auditPageSize < auditTotal) { auditPage++; await LoadAuditAsync(); } });
+        auditNext = Button(Pick("التالي", "Sonraki", "Next"), 110, "", async () => { if (!auditBusy && auditPage * auditPageSize < auditTotal) { auditPage++; await LoadAuditAsync(); } });
         auditNext.Name = "AuditNextBtn";
         auditPageLbl = Theme.Label("", 8.75f, true, ThemeTokens.TextMuted);
         auditPageLbl.Dock = DockStyle.Fill;
@@ -526,6 +532,8 @@ internal sealed partial class MainForm
 
         async Task LoadAuditAsync()
         {
+            auditBusy = true;
+            auditPrev.Enabled = auditNext.Enabled = false;
             try
             {
                 var res = await _services.Employees.GetAuditLogsAsync(auditPage, auditPageSize);
@@ -545,6 +553,7 @@ internal sealed partial class MainForm
                 auditNext.Enabled = auditPage < pages;
             }
             catch (Exception ex) { Diagnostics.Write("audit-load", ex); }
+            finally { auditBusy = false; }
         }
 
         empGrid.SelectionChanged += (_, _) => SyncEmpButtons();
@@ -727,7 +736,14 @@ internal sealed class EmployeeDialog : XtraForm
                 Text = PermissionLabel(keys[i]),
                 Dock = DockStyle.Fill,
                 Enabled = canGrantBit,
-                Properties = { Appearance = { ForeColor = canGrantBit ? Theme.Ink : ThemeTokens.TextSoft } }
+                Properties =
+                {
+                    Appearance =
+                    {
+                        ForeColor = canGrantBit ? Theme.Ink : ThemeTokens.TextSoft,
+                        TextOptions = { HotkeyPrefix = DevExpress.Utils.HKeyPrefix.None }
+                    }
+                }
             };
             checks[i] = cb;
             permGrid.Controls.Add(cb, i % 2, i / 2);
@@ -786,12 +802,13 @@ internal sealed class EmployeeDialog : XtraForm
                     await service.UpdatePermissionsAsync(new UpdateEmployeePermissionsCommand(
                         existing!.Id, roleItem.Role, perms, activeCheck.Checked, requestId));
                 }
+                if (IsDisposed) return;
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (RuleException ex) { err.Text = ex.Message; }
-            catch (UnauthorizedAccessException) { err.Text = RestrictedSectionNotice; }
-            catch (Exception ex) { Diagnostics.Write("employee-save", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            catch (RuleException ex) { if (!IsDisposed) err.Text = ex.Message; }
+            catch (UnauthorizedAccessException) { if (!IsDisposed) err.Text = RestrictedSectionNotice; }
+            catch (Exception ex) { Diagnostics.Write("employee-save", ex); if (!IsDisposed) err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
             finally { if (!IsDisposed) save.Enabled = true; }
         };
     }

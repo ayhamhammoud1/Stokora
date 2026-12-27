@@ -101,12 +101,17 @@ internal sealed class ReturnReport : XtraReport
         colHeader.Controls.Add(WrapTable(headRow, 34));
         detail.Controls.Add(WrapTable(bodyRow, 34));
 
-        // Total Refund
-        footerSummary.Controls.Add(MakeLabel(Pick("إجمالي المبلغ المسترد", "Toplam İade Tutarı", "Total Refund Amount"), 330, 18, 230, 28, 11f, Rose, bold: true));
-        footerSummary.Controls.Add(MakeLabel(StoreServices.Money(receipt.RefundTotal, symbol), 560, 18, 160, 28, 12.5f, Rose, bold: true, end: true));
+        // Total Refund & official settlement breakdown (never includes internal COGS)
+        footerSummary.HeightF = 168;
+        footerSummary.Controls.Add(MakeLabel(Pick("إجمالي المبلغ المسترد", "Toplam İade Tutarı", "Total Refund Amount"), 330, 14, 230, 26, 11f, Rose, bold: true));
+        footerSummary.Controls.Add(MakeLabel(StoreServices.Money(receipt.RefundTotal, symbol), 560, 14, 160, 26, 12.5f, Rose, bold: true, end: true));
+        footerSummary.Controls.Add(MakeLabel(Pick("تخفيض المتبقي على الفاتورة", "Fatura Borcundan Düşülen", "Invoice Balance Reduced"), 330, 42, 230, 22, 9.25f, Slate, bold: true));
+        footerSummary.Controls.Add(MakeLabel(StoreServices.Money(receipt.DebtReduction, symbol), 560, 42, 160, 22, 9.5f, Navy, bold: true, end: true));
+        footerSummary.Controls.Add(MakeLabel(Pick("المبلغ المُرد للعميل", "Müşteriye Ödenen İade", "Refunded to Customer"), 330, 66, 230, 22, 9.25f, Slate, bold: true));
+        footerSummary.Controls.Add(MakeLabel(StoreServices.Money(receipt.PayoutAmount, symbol), 560, 66, 160, 22, 9.5f, Navy, bold: true, end: true));
 
         if (!string.IsNullOrWhiteSpace(store.ReceiptFooter))
-            footerSummary.Controls.Add(MakeLabel(store.ReceiptFooter, 0, 62, WidthUnits, 34, 9f, Slate, end: false));
+            footerSummary.Controls.Add(MakeLabel(store.ReceiptFooter, 0, 102, WidthUnits, 34, 9f, Slate, end: false));
 
         pageFooter.Controls.Add(MakeLabel("Stokora   •   " + store.StoreName, 0, 6, 480, 24, 8.5f, Violet, bold: true));
         pageFooter.Controls.Add(new XRPageInfo

@@ -14,9 +14,9 @@ internal sealed partial class MainForm
     {
         var root = PageLayout(88, 46, -100);
         root.Controls.Add(new WorkspaceBanner(PagePurchases, Pick(
-            "إدارة الموردين والمديونية، أوامر الشراء، الاستلام الكلي والجزئي وتحديث متوسط التكلفة (WAC)",
+            "إدارة الموردين والمديونية، أوامر الشراء، الاستلام الكلي والجزئي وتحديث متوسط التكلفة",
             "Tedarikçiler, borç takibi, satın alma siparişleri ve tam/kısmi mal kabul",
-            "Manage suppliers, payables, purchase orders, and full/partial stock receiving (WAC)")), 0, 0);
+            "Manage suppliers, payables, purchase orders, and full/partial stock receiving")), 0, 0);
 
         var tabs = Theme.Flow();
         tabs.Controls.Add(Button(Pick("أوامر الشراء والاستلام", "Satın alma siparişleri", "Purchase orders"), 184, "truck",
@@ -34,10 +34,6 @@ internal sealed partial class MainForm
         var symbol = CurrentStore.CurrencySymbol;
         var canReceive = Permissions.CanManageInventory;
         var canPay = Permissions.CanManagePayments;
-
-        var layout = Theme.Layout(1, 3);
-        Theme.Rows(layout, 50, -54, 12);
-        Theme.Columns(layout, -100);
 
         var card = new Card();
         var outer = Theme.Layout(1, 3);
@@ -205,7 +201,7 @@ internal sealed partial class MainForm
                 MessageBox.Show(this, Pick("أضف مورداً واحداً على الأقل من تبويب الموردين أولاً.", "Önce Tedarikçiler sekmesinden bir tedarikçi ekleyin.", "Add at least one supplier first from the Suppliers tab."), PagePurchases, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            using var dlg = new CreatePurchaseOrderDialog(_services, cachedSuppliers, symbol);
+            using var dlg = new CreatePurchaseOrderDialog(_services, cachedSuppliers, symbol, _isDemo);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
             await LoadOrdersAsync();
         };
@@ -213,7 +209,7 @@ internal sealed partial class MainForm
         {
             var sel = ordersGrid.Selected<PurchaseOrderDto>();
             if (sel is null) return;
-            using var dlg = new ReceiveOrderDialog(_services, sel, symbol);
+            using var dlg = new ReceiveOrderDialog(_services, sel, symbol, _isDemo);
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
             status.Text = Pick("تم تسجيل الاستلام وتحديث المخزون ومتوسط التكلفة.", "Mal kabul kaydedildi, stok ve maliyet güncellendi.", "Stock received; inventory and weighted cost updated.");
             await LoadOrdersAsync(pages.Current);
@@ -476,12 +472,13 @@ internal sealed class SupplierDialog : XtraForm
                     string.IsNullOrWhiteSpace(emailBox.Text) ? null : emailBox.Text.Trim(),
                     (int)Math.Round(leadSpin.Value),
                     requestId));
+                if (IsDisposed) return;
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (RuleException ex) { err.Text = ex.Message; }
-            catch (Exception ex) { Diagnostics.Write("supplier-save", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
-            finally { save.Enabled = true; }
+            catch (RuleException ex) { if (!IsDisposed) err.Text = ex.Message; }
+            catch (Exception ex) { Diagnostics.Write("supplier-save", ex); if (!IsDisposed) err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            finally { if (!IsDisposed) save.Enabled = true; }
         };
     }
 }
@@ -489,16 +486,16 @@ internal sealed class SupplierDialog : XtraForm
 internal sealed class CreatePurchaseOrderDialog : XtraForm
 {
     private sealed record DraftLine(int ProductId, string Name, string Sku, int Quantity, decimal UnitCost);
-    private sealed record ProductChoice(ProductCardDto Product)
+    private sealed record ProductChoice(ProductCardDto Product, string DisplayName)
     {
-        public override string ToString() => $"{Product.Name} ({Product.Sku})";
+        public override string ToString() => $"{DisplayName} ({Product.Sku})";
     }
     private sealed record SupplierItem(SupplierSummaryDto Supplier)
     {
         public override string ToString() => Supplier.Name;
     }
 
-    public CreatePurchaseOrderDialog(StoreServices services, IReadOnlyList<SupplierSummaryDto> suppliers, string symbol)
+    public CreatePurchaseOrderDialog(StoreServices services, IReadOnlyList<SupplierSummaryDto> suppliers, string symbol, bool isDemo = false)
     {
         var heading = Pick("إنشاء أمر شراء جديد", "Yeni satın alma siparişi", "New purchase order");
         Text = heading + " | Stokora";
@@ -625,7 +622,7 @@ internal sealed class CreatePurchaseOrderDialog : XtraForm
             var cost = decimal.Round(costSpin.Value, 6);
             var idx = draft.FindIndex(d => d.ProductId == p.Id);
             if (idx >= 0) draft[idx] = draft[idx] with { Quantity = qty, UnitCost = cost };
-            else draft.Add(new DraftLine(p.Id, p.Name, p.Sku, qty, cost));
+            else draft.Add(new DraftLine(p.Id, choice.DisplayName, p.Sku, qty, cost));
             RefreshGrid();
         };
         removeBtn.Click += (_, _) =>
@@ -648,12 +645,13 @@ internal sealed class CreatePurchaseOrderDialog : XtraForm
                     sup.Supplier.Id,
                     draft.Select(l => new PurchaseOrderLineCommand(l.ProductId, l.Quantity, l.UnitCost)).ToArray(),
                     requestId));
+                if (IsDisposed) return;
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (RuleException ex) { err.Text = ex.Message; }
-            catch (Exception ex) { Diagnostics.Write("po-create", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
-            finally { saveBtn.Enabled = true; }
+            catch (RuleException ex) { if (!IsDisposed) err.Text = ex.Message; }
+            catch (Exception ex) { Diagnostics.Write("po-create", ex); if (!IsDisposed) err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            finally { if (!IsDisposed) saveBtn.Enabled = true; }
         };
 
         Load += async (_, _) =>
@@ -663,7 +661,7 @@ internal sealed class CreatePurchaseOrderDialog : XtraForm
                 var prods = await PageNavigator.AllAsync(n => services.Catalog.QueryAsync(new ProductQuery(PageNumber: n, PageSize: 250)));
                 if (IsDisposed) return;
                 prodBox.Properties.Items.Clear();
-                foreach (var p in prods) prodBox.Properties.Items.Add(new ProductChoice(p));
+                foreach (var p in prods) prodBox.Properties.Items.Add(new ProductChoice(p, isDemo ? Words.Sample(p.Name) : p.Name));
                 if (prodBox.Properties.Items.Count > 0) prodBox.SelectedIndex = 0;
             }
             catch (Exception ex) { Diagnostics.Write("po-load-products", ex); }
@@ -673,7 +671,7 @@ internal sealed class CreatePurchaseOrderDialog : XtraForm
 
 internal sealed class ReceiveOrderDialog : XtraForm
 {
-    public ReceiveOrderDialog(StoreServices services, PurchaseOrderDto order, string symbol)
+    public ReceiveOrderDialog(StoreServices services, PurchaseOrderDto order, string symbol, bool isDemo = false)
     {
         var heading = Pick($"استلام بضاعة — {order.OrderNumber}", $"Mal kabul — {order.OrderNumber}", $"Receive stock — {order.OrderNumber}");
         Text = heading + " | Stokora";
@@ -759,12 +757,13 @@ internal sealed class ReceiveOrderDialog : XtraForm
             try
             {
                 await services.Purchases.ReceiveOrderAsync(new ReceivePurchaseOrderCommand(order.Id, payload, dateEdit.DateTime.Date, requestId));
+                if (IsDisposed) return;
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (RuleException ex) { err.Text = ex.Message; }
-            catch (Exception ex) { Diagnostics.Write("po-receive", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
-            finally { confirmBtn.Enabled = true; }
+            catch (RuleException ex) { if (!IsDisposed) err.Text = ex.Message; }
+            catch (Exception ex) { Diagnostics.Write("po-receive", ex); if (!IsDisposed) err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            finally { if (!IsDisposed) confirmBtn.Enabled = true; }
         };
 
         Load += async (_, _) =>
@@ -786,7 +785,8 @@ internal sealed class ReceiveOrderDialog : XtraForm
                     Theme.Columns(cols, -100, 122, 148);
                     var info = Theme.Layout(1, 2);
                     Theme.Rows(info, 26, -100);
-                    info.Controls.Add(Theme.Label($"{l.Name} ({l.Sku})", 9.5f, true), 0, 0);
+                    var lineName = isDemo ? Words.Sample(l.Name) : l.Name;
+                    info.Controls.Add(Theme.Label($"{lineName} ({l.Sku})", 9.5f, true), 0, 0);
                     info.Controls.Add(Theme.Label(Pick($"مطلوب: {l.OrderedQuantity}  •  مستلم: {l.ReceivedQuantity}  •  متبقي: {l.RemainingQuantity}",
                         $"Sipariş: {l.OrderedQuantity}  •  Teslim: {l.ReceivedQuantity}  •  Kalan: {l.RemainingQuantity}",
                         $"Ordered: {l.OrderedQuantity}  •  Received: {l.ReceivedQuantity}  •  Remaining: {l.RemainingQuantity}"), 8.5f, false, ThemeTokens.TextMuted), 0, 1);
@@ -918,12 +918,13 @@ internal sealed class SupplierPaymentDialog : XtraForm
                     decimal.Round(amountSpin.Value, 2),
                     string.IsNullOrWhiteSpace(noteBox.Text) ? null : noteBox.Text.Trim(),
                     requestId));
+                if (IsDisposed) return;
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (RuleException ex) { err.Text = ex.Message; }
-            catch (Exception ex) { Diagnostics.Write("supplier-pay", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
-            finally { save.Enabled = true; }
+            catch (RuleException ex) { if (!IsDisposed) err.Text = ex.Message; }
+            catch (Exception ex) { Diagnostics.Write("supplier-pay", ex); if (!IsDisposed) err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            finally { if (!IsDisposed) save.Enabled = true; }
         };
     }
 }

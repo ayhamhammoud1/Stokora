@@ -125,11 +125,12 @@ internal sealed class ThemeWave(Form owner, Point center, Bitmap before) : IDisp
             float radius = Math.Max(1, _reach * (_expanding ? eased : 1 - eased));
             using var circle = new GraphicsPath();
             circle.AddEllipse(_origin.X - radius, _origin.Y - radius, 2 * radius, 2 * radius);
-            // Control.Region takes ownership and releases the previous region.
             var visible = new Region(ClientRectangle);
             if (_expanding) visible.Exclude(circle);
             else visible.Intersect(circle);
+            var previous = Region;
             Region = visible;
+            previous?.Dispose();
         }
 
         protected override void OnPaint(PaintEventArgs e) =>
@@ -141,6 +142,9 @@ internal sealed class ThemeWave(Form owner, Point center, Bitmap before) : IDisp
             {
                 _timer.Dispose();
                 _before.Dispose();
+                var previous = Region;
+                Region = null;
+                previous?.Dispose();
             }
             base.Dispose(disposing);
         }

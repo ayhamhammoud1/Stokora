@@ -95,8 +95,42 @@ internal sealed partial class MainForm
         var totalCount = 0;
         const int pageSize = 30;
         var loadSeq = 0;
+        var pagingBusy = false;
 
-        var export = Button(Words.Get("CSV aktar"), 106, "file", () => Run(() => ExportMovements(loadedRows)));
+        MovementQuery BuildQuery(int page, int size)
+        {
+            var selected = (product.SelectedItem as ProductView)?.Id;
+            _movementProduct = selected > 0 ? selected : null;
+            DateOnly? first = from.EditValue is DateTime start ? DateOnly.FromDateTime(start) : null;
+            DateOnly? last = through.EditValue is DateTime end ? DateOnly.FromDateTime(end) : null;
+            var kind = (kindBox.SelectedItem as KindChoice)?.Kind;
+            return new MovementQuery(_movementProduct, first, last, kind, page, size);
+        }
+
+        StoreCommand export = null!;
+        export = Button(Words.Get("CSV aktar"), 148, "file", async () =>
+        {
+            if (!canExport || totalCount == 0) return;
+            export.Enabled = false;
+            try
+            {
+                var q = BuildQuery(1, 250);
+                var allRows = await PageNavigator.AllAsync(n => _services.Movements.QueryAsync(q with { PageNumber = n, PageSize = 250 }));
+                if (_screenGeneration != generation || IsDisposed) return;
+                Run(() => ExportMovements(allRows));
+            }
+            catch (Exception ex)
+            {
+                Diagnostics.Write("movements-export", ex);
+                if (_screenGeneration == generation && !IsDisposed)
+                    ShowInfoError(Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."));
+            }
+            finally
+            {
+                if (_screenGeneration == generation && !IsDisposed && !export.IsDisposed)
+                    export.Enabled = canExport && totalCount > 0;
+            }
+        });
         export.Visible = canExport;
         rows.Controls.Add(SectionTitle(Words.Get("Hareket kayıtları"), canExport ? export : null), 0, 0);
 
@@ -129,9 +163,9 @@ internal sealed partial class MainForm
         StoreCommand prevBtn = null!;
         StoreCommand nextBtn = null!;
         Label pageLbl = null!;
-        prevBtn = Button(Pick("السابق", "Önceki", "Previous"), 118, "", async () => { if (pageNumber > 1) { pageNumber--; await ReloadAsync(); } });
+        prevBtn = Button(Pick("السابق", "Önceki", "Previous"), 118, "", async () => { if (!pagingBusy && pageNumber > 1) { pageNumber--; await ReloadAsync(); } });
         prevBtn.Name = "MovementsPrevBtn";
-        nextBtn = Button(Pick("التالي", "Sonraki", "Next"), 118, "", async () => { if (pageNumber * pageSize < totalCount) { pageNumber++; await ReloadAsync(); } });
+        nextBtn = Button(Pick("التالي", "Sonraki", "Next"), 118, "", async () => { if (!pagingBusy && pageNumber * pageSize < totalCount) { pageNumber++; await ReloadAsync(); } });
         nextBtn.Name = "MovementsNextBtn";
         pageLbl = Theme.Label("", 9f, true, ThemeTokens.TextMuted);
         pageLbl.Name = "MovementsPageLabel";
@@ -146,13 +180,11 @@ internal sealed partial class MainForm
         async Task ReloadAsync()
         {
             var seq = ++loadSeq;
-            var selected = (product.SelectedItem as ProductView)?.Id;
-            _movementProduct = selected > 0 ? selected : null;
-            DateOnly? first = from.EditValue is DateTime start ? DateOnly.FromDateTime(start) : null;
-            DateOnly? last = through.EditValue is DateTime end ? DateOnly.FromDateTime(end) : null;
-            var kind = (kindBox.SelectedItem as KindChoice)?.Kind;
+            pagingBusy = true;
+            prevBtn.Enabled = nextBtn.Enabled = false;
+            var query = BuildQuery(pageNumber, pageSize);
 
-            if (first.HasValue && last.HasValue && first.Value > last.Value)
+            if (query.From.HasValue && query.To.HasValue && query.From.Value > query.To.Value)
             {
                 loadedRows = [];
                 totalCount = 0;
@@ -161,31 +193,20 @@ internal sealed partial class MainForm
                 grid.ClearRows();
                 UpdateEmpty(table, grid);
                 export.Enabled = false;
-                prevBtn.Enabled = nextBtn.Enabled = false;
+                pagingBusy = false;
                 return;
             }
 
             try
             {
-                var result = await _services.Movements.QueryAsync(new MovementQuery(_movementProduct, first, last, kind, pageNumber, pageSize));
+                var result = await _services.Movements.QueryAsync(query);
                 if (_screenGeneration != generation || IsDisposed || seq != loadSeq || grid.IsDisposed) return;
                 loadedRows = result.Items;
                 totalCount = result.TotalCount;
 
                 grid.LoadRows(loadedRows, m =>
                 {
-                    var note = m.Note ?? "";
-                    if (_isDemo && note is "Sentetik demo açılışı" or "Demo tedarik girişi" or "Demo günlük satışı" or "Demo mağaza satışı")
-                        note = Words.Get(note);
-                    var source = m.SourceDocumentType switch
-                    {
-                        nameof(SalesInvoice) => Pick("فاتورة بيع", "Satış faturası", "Invoice"),
-                        nameof(PurchaseOrder) => Pick("طلب شراء", "Satın alma", "Purchase"),
-                        nameof(SalesReturn) => Pick("مرتجع", "İade", "Return"),
-                        _ => m.SourceDocumentType
-                    };
-                    if (!string.IsNullOrWhiteSpace(source))
-                        note = string.IsNullOrWhiteSpace(note) ? source : $"{source} • {note}";
+                    var note = FormatMovementNote(m);
                     return showCost
                         ? [m.Day.ToDateTime(TimeOnly.MinValue), SampleName(m.ProductName), m.ProductSku, MovementKindLabel(m.Kind), (long)m.Delta,
                            m.UnitCostSnapshot.HasValue ? StoreServices.Money(m.UnitCostSnapshot.Value, symbol) : "—", note]
@@ -193,18 +214,42 @@ internal sealed partial class MainForm
                 });
                 UpdateEmpty(table, grid);
 
-                var incoming = loadedRows.Where(m => m.Delta > 0).Sum(m => (long)m.Delta);
-                var outgoing = loadedRows.Where(m => m.Delta < 0).Sum(m => -(long)m.Delta);
-                summary.Text = Words.Format("{0:N0} kayıt", totalCount)
-                    + "     •     " + Words.Get("Stok girişi") + "   " + Qty(incoming)
-                    + "     •     " + Words.Get("Stok çıkışı") + "   " + Qty(outgoing);
-                summary.ForeColor = Theme.Muted;
-
                 var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
                 pageLbl.Text = Pick($"صفحة {pageNumber} من {totalPages}", $"Sayfa {pageNumber} / {totalPages}", $"Page {pageNumber} of {totalPages}");
                 prevBtn.Enabled = pageNumber > 1;
                 nextBtn.Enabled = pageNumber < totalPages;
-                export.Enabled = canExport && loadedRows.Count > 0;
+                export.Enabled = canExport && totalCount > 0;
+
+                // Compute unified totals across all filtered pages (bounded to avoid slow scans on huge ledgers).
+                long incoming;
+                long outgoing;
+                bool allPagesTotals;
+                if (totalCount <= pageSize)
+                {
+                    incoming = loadedRows.Where(m => m.Delta > 0).Sum(m => (long)m.Delta);
+                    outgoing = loadedRows.Where(m => m.Delta < 0).Sum(m => -(long)m.Delta);
+                    allPagesTotals = true;
+                }
+                else if (totalCount <= 2500)
+                {
+                    var allFiltered = await PageNavigator.AllAsync(n => _services.Movements.QueryAsync(query with { PageNumber = n, PageSize = 250 }));
+                    if (_screenGeneration != generation || IsDisposed || seq != loadSeq || summary.IsDisposed) return;
+                    incoming = allFiltered.Where(m => m.Delta > 0).Sum(m => (long)m.Delta);
+                    outgoing = allFiltered.Where(m => m.Delta < 0).Sum(m => -(long)m.Delta);
+                    allPagesTotals = true;
+                }
+                else
+                {
+                    incoming = loadedRows.Where(m => m.Delta > 0).Sum(m => (long)m.Delta);
+                    outgoing = loadedRows.Where(m => m.Delta < 0).Sum(m => -(long)m.Delta);
+                    allPagesTotals = false;
+                }
+
+                var scopeNote = allPagesTotals ? "" : Pick(" (الصفحة الحالية)", " (bu sayfa)", " (this page)");
+                summary.Text = Words.Format("{0:N0} kayıt", totalCount)
+                    + "     •     " + Words.Get("Stok girişi") + scopeNote + "   " + Qty(incoming)
+                    + "     •     " + Words.Get("Stok çıkışı") + scopeNote + "   " + Qty(outgoing);
+                summary.ForeColor = Theme.Muted;
             }
             catch (RuleException ex)
             {
@@ -213,6 +258,10 @@ internal sealed partial class MainForm
                 summary.ForeColor = Theme.Red;
             }
             catch (Exception ex) { Diagnostics.Write("movements-load", ex); }
+            finally
+            {
+                if (seq == loadSeq) pagingBusy = false;
+            }
         }
 
         if (adjBtn is not null)
@@ -249,6 +298,23 @@ internal sealed partial class MainForm
         public override string ToString() => Label;
     }
 
+    private string FormatMovementNote(InventoryMovementRowDto m)
+    {
+        var note = m.Note ?? "";
+        if (_isDemo && note is "Sentetik demo açılışı" or "Demo tedarik girişi" or "Demo günlük satışı" or "Demo mağaza satışı")
+            note = Words.Get(note);
+        var source = m.SourceDocumentType switch
+        {
+            nameof(SalesInvoice) => Pick("فاتورة بيع", "Satış faturası", "Invoice"),
+            nameof(PurchaseOrder) => Pick("طلب شراء", "Satın alma", "Purchase"),
+            nameof(SalesReturn) => Pick("مرتجع", "İade", "Return"),
+            _ => m.SourceDocumentType
+        };
+        if (!string.IsNullOrWhiteSpace(source))
+            note = string.IsNullOrWhiteSpace(note) ? source : $"{source} • {note}";
+        return note;
+    }
+
     private void ExportMovements(IReadOnlyList<InventoryMovementRowDto> items)
     {
         using var dialog = new SaveFileDialog
@@ -260,9 +326,9 @@ internal sealed partial class MainForm
         using var writer = new StreamWriter(dialog.FileName, false, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
         writer.WriteLine(Words.Get("Tarih;Ürün;SKU;Hareket türü;Adet;İşlem notu"));
         foreach (var item in items)
-            writer.WriteLine(string.Join(';', item.Day.ToString("yyyy-MM-dd"), Cell(item.ProductName), Cell(item.ProductSku),
+            writer.WriteLine(string.Join(';', item.Day.ToString("yyyy-MM-dd"), Cell(SampleName(item.ProductName)), Cell(item.ProductSku),
                 Cell(MovementKindLabel(item.Kind)), item.Delta.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                Cell(item.Note ?? "")));
+                Cell(FormatMovementNote(item))));
         status.Text = Words.Format("{0:N0} hareket CSV dosyasına aktarıldı.", items.Count);
 
         static string Cell(string value)
@@ -383,11 +449,12 @@ internal sealed class StockAdjustmentDialog : XtraForm
                 await service.RecordAdjustmentAsync(new RecordAdjustmentCommand(
                     prod.Id, kind.Kind, (int)Math.Round(qtySpin.Value),
                     DateOnly.FromDateTime(dayEdit.DateTime.Date), reasonBox.Text.Trim(), requestId));
+                if (IsDisposed) return;
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (RuleException ex) { err.Text = ex.Message; }
-            catch (Exception ex) { Diagnostics.Write("movement-adjust", ex); err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
+            catch (RuleException ex) { if (!IsDisposed) err.Text = ex.Message; }
+            catch (Exception ex) { Diagnostics.Write("movement-adjust", ex); if (!IsDisposed) err.Text = Words.Get("İşlem kaydedilemedi. Biraz sonra tekrar deneyin."); }
             finally { if (!IsDisposed) save.Enabled = true; }
         };
     }

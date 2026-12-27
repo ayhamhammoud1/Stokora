@@ -18,7 +18,7 @@ partial class MainForm
         _shellRoot = Theme.Layout(2, 1);
         Theme.Columns(_shellRoot, ThemeTokens.SidebarExpandedWidth, -100);
         workspace = Theme.Layout(1, 3);
-        Theme.Rows(workspace, 58, -100, 30);
+        Theme.Rows(workspace, 58, -100, 34);
         sidebar = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = ThemeTokens.SidebarBg };
         toolbar = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 0, 1), BackColor = ThemeTokens.Surface };
         content = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = ThemeTokens.Canvas };
@@ -40,7 +40,7 @@ partial class MainForm
         AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
         ClientSize = new Size(1390, 900);
-        MinimumSize = new Size(1020, 690);
+        MinimumSize = new Size(960, 640);
         Text = Stokora.Core.Words.Get("Stokora | Envanter Yönetimi");
         KeyPreview = true;
         ResumeLayout(performLayout: true);

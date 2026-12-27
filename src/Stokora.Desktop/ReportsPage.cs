@@ -30,9 +30,9 @@ internal sealed partial class MainForm
 
         var root = PageLayout(88, 62, 12, -100);
         root.Controls.Add(new WorkspaceBanner(PageTitle(Page.Reports), Pick(
-            "معاينة التقارير المعتمدة وتصديرها بصيغة PDF (DevExpress) وCSV وHTML وفق صلاحيات الدور",
-            "Yetkili raporları önizleyin ve PDF (DevExpress), CSV veya HTML olarak dışa aktarın",
-            "Preview authorized reports and export PDF (DevExpress), CSV, or HTML"), false, [.. exportButtons]), 0, 0);
+            "معاينة التقارير المعتمدة وتصديرها بصيغة PDF وCSV وHTML وفق صلاحيات الدور",
+            "Yetkili raporları önizleyin ve PDF, CSV veya HTML olarak dışa aktarın",
+            "Preview authorized reports and export PDF, CSV, or HTML"), false, [.. exportButtons]), 0, 0);
 
         // Filter bar card
         var filterCard = new Card { Padding = new Padding(14, 10, 14, 10) };
@@ -112,7 +112,7 @@ internal sealed partial class MainForm
         {
             var badge = new Badge(CostHiddenBadge, Theme.Amber, Theme.AmberTint)
             {
-                Dock = DockStyle.Left,
+                Dock = Appearance.Arabic ? DockStyle.Right : DockStyle.Left,
                 Width = 340,
                 Height = 26,
                 Margin = new Padding(0, 0, 0, 4)
@@ -201,10 +201,21 @@ internal sealed partial class MainForm
             catch (Exception ex) { Diagnostics.Write("report-preview", ex); }
         }
 
+        var exportBusy = false;
+        void SetExportEnabled(bool enabled)
+        {
+            if (pdfBtn is { IsDisposed: false }) pdfBtn.Enabled = enabled;
+            if (csvBtn is { IsDisposed: false }) csvBtn.Enabled = enabled;
+            if (htmlBtn is { IsDisposed: false }) htmlBtn.Enabled = enabled;
+        }
+
         async Task ExportAsync(ReportFormat format)
         {
+            if (exportBusy) return;
             var cmd = BuildCommand(format);
             if (cmd is null) return;
+            exportBusy = true;
+            SetExportEnabled(false);
             try
             {
                 var result = await _services.Reports.ExportAsync(cmd);
@@ -223,17 +234,23 @@ internal sealed partial class MainForm
                 };
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 await File.WriteAllBytesAsync(dlg.FileName, result.Content);
+                if (_screenGeneration != generation || IsDisposed) return;
                 status.Text = Pick($"تم تصدير التقرير: {Path.GetFileName(dlg.FileName)}", $"Rapor dışa aktarıldı: {Path.GetFileName(dlg.FileName)}", $"Report exported: {Path.GetFileName(dlg.FileName)}");
-                MessageBox.Show(this,
+                XtraMessageBox.Show(this,
                     Pick($"تم حفظ ملف التقرير بنجاح:\n{dlg.FileName}", $"Rapor dosyası kaydedildi:\n{dlg.FileName}", $"Report saved successfully:\n{dlg.FileName}"),
                     PageTitle(Page.Reports), MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
-            catch (RuleException ex) { MessageBox.Show(this, ex.Message, PageTitle(Page.Reports), MessageBoxButtons.OK, MessageBoxIcon.Information); }
-            catch (UnauthorizedAccessException) { MessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            catch (RuleException ex) { if (!IsDisposed) XtraMessageBox.Show(this, ex.Message, PageTitle(Page.Reports), MessageBoxButtons.OK, MessageBoxIcon.Information); }
+            catch (UnauthorizedAccessException) { if (!IsDisposed) XtraMessageBox.Show(this, RestrictedSectionNotice, UnauthorizedTitle, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
             catch (Exception ex)
             {
                 Diagnostics.Write("report-export", ex);
-                MessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!IsDisposed) XtraMessageBox.Show(this, Words.Get("İşlem tamamlanamadı. Yenileyip tekrar deneyin."), "Stokora", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                exportBusy = false;
+                if (_screenGeneration == generation && !IsDisposed) SetExportEnabled(true);
             }
         }
 
@@ -256,7 +273,7 @@ internal sealed partial class MainForm
                 suppressFilter = true;
                 catPicker.Properties.Items.Clear();
                 catPicker.Properties.Items.Add(new ReportCategoryChoice(null, Words.Get("Tüm kategoriler")));
-                foreach (var c in cats) catPicker.Properties.Items.Add(new ReportCategoryChoice(c.Id, c.Name));
+                foreach (var c in cats) catPicker.Properties.Items.Add(new ReportCategoryChoice(c.Id, SampleName(c.Name)));
                 catPicker.SelectedIndex = 0;
                 suppressFilter = false;
             }
