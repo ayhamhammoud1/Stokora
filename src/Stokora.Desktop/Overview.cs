@@ -11,6 +11,10 @@ namespace Stokora.Desktop;
 
 internal sealed partial class MainForm
 {
+    private readonly TaskCompletionSource _firstOverview = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    internal Task FirstOverview => _firstOverview.Task;
+
     private Control Overview(int generation)
     {
         var symbol = CurrentStore.CurrencySymbol;
@@ -305,6 +309,7 @@ internal sealed partial class MainForm
             {
                 Diagnostics.Write("dashboard-load", ex);
             }
+            finally { _firstOverview.TrySetResult(); }
         }
     }
 

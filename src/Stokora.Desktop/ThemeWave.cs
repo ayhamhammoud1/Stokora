@@ -27,7 +27,7 @@ internal sealed class ThemeWave(Form owner, Point center, Bitmap before) : IDisp
         return Snapshot(form) is { } image ? new ThemeWave(form, origin, image) : null;
     }
 
-    private static Bitmap? Snapshot(Form form)
+    internal static Bitmap? Snapshot(Form form)
     {
         var size = form.Controls[0].Size;
         if (size.Width < 1 || size.Height < 1 || (long)size.Width * size.Height > 12_000_000) return null;

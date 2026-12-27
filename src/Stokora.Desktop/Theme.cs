@@ -315,7 +315,16 @@ internal sealed class MetricCard : Control
             Theme.Glyph(g, _icon, Appearance.Arabic ? 27 * s : Width - 45 * s, 25 * s, 18 * s, ThemeTokens.Resolve(_tone));
         }
         Write(_label, spacious ? 10 : 9.25f, true, ThemeTokens.TextMuted, 19, 20, spacious ? 59 : 9);
-        Write(_shownValue, 22, true, ThemeTokens.TextPrimary, 36, 37, 19);
+        // The welcome transition captures the first paint before the count-up timer ticks.
+        var value = FindForm()?.Opacity == 0 ? _finalValue : _shownValue;
+        var valueInset = spacious ? 59 : 12;
+        var valueWidth = Width - (int)((18 + valueInset) * s);
+        var valueSize = 22f;
+        const TextFormatFlags measure = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
+        while (valueSize > 10 && TextRenderer.MeasureText(g, _finalValue,
+            Theme.Font(valueSize, true), Size.Empty, measure).Width > valueWidth)
+            valueSize--;
+        Write(value, valueSize, true, ThemeTokens.TextPrimary, 36, 37, valueInset);
         Write(_note, 8.5f, false, ThemeTokens.TextMuted, 73, 20, 19);
 
         void Write(string text, float size, bool bold, Color color, int y, int h, int right)

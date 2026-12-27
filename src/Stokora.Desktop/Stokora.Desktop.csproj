@@ -3,14 +3,7 @@
     <PackageReference Include="DevExpress.Win.Grid" Version="26.1.7" />
     <PackageReference Include="DevExpress.Win.Charts" Version="26.1.7" />
     <PackageReference Include="DevExpress.Win.Reporting" Version="26.1.7" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
-    <EmbeddedResource Include="Atelier.html" LogicalName="Stokora.Atelier.html" />
     <EmbeddedResource Include="Design/Atelier/*.jpg" LogicalName="Stokora.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="Login.html" LogicalName="Stokora.Login.html" />
-    <EmbeddedResource Include="ClassicShop.js" LogicalName="Stokora.ClassicShop.js" />
-    <EmbeddedResource Include="ThreeShop.js" LogicalName="Stokora.ThreeShop.js" />
-    <EmbeddedResource Include="vendor\three.min.js" LogicalName="Stokora.three.min.js" />
-    <None Update="vendor\three.LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="..\Stokora.Core\Stokora.Core.csproj" />
     <ProjectReference Include="..\Stokora.Data\Stokora.Data.csproj" />
   </ItemGroup>
@@ -24,12 +17,6 @@
     <AssemblyName>Stokora</AssemblyName>
     <ApplicationIcon>Stokora.ico</ApplicationIcon>
     <Product>Stokora</Product>
-    <Version>2.0.0-preview.4</Version>
+    <Version>2.0.0-preview.5</Version>
   </PropertyGroup>
-  <!-- The WebView2 package adds a WPF reference even in WinForms-only projects. -->
-  <Target Name="UseWinFormsWebViewOnly" BeforeTargets="ResolveAssemblyReferences">
-    <ItemGroup>
-      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
-    </ItemGroup>
-  </Target>
 </Project>

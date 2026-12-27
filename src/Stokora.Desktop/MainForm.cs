@@ -47,6 +47,9 @@ internal sealed partial class MainForm : Form
 
     internal bool ReturnToLogin { get; private set; }
 
+    // Keep the welcome window active while the first dashboard frame is prepared.
+    protected override bool ShowWithoutActivation => Opacity == 0;
+
     public MainForm() : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora"),
         new AuthSessionService(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora")),

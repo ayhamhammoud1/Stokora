@@ -22,7 +22,7 @@ internal static class Program
 
             var folder = dataOption >= 0
                 ? Path.GetFullPath(args[dataOption + 1])
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora-Atelier-Evaluation");
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Stokora-Market-Evaluation");
 
             Diagnostics.Folder = folder;
             ThemeTokens.Configure(lightweight);
@@ -32,18 +32,24 @@ internal static class Program
 
             do
             {
+                MainForm? prepared = null;
+                MainForm CreateDashboard() => new(folder, authSession, authSession.OpenCurrentStore);
                 if (directDemo)
                 {
                     authSession.StartDemoSessionAsync().GetAwaiter().GetResult();
                 }
                 else
                 {
-                    using var welcome = new WelcomeForm(folder, authSession);
-                    if (welcome.ShowDialog() != DialogResult.OK || authSession.CurrentSession is null) return;
+                    using var welcome = new WelcomeForm(folder, authSession, () => prepared = CreateDashboard());
+                    if (welcome.ShowDialog() != DialogResult.OK || authSession.CurrentSession is null)
+                    {
+                        prepared?.Dispose();
+                        return;
+                    }
                     Appearance.Load(folder);
                 }
 
-                using var form = new MainForm(folder, authSession, authSession.OpenCurrentStore);
+                using var form = prepared ?? CreateDashboard();
                 Application.Run(form);
                 if (!form.ReturnToLogin) return;
                 directDemo = false;
